@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小小英雄 · 代理后台</title><link rel="stylesheet" href="agent-portal.css"></head>
+<body><main>
+<header><span>小小英雄</span><h1>代理后台</h1></header>
+<p id="notice" role="status"></p>
+<form id="login" class="card"><h2>代理登录</h2>
+<label>登录名<input name="username" autocomplete="username" required></label>
+<label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+<button>登录</button></form>
+<div id="dashboard" hidden>
+<section class="card"><div class="heading"><h2 id="agent-name"></h2><button id="logout" type="button">退出登录</button></div>
+<p>推广邀请码 <strong id="invite"></strong> <button id="copy" type="button">复制</button></p>
+<p>分成比例 <strong id="rate"></strong>　注册人数 <strong id="registrations"></strong></p>
+<div class="stats"><div><small>签名确认充值</small><strong id="amount"></strong></div>
+<div><small>确认分成</small><strong id="commission"></strong></div>
+<div><small>模拟充值</small><strong id="sim-amount"></strong></div>
+<div><small>模拟估算分成</small><strong id="sim-commission"></strong></div></div>
+<p class="muted">模拟订单不计入确认分成。比例变更仅影响后续确认的订单。</p></section>
+<section class="card"><div class="heading"><h2>充值明细</h2><button id="refresh" type="button">刷新</button></div>
+<div class="scroll"><table><thead><tr><th>时间</th><th>玩家 ID</th><th>订单号</th><th>类型</th><th>充值</th><th>比例</th><th>分成</th></tr></thead><tbody id="orders"></tbody></table></div>
+<div class="heading"><button id="prev" type="button">上一页</button><span id="page"></span><button id="next" type="button">下一页</button></div>
+</section></div></main><script src="agent-portal.js"></script></body></html>

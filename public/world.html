@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色存档 · 服务端控制台</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { padding: 18px 22px 60px; max-width: 1280px; margin: 0 auto; }
+  .card { background: #fff; border: 1px solid #e6e8ec; border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #eef0f3; }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #1f2430; }
+  .card-head p { margin: 4px 0 0; font-size: 12px; color: #8a92a6; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #f2f4f7; }
+  th { background: #fafbfc; color: #6b7280; font-weight: 500; font-size: 12px; white-space: nowrap; }
+  td input { width: 100%; border: 1px solid #e3e6eb; border-radius: 6px; padding: 5px 8px; font-size: 13px; font-family: inherit; }
+  td input:focus { outline: none; border-color: #3b82f6; }
+  .row-del { color: #ef4444; cursor: pointer; font-size: 12px; user-select: none; }
+  .foot { display: flex; gap: 10px; align-items: center; padding: 14px 0; position: sticky; bottom: 0; background: #f6f7f9; }
+  .hint { font-size: 12px; color: #8a92a6; }
+  .ok { color: #16a34a; font-size: 13px; }
+  .tpl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 14px 16px; }
+  .tpl label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+  .tpl input { width: 100%; border: 1px solid #e3e6eb; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; }
+  .tag.new { background: #fff7ed; color: #c2410c; }
+  .tag.old { background: #ecfdf5; color: #047857; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">率</div>
+    <div class="brand-text">
+      <h1>角色存档</h1>
+      <p>按「账号 + 大区」隔离：新大区第一次进是空号，进过的大区拉自己的数据</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="/">实时日志</a>
+    <a href="/servers.html">区服管理</a>
+    <a href="/world.html" class="active">角色存档</a>
+    <a href="/config.html">地图配置</a>
+    <a href="/gm.html">GM 发放</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>新角色模板</h2>
+        <p>账号第一次进某个大区时，按这里的配置生成空号；主城位置留 0 就在 1000×1000 地图里随机</p>
+      </div>
+    </div>
+    <div class="tpl">
+      <div><label>默认名字</label><input id="t-name"></div>
+      <div><label>主城 wid（0 = 随机落点）</label><input id="t-wid" type="number"></div>
+      <div><label>主城类型</label><input id="t-type" type="number"></div>
+      <div><label>耐久</label><input id="t-dur" type="number"></div>
+      <div style="grid-column: 1 / -1"><label>初始建筑（buildId:等级，逗号分隔）</label><input id="t-builds" placeholder="37:1,38:1,39:1"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>角色存档</h2>
+        <p>建号时间为 0 表示新号（客户端走建角）；改成时间戳就是老号</p>
+      </div>
+      <button class="btn" onclick="addChar()">＋ 添加角色</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:110px">userid</th>
+          <th style="width:90px">大区 id</th>
+          <th style="width:150px">名字</th>
+          <th style="width:130px">建号时间</th>
+          <th style="width:120px">主城 wid</th>
+          <th>建筑（buildId:等级）</th>
+          <th style="width:70px">状态</th>
+          <th style="width:50px"></th>
+        </tr>
+      </thead>
+      <tbody id="tb-chars"></tbody>
+    </table>
+  </div>
+
+  <div class="foot">
+    <button class="btn primary" id="btn-save">保存并生效</button>
+    <button class="btn" onclick="load()">重新加载</button>
+    <span class="hint" id="msg"></span>
+  </div>
+</div>
+
+<script src="/world.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151a">
+<title>赛季结算查询</title>
+<style>
+:root{color-scheme:dark;--bg:#10151a;--panel:#1b2229;--line:#39434b;--gold:#e2bc79;--muted:#a6b0b7;--text:#f1eee6}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#29302b 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(900px,100%);margin:auto;padding:clamp(18px,5vw,44px)}a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,p{margin-top:0}h1{font:600 clamp(28px,5vw,42px)/1.2 "Kaiti SC","STKaiti","KaiTi",serif;color:#f4d49a;margin-bottom:8px}h2{font-size:20px;margin-bottom:8px}
+.intro,.hint{color:var(--muted)}.intro{margin-bottom:24px}.panel,.result-card{background:linear-gradient(145deg,#202830,#171d23);border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;box-shadow:0 15px 34px #0002}
+label{display:block;color:#d7c7a6;margin:12px 0 6px}input{width:100%;height:46px;background:#10161b;border:1px solid #53606a;border-radius:7px;padding:0 12px;color:var(--text);font:inherit}
+button{font:inherit;color:var(--text);background:#303a43;border:1px solid #68737a;border-radius:7px;padding:9px 16px;cursor:pointer}button.primary{background:linear-gradient(120deg,#e7ca8d,#c99c58);border-color:#efcf8b;color:#231b10;font-weight:700}button:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+#message{min-height:25px;color:#b9d9eb}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:start}.tag{white-space:nowrap;border:1px solid #907746;color:#e8cc91;border-radius:20px;padding:2px 10px;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.fact{background:#11171c;border:1px solid #313b44;border-radius:9px;padding:12px;overflow-wrap:anywhere}.fact small{display:block;color:var(--muted);margin-bottom:4px}.fact strong{font-weight:600}.reward-list{margin:8px 0 0;padding-left:20px}.reward-list li{margin:4px 0}.note{margin:14px 0 0;padding:11px 13px;border-left:2px solid var(--gold);background:#d3ad6720;color:#d7c8aa}.empty{padding:24px;text-align:center;color:var(--muted)}footer{margin-top:26px;color:#818b91;font-size:13px}
+@media(max-width:580px){main{padding:22px 16px}.grid{grid-template-columns:1fr}.panel,.result-card{padding:16px}.card-head{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<a href="/api/auth/login">← 返回账号登录</a>
+<h1>赛季结算</h1>
+<p class="intro">结算完成后可在这里查看个人结算等级、奖励和目标区服。入口长期保留，每个赛季结尾都可再次查询。</p>
+<div id="message" role="status" aria-live="polite"></div>
+<section class="panel" id="login-panel"><h2>账号登录</h2><p class="hint">使用进入游戏的同一账号查询。</p>
+<form id="login-form"><label for="username">账号</label><input id="username" autocomplete="username" required>
+<label for="password">密码</label><input id="password" type="password" autocomplete="current-password" required>
+<div class="actions"><button class="primary" type="submit">登录</button></div></form></section>
+<section id="result-panel" hidden><div class="actions"><button class="primary" id="lookup">查看赛季结算</button><button id="logout">退出</button></div><div id="records"></div></section>
+<footer>结算查询入口长期保留。各赛季的结算奖励与卡包资格按当季配置显示，目标区服会随分服进度更新。</footer>
+</main>
+<script>
+let token='';
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const itemNames={5:'铜钱',98:'虎符',99:'玉符'};
+function message(text){$('message').textContent=text;}
+async function request(url,body){
+ const response=await fetch(url,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json();if(!response.ok||data.ok===false||data.code&&data.code!==200)throw Error(data.error||data.msg||'请求失败');return data;
+}
+function rewardHtml(reward){
+ const rows=Array.isArray(reward)?reward:[];
+ return rows.length?`<ul class="reward-list">${rows.map(([id,count])=>`<li>${esc(itemNames[id]||('道具 '+id))} × ${Number(count).toLocaleString('zh-CN')}</li>`).join('')}</ul>`:'<span>本次没有额外资源奖励</span>';
+}
+function render(records){
+ if(!records.length){$('records').innerHTML='<div class="panel empty">暂未查到你的赛季结算记录。</div>';return;}
+ $('records').innerHTML=records.map(row=>{
+  const result=row.result;
+  const status=result?(result.status==='completed'?'结算已完成':'结算处理中'):'等待结算';
+  let target='尚未完成分服';
+  if(row.targetId)target=`${row.targetId} · ${esc(row.targetName)}${row.targetStatus==='maintenance'?'（维护中）':''}（已分配）`;
+  else if(row.plannedTargets?.length){const names=row.plannedTargets.map(server=>`${server.id?`${server.id} · `:''}${esc(server.name)}`);target=`${names.join('、')}（计划目标${names.length>1?'，按同盟整体分配':''}）`;}
+  let outcome='结算数据尚未生成。';
+  if(result&&result.status==='completed'){
+   outcome=result.eligible?`${esc(result.rank||'乱世')} · 同盟 ${esc(result.unionName||'无')} · 名望等级 ${result.renownLevel}`:'未达到本赛季奖励领取条件';
+  }else if(result)outcome='结算快照已生成，奖励正在处理。';
+  const packs=result?.packs?.length?`<ul class="reward-list">${result.packs.map(pack=>`<li>${esc(pack.name)} · 开放 ${Math.round(Number(pack.duration)/3600)} 小时</li>`).join('')}</ul>`:'<span>无赛季卡包资格</span>';
+  const delivery=result?.delivery==='s2'?'奖励会在目标赛季区服开放后，登录目标区服时发到邮件。':result?'奖励已按结算流程处理。':'结算完成后会显示奖励详情。';
+  return `<article class="result-card"><div class="card-head"><div><h2>${esc(row.name||'角色')} · ${esc(row.sourceName)} ${esc(String(row.season||'').toUpperCase())}</h2><div class="hint">${row.batchName?`分服批次 ${esc(row.batchName)}`:'赛季个人结算记录'}</div></div><span class="tag">${status}</span></div>
+   <div class="grid"><div class="fact"><small>分配区服</small><strong>${target}</strong></div><div class="fact"><small>结算结果</small><strong>${outcome}</strong></div><div class="fact"><small>结算奖励</small>${result?.eligible?rewardHtml(result.reward):'<span>暂无可领取奖励</span>'}</div><div class="fact"><small>赛季卡包</small>${result?.eligible?packs:'<span>暂无可领取卡包</span>'}</div></div>
+   <p class="note">${delivery}</p></article>`;
+ }).join('');
+}
+async function lookup(){
+ $('lookup').disabled=true;message('正在读取结算信息…');
+ try{const data=await request('/api/season-settlement/me');render(data.records||[]);message('结算信息已更新');}
+ catch(error){message(error.message);}finally{$('lookup').disabled=false;}
+}
+$('login-form').onsubmit=async event=>{
+ event.preventDefault();message('正在登录…');
+ try{const data=await request('/api/auth/login',{username:$('username').value,password:$('password').value,device_id:globalThis.crypto?.randomUUID?.()||'season-settlement-'+Date.now()});token=data.sessionid;$('password').value='';$('login-panel').hidden=true;$('result-panel').hidden=false;message('登录成功，点击“查看赛季结算”加载结果。');}
+ catch(error){message(error.message);}
+};
+$('lookup').onclick=lookup;
+$('logout').onclick=()=>{token='';$('result-panel').hidden=true;$('login-panel').hidden=false;$('records').replaceChildren();message('已退出');};
+</script>
+</body></html>

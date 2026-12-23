@@ -1,0 +1,45 @@
+'use strict';
+const assert = require('assert/strict');
+const w = require('../lib/world');
+const recruitment = require('../lib/recruitment');
+const wid = (x,y) => x*10000+y;
+const c = {userid:123456,serverId:1,cityWid:wid(300,300),
+  subcities:[{wid:wid(330,330)}],forts:[{wid:wid(360,360),type:'要塞',endTime:0}],
+  builds:[],policies:[],heroes:[{id:123,heroId:100013,level:10,hp:100}],
+  armies:[],marches:[],res:{},reserve:{count:500,time:Math.floor(Date.now()/1000),rate:582,max:24600}};
+const army={armyId:c.cityWid*10+1,base:123,state:w.ARMY_STATE.STAY,stayWid:wid(305,305),resideWid:wid(305,305)};
+c.armies=[army];
+assert(!w.supplyInfo(c,army.stayWid).inSupply,'其他补给效果保持原距离规则');
+assert(w.canUseCityReserve(c,army),'主城补给边角');
+army.stayWid=army.resideWid=wid(306,305);
+assert(!w.canUseCityReserve(c,army),'主城范围外');
+army.stayWid=army.resideWid=wid(334,334);
+assert(w.canUseCityReserve(c,army),'分城补给');
+army.stayWid=army.resideWid=wid(362,362);
+assert(w.canUseCityReserve(c,army),'要塞补给边角');
+const ctx={hpMax:()=>1000,unit:{wood:0,iron:0,food:0},canUseCityReserve:w.canUseCityReserve};
+let r=recruitment.recruit(c,[[123,200]],{type:1},ctx);
+assert.equal(r.total,200);assert.equal(c.heroes[0].hp,300);assert.equal(c.reserve.count,300);
+assert.equal(recruitment.recruit(c,[[123,200]],{type:0},ctx).total,0,'普通征兵仍需在城内');
+c.marches=[{armyId:army.armyId}];
+assert.equal(recruitment.recruit(c,[[123,10]],{type:1},ctx).total,0,'行军中不能征兵');
+c.marches=[];army.state=w.ARMY_STATE.GARRISON;
+assert(!w.canUseCityReserve(c,army),'驻守状态保持原限制');
+army.state=w.ARMY_STATE.IDLE;
+army.resideWid=c.cityWid;
+delete army.stayWid;
+c.heroes[0].armyId=0;
+c.res={wood:10000,iron:10000,food:10000};
+const paidCtx={...ctx,unit:{wood:1,iron:1,food:1}};
+r=recruitment.recruit(c,[[123,100]],{type:0},paidCtx);
+assert.equal(r.total,100,'按实际阵容定位城内武将');
+assert.equal(c.res.wood,9900);
+assert(c.heroes[0].recruitment,'普通征兵进入队列');
+const hpBefore=c.heroes[0].hp, stockBefore=c.reserve.count;
+r=recruitment.recruit(c,[[123,10],[123,10]],{type:1},paidCtx);
+assert.equal(r.total,10,'重复武将只处理一次');
+assert.equal(c.heroes[0].hp,hpBefore+10);
+assert.equal(c.reserve.count,stockBefore-10);
+assert.equal(c.heroes[0].recruitment.count,90,'预备兵抵扣待征兵数');
+assert.equal(c.res.wood,9900,'预备兵不重复扣资源');
+console.log('PASS 主城、分城、要塞补给边界与预备兵征兵');

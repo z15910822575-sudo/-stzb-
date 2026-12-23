@@ -1,0 +1,14 @@
+{
+  "name": "stzb-mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "依据《游戏接口文档.md》实现的本地 mock 服务端：HTTP + TCP 双协议，自带实时日志面板",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

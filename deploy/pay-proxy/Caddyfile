@@ -1,0 +1,21 @@
+{
+  admin off
+  auto_https disable_redirects
+}
+https://pay.xiaoxiangjia.icu {
+  tls {
+    issuer acme {
+      disable_http_challenge
+    }
+  }
+  @mall path /mall /mall/* /mall-art/* /api/goods /api/heroes /api/order/* /api/orders /api/shujie/* /api/skin/apply /api/border/claim /api/leaderboard /api/pay/mock /favicon.ico
+  handle @mall {
+    reverse_proxy 127.0.0.1:5092
+  }
+  handle / {
+    redir /mall 302
+  }
+  handle {
+    respond "Not found" 404
+  }
+}

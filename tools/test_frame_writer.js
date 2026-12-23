@@ -1,0 +1,20 @@
+'use strict';
+const assert = require('assert');
+const EventEmitter = require('events');
+const {createFrameWriter} = require('../lib/frame-writer');
+(async () => {
+  const s = new EventEmitter(), chunks = [];
+  s.write = (buf, cb) => { chunks.push(buf.toString()); if (cb) setImmediate(cb); };
+  s.destroy = () => { s.destroyed = true; s.emit('close'); };
+  const write = createFrameWriter(s, {chunkSize: 3, intervalMs: 2});
+  write(Buffer.from('abcdefgh'), 99991);
+  write(Buffer.from('next'), 90005);
+  write(Buffer.from('last'), 5028);
+  await new Promise(r => setTimeout(r, 50));
+  assert.deepStrictEqual(chunks, ['abc','def','gh','next','last']);
+  write(Buffer.from('1234567'), 90005);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(chunks[chunks.length - 1], '1234567');
+  s.emit('close');
+  console.log('PASS paced frame ordering');
+})().catch(e => { console.error(e); process.exitCode = 1; });

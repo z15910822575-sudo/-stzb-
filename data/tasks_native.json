@@ -1,0 +1,6521 @@
+{
+  "source": "client tb_cfg_task_2001 and tb_cfg_task_version, version 23",
+  "version": 23,
+  "initTasks": [
+    230010001,
+    230010101,
+    230010102,
+    230010103,
+    230010105,
+    230010107
+  ],
+  "initStrategy": [
+    230010322,
+    230010323,
+    230010418,
+    230010502,
+    230010505,
+    230010506,
+    230010713,
+    230010714,
+    230010715,
+    230010716,
+    230010721,
+    230010722,
+    230010723,
+    230010724,
+    230021001,
+    230021002,
+    230021003,
+    230021004,
+    230021005,
+    230021006,
+    230021007,
+    230021009,
+    230021010,
+    230021011,
+    230021012,
+    230021013,
+    230021014,
+    230021015,
+    230022001,
+    230022002,
+    230022003,
+    230022004,
+    230022005,
+    230022006,
+    230022007,
+    230022008,
+    230022009,
+    230022010,
+    230022011,
+    230022012,
+    230022013,
+    230022014
+  ],
+  "tasks": [
+    {
+      "task_id": 230010001,
+      "priority": 1,
+      "task_name": "【目标】百业待兴",
+      "task_type": 1,
+      "follow_tasks": "230010002;230010106;230010109;230010111;230010113;230010201;230010202;230010301;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "新势初起，万象待新。\n出征并占领更多土地，不断拓展势力。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010101,0;101,1,230010102,0;101,1,230010103,0;101,1,230010105,0;101,1,230010107,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          12
+        ],
+        [
+          77,
+          2
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 1001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010002,
+      "priority": 1,
+      "task_name": "【目标】广积粮菽",
+      "task_type": 1,
+      "follow_tasks": "230010003;230010112;230010114;230010302;230010401;230010402;230010403;230010412;230010413;230010520;230021016;230021017;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "资源乃万事之本，广积粮，缓称王。\n占领更多土地，提升资源产量。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010106,0;101,1,230010109,0;101,1,230010111,0;101,1,230010113,0;101,1,230010201,0;101,1,230010202,0;101,1,230010301,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          12
+        ],
+        [
+          77,
+          3
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 2001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010003,
+      "priority": 1,
+      "task_name": "【目标】深沟高垒",
+      "task_type": 1,
+      "follow_tasks": "230010004;230010303;230010304;230010306;230010308;230010406;230010407;230010501;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "兴建城池，方能保境安民，为立足之本。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010112,0;101,1,230010114,0;101,1,230010302,0;101,1,230010401,0;101,1,230010402,0;101,1,230010403,0;101,1,230010412,0;101,1,230010413,0;101,1,230010520,0;101,1,230021016,0;101,1,230021017,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          12
+        ],
+        [
+          77,
+          2
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 3001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010004,
+      "priority": 1,
+      "task_name": "【目标】战法初悉",
+      "task_type": 1,
+      "follow_tasks": "230010005;230010307;230010309;230010404;230010405;230010408;230010409;230010601;230010602;230010603;230010703;230010730;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "凡战之道，既作其气，因发其政。踏敌制地，以职命之，是谓战法。\n武将学习和强化战法，方可提升部队实力。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010303,0;101,1,230010304,0;101,1,230010306,0;101,1,230010308,0;101,1,230010406,0;101,1,230010407,0;101,1,230010501,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          21
+        ],
+        [
+          77,
+          3
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 4001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010005,
+      "priority": 1,
+      "task_name": "【目标】开疆拓土",
+      "task_type": 1,
+      "follow_tasks": "230010006;230010108;230010110;230010312;230010313;230010314;230010315;230010324;230010604;230010701;230010702;230010705;230010706;230010707;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "军马齐备，兵精粮足。\n部队兵力达到1400，方可尝试出征3级地",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010307,0;101,1,230010309,0;101,1,230010404,0;101,1,230010405,0;101,1,230010408,0;101,1,230010409,0;101,1,230010601,0;101,1,230010602,0;101,1,230010603,0;101,1,230010703,0;101,1,230010730,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          21
+        ],
+        [
+          77,
+          5
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 5001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010006,
+      "priority": 1,
+      "task_name": "【目标】三军之众",
+      "task_type": 1,
+      "follow_tasks": "230010007;230010310;230010311;230010318;230010319;230010320;230010321;230010709;230010801;230010806;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "开仓振济，招兵买马，徐图征进。\n不断提升部队实力，建造前锋营，准备攻占4级地。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010108,0;101,1,230010110,0;101,1,230010312,0;101,1,230010313,0;101,1,230010314,0;101,1,230010315,0;101,1,230010324,0;101,1,230010604,0;101,1,230010701,0;101,1,230010702,0;101,1,230010705,0;101,1,230010706,0;101,1,230010707,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          21
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 6001,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010007,
+      "priority": 1,
+      "task_name": "【目标】千军万马",
+      "task_type": 1,
+      "follow_tasks": "230010008;230010316;230010317;230010414;230010415;230010901;230011001;230011002;230011008;230012001;230012002;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "二人成行，三人为伍。配置前锋且部队兵力达到3500，士气高昂时方可尝试出征4级地",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010310,0;101,1,230010311,0;101,1,230010318,0;101,1,230010319,0;101,1,230010320,0;101,1,230010321,0;101,1,230010709,0;101,1,230010801,0;101,1,230010806,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          21
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010008,
+      "priority": 1,
+      "task_name": "【目标】克难攻坚",
+      "task_type": 1,
+      "follow_tasks": "230010009;230010802;230011007;230013001;230013002;230013003;230013006;230013009;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造兵营且兵力达到5000，士气高昂时方可尝试出征5级地",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010316,0;101,1,230010317,0;101,1,230010414,0;101,1,230010415,0;101,1,230010901,0;101,1,230011001,0;101,1,230011002,0;101,1,230011008,0;101,1,230012001,0;101,1,230012002,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          2000100014,
+          21
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010009,
+      "priority": 1,
+      "task_name": "【目标】势不可当",
+      "task_type": 1,
+      "follow_tasks": "230010010;230010507;230010704;230010710;230011003;230013010;230013011;230014001;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营且兵力达到12000，士气高昂时方可尝试出征6级地",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010802,0;101,1,230011007,0;101,1,230013001,0;101,1,230013002,0;101,1,230013003,0;101,1,230013006,0;101,1,230013009,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010010,
+      "priority": 1,
+      "task_name": "【目标】兵强将勇",
+      "task_type": 1,
+      "follow_tasks": "230010011;230013004;230013005;230013007;230013008;230015001;230015002;230015003;230015004;230016001;230016002;",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "厉兵秣马，砥砺前行。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230010507,0;101,1,230010704,0;101,1,230010710,0;101,1,230011003,0;101,1,230013010,0;101,1,230013011,0;101,1,230014001,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010011,
+      "priority": 1,
+      "task_name": "【目标】图王霸业",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "大业方成，天下逐鹿。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "完成右侧全部主线任务"
+      ],
+      "conditions": "1;101,1,230013004,0;101,1,230013005,0;101,1,230013007,0;101,1,230013008,0;101,1,230015001,0;101,1,230015002,0;101,1,230015003,0;101,1,230015004,0;101,1,230016001,0;101,1,230016002,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010101,
+      "priority": 3,
+      "task_name": "基业I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "当前实力下，选择Lv.1的土地出征并占领它才是明智的选择。\n与自己领地相连的土地都是可以出战的对象。请占领3格土地Lv.1。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.1土地"
+      ],
+      "conditions": "1;15,3,1,0;",
+      "rewards": [
+        [
+          5,
+          3000
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          1500
+        ],
+        [
+          3,
+          1500
+        ],
+        [
+          4,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010102,
+      "priority": 2,
+      "task_name": "出征",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同时使用两支部队进行出征，能够大大提高效率。\n请对Lv.1土地@出征2次@。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "出征Lv.1土地"
+      ],
+      "conditions": "1;38,2,0,0;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1500
+        ],
+        [
+          3,
+          1500
+        ],
+        [
+          4,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010103,
+      "priority": 5,
+      "task_name": "建造民居",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造民居可以每天获得铜钱税收。\n进入主城后，选择【设施】→【民居】，建造1个民居。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造民居"
+      ],
+      "conditions": "1;14,1,13,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          3000
+        ],
+        [
+          3,
+          3000
+        ],
+        [
+          2,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010105,
+      "priority": 4,
+      "task_name": "升级城主府到Lv.2",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城的耐久，建造更多设施。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.2。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.2"
+      ],
+      "conditions": "1;14,1,10,2;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          5000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010106,
+      "priority": 4,
+      "task_name": "建造仓库",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "仓库关系到最多可存放的资源量，适时建造仓库，防止资源的浪费。\n进入主城后，选择【设施】→【仓库】，建造1个仓库。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造仓库"
+      ],
+      "conditions": "1;14,1,20,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          600
+        ],
+        [
+          3,
+          600
+        ],
+        [
+          2,
+          700
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010107,
+      "priority": 6,
+      "task_name": "升级民居到Lv.2",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级民居可获得更多的铜钱税收。\n进入主城后，选择【设施】→【民居】，升级民居到Lv.2。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居到Lv.2"
+      ],
+      "conditions": "1;14,1,13,2;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          700
+        ],
+        [
+          2,
+          700
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010108,
+      "priority": 15,
+      "task_name": "升级民居到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级民居可获得更多的铜钱税收。\n进入主城后，选择【设施】→【民居】，升级民居到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居到Lv.5"
+      ],
+      "conditions": "1;14,1,13,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4800
+        ],
+        [
+          2,
+          2000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010109,
+      "priority": 5,
+      "task_name": "升级仓库到Lv.2",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级仓库可提升资源的存放上限。\n进入主城后，选择【设施】→【仓库】，升级仓库到Lv.2。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级仓库到Lv.2"
+      ],
+      "conditions": "1;14,1,20,2;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          160
+        ],
+        [
+          3,
+          200
+        ],
+        [
+          2,
+          400
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010110,
+      "priority": 14,
+      "task_name": "升级仓库到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级仓库可提升资源的存放量上限，适时建造仓库，防止资源的浪费。\n进入主城后，选择【设施】→【仓库】，升级仓库到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级仓库到Lv.5"
+      ],
+      "conditions": "1;14,1,20,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          2000
+        ],
+        [
+          3,
+          4200
+        ],
+        [
+          2,
+          2000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010111,
+      "priority": 6,
+      "task_name": "建造伐木场",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造伐木场可获得木材产量，木材是征兵与建设的进阶资源。\n进入主城后，选择【设施】→【伐木场】，建造1个伐木场。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造伐木场"
+      ],
+      "conditions": "1;14,1,21,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          3,
+          1200
+        ],
+        [
+          2,
+          1200
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010112,
+      "priority": 9,
+      "task_name": "升级伐木场到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级伐木场可获得更多的木材产量。\n进入主城后，选择【设施】→【伐木场】，升级伐木场到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级伐木场到Lv.3"
+      ],
+      "conditions": "1;14,1,21,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          3,
+          2400
+        ],
+        [
+          2,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010113,
+      "priority": 7,
+      "task_name": "建造炼铁场",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造炼铁场可获得铁矿产量，铁矿是征兵与建设的进阶资源。\n进入主城后，选择【设施】→【炼铁场】，建造1个炼铁场。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造炼铁场"
+      ],
+      "conditions": "1;14,1,23,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1200
+        ],
+        [
+          2,
+          1200
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010114,
+      "priority": 10,
+      "task_name": "升级炼铁场到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级炼铁场可获得更多的铁矿产量。\n进入主城后，选择【设施】→【炼铁场】，升级炼铁场到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级炼铁场到Lv.3"
+      ],
+      "conditions": "1;14,1,23,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          2400
+        ],
+        [
+          2,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010201,
+      "priority": 9,
+      "task_name": "资源产量I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "四种资源中，石料仅用于建造城内设施，粮草仅用于征兵，木材、铁矿则两者都需要。\n请通过占领更多1级土地，使木材、石料、铁矿的产量均达到320。",
+      "task_icon": 2,
+      "pre_conditions": "",
+      "condition_name": [
+        "木材",
+        "石料",
+        "铁矿"
+      ],
+      "conditions": "1;17,320,1,0;17,320,2,0;17,320,3,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          1000
+        ],
+        [
+          2,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010202,
+      "priority": 2,
+      "task_name": "基业II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领土地可快速获得资源、提升资源产量，资源可用于发展城池、培养部队。\n在大地图中，选择【相连土地Lv.1】→【出征】，占领5格Lv.1土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.1土地"
+      ],
+      "conditions": "1;15,5,1,0;",
+      "rewards": [
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          1500
+        ],
+        [
+          3,
+          1500
+        ],
+        [
+          2,
+          5000
+        ],
+        [
+          4,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010301,
+      "priority": 3,
+      "task_name": "占领土地I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "土地的等级越高，资源产量越高，守军的力量就越强，作好准备后，出征并占领1格2级土地。\n在大地图中，选择【相连Lv.2土地】→【出征】，占领1格土地Lv.2。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.2土地"
+      ],
+      "conditions": "1;15,1,2,0;",
+      "rewards": [
+        [
+          1000430308,
+          1
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          10000
+        ],
+        [
+          1,
+          3000
+        ],
+        [
+          3,
+          3000
+        ],
+        [
+          4,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010302,
+      "priority": 3,
+      "task_name": "使用预备兵",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "出征土地Lv.2前可先用预备兵征兵，增强部队实力。（使用预备兵征兵不需消耗时间）\n进入主城后，选择【部队】→【征兵】→【勾选预备兵选项】，为2个武将使用预备兵征兵。",
+      "task_icon": 9,
+      "pre_conditions": "",
+      "condition_name": [
+        "使用预备兵征兵"
+      ],
+      "conditions": "1;39,2,0,0;",
+      "rewards": [
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          3000
+        ],
+        [
+          3,
+          3000
+        ],
+        [
+          4,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010303,
+      "priority": 13,
+      "task_name": "升级募兵所",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级募兵所可提升本城武将的征兵速度。\n进入主城后，选择【设施】→【募兵所】，升级募兵所到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级募兵所到Lv.3"
+      ],
+      "conditions": "1;14,1,37,3;",
+      "rewards": [
+        [
+          11,
+          7500
+        ],
+        [
+          1,
+          6000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          2,
+          12000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010304,
+      "priority": 3,
+      "task_name": "升级城主府到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城主府达到Lv.3可进行扩建，扩建可提高城池每次税收的铜钱产量。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.3"
+      ],
+      "conditions": "1;14,1,10,3;",
+      "rewards": [
+        [
+          11,
+          7500
+        ],
+        [
+          1,
+          15000
+        ],
+        [
+          3,
+          15000
+        ],
+        [
+          2,
+          27000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010306,
+      "priority": 9,
+      "task_name": "建造磨坊",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "磨坊可以增加粮草产量，粮草主要用于兵力的相关消耗。\n进入主城后，选择【设施】→【磨坊】，建造1个磨坊。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造磨坊"
+      ],
+      "conditions": "1;14,1,24,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1200
+        ],
+        [
+          3,
+          1050
+        ],
+        [
+          2,
+          1500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010307,
+      "priority": 13,
+      "task_name": "升级磨坊到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级磨坊可获得更多的粮草产量。\n进入主城后，选择【设施】→【磨坊】，升级磨坊到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级磨坊到Lv.3"
+      ],
+      "conditions": "1;14,1,24,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          5400
+        ],
+        [
+          3,
+          5100
+        ],
+        [
+          2,
+          7000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010308,
+      "priority": 10,
+      "task_name": "建造采石场",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "采石场可以增加石料产量，石料主要用于城内设施的建设。\n进入主城后，选择【设施】→【采石场】，建造1个采石场。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造采石场"
+      ],
+      "conditions": "1;14,1,22,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1650
+        ],
+        [
+          3,
+          1650
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010309,
+      "priority": 14,
+      "task_name": "升级采石场到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级采石场可获得更多的石料产量。\n进入主城后，选择【设施】→【采石场】，升级采石场到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级采石场到Lv.3"
+      ],
+      "conditions": "1;14,1,22,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          7500
+        ],
+        [
+          3,
+          7500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010310,
+      "priority": 12,
+      "task_name": "升级民居到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级民居可获得更多的铜钱税收。\n进入主城后，选择【设施】→【民居】，升级民居到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居到Lv.7"
+      ],
+      "conditions": "1;14,1,13,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1600
+        ],
+        [
+          3,
+          500
+        ],
+        [
+          2,
+          3200
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010311,
+      "priority": 11,
+      "task_name": "升级仓库到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级仓库可提升资源的存放量上限，适时建造仓库，防止资源的浪费。\n进入主城后，选择【设施】→【仓库】，升级仓库到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级仓库到Lv.7"
+      ],
+      "conditions": "1;14,1,20,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          1000
+        ],
+        [
+          3,
+          1300
+        ],
+        [
+          2,
+          3000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010312,
+      "priority": 5,
+      "task_name": "升级伐木场到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级伐木场可获得更多的木材产量。\n进入主城后，选择【设施】→【伐木场】，升级伐木场到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级伐木场到Lv.5"
+      ],
+      "conditions": "1;14,1,21,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          3,
+          2000
+        ],
+        [
+          2,
+          4200
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010313,
+      "priority": 6,
+      "task_name": "升级炼铁场到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级炼铁场可获得更多的铁矿产量。\n进入主城后，选择【设施】→【炼铁场】，升级炼铁场到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级炼铁场到Lv.5"
+      ],
+      "conditions": "1;14,1,23,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          2000
+        ],
+        [
+          2,
+          4200
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010314,
+      "priority": 10,
+      "task_name": "升级磨坊到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级磨坊可获得更多的粮草产量。\n进入主城后，选择【设施】→【磨坊】，升级磨坊到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级磨坊到Lv.5"
+      ],
+      "conditions": "1;14,1,24,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          6200
+        ],
+        [
+          3,
+          5300
+        ],
+        [
+          2,
+          10000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010315,
+      "priority": 12,
+      "task_name": "升级采石场到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级采石场可获得更多的石料产量。\n进入主城后，选择【设施】→【采石场】，升级采石场到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级采石场到Lv.5"
+      ],
+      "conditions": "1;14,1,22,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          2700
+        ],
+        [
+          3,
+          2700
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010316,
+      "priority": 8,
+      "task_name": "升级民居到Lv.10",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级民居可获得更多的铜钱税收。\n进入主城后，选择【设施】→【民居】，升级民居到Lv.10。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居到Lv.10"
+      ],
+      "conditions": "1;14,1,13,10;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          7800
+        ],
+        [
+          3,
+          2600
+        ],
+        [
+          2,
+          13500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010317,
+      "priority": 9,
+      "task_name": "升级仓库到Lv.10",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级仓库可提升资源的存放量上限，适时建造仓库，防止资源的浪费。\n进入主城后，选择【设施】→【仓库】，升级仓库到Lv.10。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级仓库到Lv.10"
+      ],
+      "conditions": "1;14,1,20,10;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4400
+        ],
+        [
+          3,
+          5900
+        ],
+        [
+          2,
+          11500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010318,
+      "priority": 5,
+      "task_name": "升级伐木场到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级伐木场可获得更多的木材产量。\n进入主城后，选择【设施】→【伐木场】，升级伐木场到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级伐木场到Lv.7"
+      ],
+      "conditions": "1;14,1,21,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          3,
+          3400
+        ],
+        [
+          2,
+          6800
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010319,
+      "priority": 6,
+      "task_name": "升级炼铁场到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级炼铁场可获得更多的铁矿产量。\n进入主城后，选择【设施】→【炼铁场】，升级炼铁场到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级炼铁场到Lv.7"
+      ],
+      "conditions": "1;14,1,23,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          3400
+        ],
+        [
+          2,
+          6800
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010320,
+      "priority": 9,
+      "task_name": "升级磨坊到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级磨坊可获得更多的粮草产量。\n进入主城后，选择【设施】→【磨坊】，升级磨坊到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级磨坊到Lv.7"
+      ],
+      "conditions": "1;14,1,24,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          8900
+        ],
+        [
+          3,
+          7800
+        ],
+        [
+          2,
+          14600
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010321,
+      "priority": 10,
+      "task_name": "升级采石场到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级采石场可获得更多的石料产量。\n进入主城后，选择【设施】→【采石场】，升级采石场到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级采石场到Lv.7"
+      ],
+      "conditions": "1;14,1,22,7;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          12900
+        ],
+        [
+          3,
+          12900
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010322,
+      "priority": 2,
+      "task_name": "设施升级Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级伐木场/炼铁场/磨坊/采石场可获得更多的资源产量。\n进入主城后，选择【设施】→【伐木场】【炼铁场】【磨坊】【采石场】，升级任一设施到Lv.15。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级任一资源设施到Lv.15"
+      ],
+      "conditions": "0;14,1,21,15;14,1,23,15;14,1,24,15;14,1,22,15;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 201,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010323,
+      "priority": 2,
+      "task_name": "设施升级Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级伐木场/炼铁场/磨坊/采石场可获得更多的资源产量。\n进入主城后，选择【设施】→【伐木场】【炼铁场】【磨坊】【采石场】，升级任一设施到Lv.20。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级任一资源设施到Lv.20"
+      ],
+      "conditions": "0;14,1,21,20;14,1,23,20;14,1,24,20;14,1,22,20;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 202,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010324,
+      "priority": 4,
+      "task_name": "升级募兵所",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级募兵所可提升本城武将的征兵速度。\n进入主城后，选择【设施】→【募兵所】，升级募兵所到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级募兵所到Lv.5"
+      ],
+      "conditions": "1;14,1,37,5;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          14400
+        ],
+        [
+          3,
+          12000
+        ],
+        [
+          2,
+          21600
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010401,
+      "priority": 8,
+      "task_name": "战法强化II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "通过战法强化可大大提升武将卡的战力。\n在武将详情中选择【要强化的战法】→【强化】，提升1个武将战法到Lv.3。临时战法不计算入内。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一战法等级达到Lv.3"
+      ],
+      "conditions": "1;24,1,3,0;",
+      "rewards": [
+        [
+          18,
+          200
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010402,
+      "priority": 4,
+      "task_name": "建造铁壁营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "铁壁营可提升本城部队的防御力。\n进入主城后，选择【设施】→【铁壁营】，建造1个铁壁营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造铁壁营"
+      ],
+      "conditions": "1;14,1,52,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4500
+        ],
+        [
+          3,
+          3200
+        ],
+        [
+          2,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010403,
+      "priority": 7,
+      "task_name": "建造疾风营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "疾风营可提升本城部队的速度。\n进入主城后，选择【设施】→【疾风营】，建造1个疾风营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造疾风营"
+      ],
+      "conditions": "1;14,1,54,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          3200
+        ],
+        [
+          3,
+          4500
+        ],
+        [
+          2,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010404,
+      "priority": 4,
+      "task_name": "升级铁壁营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级铁壁营可提升本城部队的防御力。\n进入主城后，选择【设施】→【铁壁营】，升级铁壁营到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级铁壁营到Lv.3"
+      ],
+      "conditions": "1;14,1,52,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          8000
+        ],
+        [
+          3,
+          7500
+        ],
+        [
+          2,
+          11500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010405,
+      "priority": 5,
+      "task_name": "升级疾风营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级疾风营可提升本城部队的速度。\n进入主城后，选择【设施】→【疾风营】，升级疾风营到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级疾风营到Lv.3"
+      ],
+      "conditions": "1;14,1,54,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          8000
+        ],
+        [
+          3,
+          7500
+        ],
+        [
+          2,
+          11500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010406,
+      "priority": 11,
+      "task_name": "建造尚武营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "尚武营可提升本城部队的攻击。\n进入主城后，选择【设施】→【尚武营】，建造1个尚武营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造尚武营"
+      ],
+      "conditions": "1;14,1,51,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          5400
+        ],
+        [
+          3,
+          4050
+        ],
+        [
+          2,
+          8000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010407,
+      "priority": 12,
+      "task_name": "建造军机营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "军机营可提升本城部队的谋略。\n进入主城后，选择【设施】→【军机营】，建造1个军机营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造军机营"
+      ],
+      "conditions": "1;14,1,53,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4050
+        ],
+        [
+          3,
+          5400
+        ],
+        [
+          2,
+          8000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010408,
+      "priority": 11,
+      "task_name": "升级尚武营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级尚武营可提升本城部队的攻击。\n进入主城后，选择【设施】→【尚武营】，升级尚武营到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级尚武营到Lv.3"
+      ],
+      "conditions": "1;14,1,51,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          9000
+        ],
+        [
+          3,
+          6500
+        ],
+        [
+          2,
+          19000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010409,
+      "priority": 12,
+      "task_name": "升级军机营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级军机营可提升本城部队的谋略。\n进入主城后，选择【设施】→【军机营】，升级军机营到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级军机营到Lv.3"
+      ],
+      "conditions": "1;14,1,53,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          9000
+        ],
+        [
+          3,
+          6500
+        ],
+        [
+          2,
+          19000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010411,
+      "priority": 9,
+      "task_name": "战法强化I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "通过战法强化可大大提升武将卡的战力。\n在武将详情中选择【要强化的战法】→【强化】，提升1个武将战法到Lv.2。临时战法不计算入内。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一战法等级达到Lv.2"
+      ],
+      "conditions": "1;24,1,2,0;",
+      "rewards": [
+        [
+          18,
+          200
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010412,
+      "priority": 13,
+      "task_name": "武将升级I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将升级可提升带兵上限、开放更多战法格。\n武将可通过出征土地来获取经验并提升等级。\n请通过出征更多Lv.2土地，提升任意2武将等级到Lv.5。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "任意2武将等级达到Lv.5"
+      ],
+      "conditions": "1;22,2,5,0;",
+      "rewards": [
+        [
+          200638019,
+          1
+        ],
+        [
+          200639019,
+          1
+        ],
+        [
+          11,
+          10000
+        ],
+        [
+          1,
+          8000
+        ],
+        [
+          3,
+          8000
+        ],
+        [
+          4,
+          16000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010413,
+      "priority": 5,
+      "task_name": "战法学习I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "已开放的战法格可学习1个新战法。从而加强武将卡战力。\n在武将详情中选择【已开放的战法格】→【学习】，为任意2个武将学习第2个战法。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任意2武将学习第2个战法"
+      ],
+      "conditions": "1;23,2,2,0;",
+      "rewards": [
+        [
+          5,
+          2000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010414,
+      "priority": 11,
+      "task_name": "武将升级II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将成长越高，升级时提高的属性值越大，且每整10级均可获得可分配的属性点。\n请通过出征与守军进行战斗，提升任意1武将等级到\nLv.10。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一武将等级达到Lv.10"
+      ],
+      "conditions": "1;22,1,10,0;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          8000
+        ],
+        [
+          3,
+          8000
+        ],
+        [
+          4,
+          15000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010415,
+      "priority": 10,
+      "task_name": "武将配点",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "进阶获得的属性点可用于分配到武将不同的属性上，使武将更加强大。\n选择→【已进阶武将】→【点数分配】,进行1次属性点分配。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "属性点分配"
+      ],
+      "conditions": "1;7,1,0,0;",
+      "rewards": [
+        [
+          5,
+          1000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010418,
+      "priority": 2,
+      "task_name": "设施升级Ⅴ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "疾风营/铁壁营/军机营/尚武营可对应提升本城部队的速度/防御/谋略/攻击。\n进入主城后，选择【设施】→【疾风营】【铁壁营】【军机营】【尚武营】，升级任一设施到Lv.10。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级任一军事设施到Lv.10"
+      ],
+      "conditions": "0;14,1,54,10;14,1,52,10;14,1,53,10;14,1,51,10;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 205,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010501,
+      "priority": 2,
+      "task_name": "基业Ⅳ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "请注意：攻打补给范围外土地时，随着行军距离的提升，部队士气降低，战斗力下降。\n在大地图中，选择【相连Lv.2土地】→【出征】，占领8格Lv.2土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.2土地"
+      ],
+      "conditions": "1;15,8,2,0;",
+      "rewards": [
+        [
+          1000420308,
+          1
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          5000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          4,
+          16000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010502,
+      "priority": 2,
+      "task_name": "强化战法Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "高等级战法是组建强大部队的关键。\n在武将详情中选择【要强化的战法】→【强化】，提升1个武将战法到Lv.5。临时战法不计算入内。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一战法等级达到Lv.5"
+      ],
+      "conditions": "1;24,1,5,0;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 101,
+      "strategy_title": "兵精将勇",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010505,
+      "priority": 2,
+      "task_name": "强化战法Ⅲ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "高等级的战法是组建强大部队的关键。\n选择【要强化的武将战法】→【强化】，提升3个武将战法到Lv.10。临时战法不计算入内。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任意三个战法等级达到Lv.10"
+      ],
+      "conditions": "1;24,3,10,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 103,
+      "strategy_title": "兵精将勇",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010506,
+      "priority": 2,
+      "task_name": "强化战法Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "高等级的战法是组建强大部队的关键。\n在武将详情中选择【要强化的战法】→【强化】，提升1个武将战法到Lv.10。临时战法不计算入内。",
+      "task_icon": 10,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一战法等级达到Lv.10"
+      ],
+      "conditions": "1;24,1,10,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 102,
+      "strategy_title": "兵精将勇",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010507,
+      "priority": 3,
+      "task_name": "武将觉醒",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将达到Lv.20且初始战法达到Lv.10即可进行觉醒，开启第三个战法格。\n在武将详情中选择达到条件的【第三个战法格】，觉醒1个武将。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "武将觉醒"
+      ],
+      "conditions": "1;343,1,0,0;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010520,
+      "priority": 2,
+      "task_name": "基业III",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "请注意：攻打补给范围外土地时，随着行军距离的提升，部队士气降低，战斗力下降。\n在大地图中，选择【相连Lv.2土地】→【出征】，占领4格Lv.2土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.2土地"
+      ],
+      "conditions": "1;15,4,2,0;",
+      "rewards": [
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          5000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          4,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010601,
+      "priority": 3,
+      "task_name": "占领土地II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "土地的等级越高，资源产量越高，守军的力量就越强。作好准备后，出征并占领1格3级土地。\n在大地图中，选择【相连Lv.3土地】→【出征】，占领1格Lv.3土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.3土地"
+      ],
+      "conditions": "1;15,1,3,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          5000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          4,
+          10000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010602,
+      "priority": 8,
+      "task_name": "升级校场到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "校场的等级提升后可以在城中配置更多部队，部队越多，出征的效率就更高\n进入主城后，选择【设施】→【校场】，升级校场到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级校场到Lv.3"
+      ],
+      "conditions": "1;14,1,40,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          10050
+        ],
+        [
+          3,
+          7800
+        ],
+        [
+          2,
+          13000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010603,
+      "priority": 2,
+      "task_name": "部队兵力I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将等级越高，可携带兵力越多。请组建一支1400兵力的部队，为占领土地Lv.3做好准备。\n进入主城后，选择【需要征兵的部队】→【征兵】，使任一部队总兵力达到1400。",
+      "task_icon": 9,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一部队总兵力达到1400"
+      ],
+      "conditions": "1;46,1,1400,0;",
+      "rewards": [
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          6000
+        ],
+        [
+          3,
+          6000
+        ],
+        [
+          4,
+          16000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010604,
+      "priority": 13,
+      "task_name": "资源产量II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领土地、建造对应的经济设施是获得资源产量的重要途径。\n请使木材、石料、铁矿的资源产量均达到1000。",
+      "task_icon": 2,
+      "pre_conditions": "",
+      "condition_name": [
+        "木材",
+        "石料",
+        "铁矿"
+      ],
+      "conditions": "1;17,1000,1,0;17,1000,2,0;17,1000,3,0;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          5000
+        ],
+        [
+          3,
+          5000
+        ],
+        [
+          2,
+          5000
+        ],
+        [
+          4,
+          8000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010701,
+      "priority": 2,
+      "task_name": "基业Ⅵ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建筑补给范围内出征，部队士气提升，可有效提升战斗力。\n通过出征，占领10格Lv.3以上的土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.3以上土地"
+      ],
+      "conditions": "1;15,10,3,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          7000
+        ],
+        [
+          3,
+          7000
+        ],
+        [
+          4,
+          14000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010702,
+      "priority": 3,
+      "task_name": "升级城主府到Lv.4",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城耐久，开放更多设施，继续扩建获得更多的铜钱税收。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.4。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.4"
+      ],
+      "conditions": "1;14,1,10,4;",
+      "rewards": [
+        [
+          567,
+          1
+        ],
+        [
+          98,
+          20
+        ],
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          10000
+        ],
+        [
+          3,
+          10000
+        ],
+        [
+          2,
+          20000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010703,
+      "priority": 6,
+      "task_name": "放弃低级地",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "由于拥有的领地数有限，因此部队实力提升后，可放弃低级土地去占领高级土地，进一步增加资源产量。\n在大地图中，选择【一格Lv.1及以上领地】→【放弃】，放弃一格Lv.1及以上领地。",
+      "task_icon": 4,
+      "pre_conditions": "",
+      "condition_name": [
+        "放弃Lv.1及以上领地"
+      ],
+      "conditions": "1;45,1,0,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010704,
+      "priority": 6,
+      "task_name": "武将进阶",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将可消耗一张相同武将卡进行进阶，从而额外获得属性点增强武将实力。\n在武将详情中选择进阶，对任一武将进行1次进阶操作。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "武将进阶"
+      ],
+      "conditions": "1;51,1,0,0;",
+      "rewards": [
+        [
+          5,
+          2000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010705,
+      "priority": 7,
+      "task_name": "建造前锋营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造前锋营可使本城部队的前锋位置可配置武将卡。\n进入主城后，选择【设施】→【前锋营】，建造1个前锋营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造前锋营"
+      ],
+      "conditions": "1;14,1,42,1;",
+      "rewards": [
+        [
+          1000440508,
+          1
+        ],
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4000
+        ],
+        [
+          3,
+          4000
+        ],
+        [
+          2,
+          4000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010706,
+      "priority": 8,
+      "task_name": "三人成伍",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "三个武将组成部队可以极大地强化一支部队的整体实力。\n选择【部队】→【部队配置】将武将卡拖到【前锋】位置处。配置1支带前锋的三人部队。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "配置前锋"
+      ],
+      "conditions": "1;26,1,3,0;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010707,
+      "priority": 9,
+      "task_name": "建造汉点将台",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造汉点将台后，本城部队可开启汉阵营加成。\n进入主城后，选择【设施】→【汉点将台】，建造1个汉点将台。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造汉点将台"
+      ],
+      "conditions": "1;14,1,31,1;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4550
+        ],
+        [
+          3,
+          4550
+        ],
+        [
+          2,
+          10000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010709,
+      "priority": 4,
+      "task_name": "升级城主府到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城耐久，开放更多设施，继续扩建获得更多的铜钱税收。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.5"
+      ],
+      "conditions": "1;14,1,10,5;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          20000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010710,
+      "priority": 7,
+      "task_name": "建造三国点将台",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造魏、蜀、吴点将台后，本城部队可开启对应阵营的加成。\n进入主城后，选择【设施】→【魏、蜀、吴任意1个点将台】，建造魏、蜀、吴任意1个点将台。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造魏、蜀、吴任意点将台"
+      ],
+      "conditions": "0;14,1,32,1;14,1,33,1;14,1,34,1;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010713,
+      "priority": 2,
+      "task_name": "势力扩张Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到1000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,1000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 701,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010714,
+      "priority": 2,
+      "task_name": "势力扩张Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到2000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,2000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          20000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 702,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010715,
+      "priority": 2,
+      "task_name": "势力扩张Ⅲ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到3000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,3000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          20000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 703,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010716,
+      "priority": 2,
+      "task_name": "势力扩张Ⅳ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到5000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,5000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          30000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 704,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010721,
+      "priority": 2,
+      "task_name": "势力扩张Ⅴ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到10000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,10000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          50000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 705,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010722,
+      "priority": 2,
+      "task_name": "势力扩张Ⅵ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到15000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,15000,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          80000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 706,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010723,
+      "priority": 2,
+      "task_name": "势力扩张Ⅶ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到20000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,20000,0,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          120000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 707,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010724,
+      "priority": 2,
+      "task_name": "势力扩张Ⅷ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "势力值是主公占有领土（包括土地和城区）数量的体现。\n请占领更多高级土地来提升个人势力值到25000。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "个人势力值"
+      ],
+      "conditions": "1;53,25000,0,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          200000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 708,
+      "strategy_title": "大展宏图",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010730,
+      "priority": 10,
+      "task_name": "基业Ⅴ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建筑补给范围内出征，部队士气提升，可有效提升战斗力。\n通过出征，占领3格Lv.3以上的土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.3以上土地"
+      ],
+      "conditions": "1;15,3,3,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          3000
+        ],
+        [
+          3,
+          3000
+        ],
+        [
+          4,
+          6000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010801,
+      "priority": 3,
+      "task_name": "占领土地III",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "在名望不足的情况下，放弃低级土地，而占领更高级的土地可大大加强获得资源的效率。\n在大地图中，选择【相连Lv.4土地】→【出征】，占领1格Lv.4土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.4土地"
+      ],
+      "conditions": "1;15,1,4,0;",
+      "rewards": [
+        [
+          200187019,
+          1
+        ],
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          5000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010802,
+      "priority": 9,
+      "task_name": "升级前锋营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级前锋营使本城更多部队可配置前锋。\n进入主城后，选择【设施】→【前锋营】，升级前锋营到Lv.2。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级前锋营到Lv.2"
+      ],
+      "conditions": "1;14,1,42,2;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010803,
+      "priority": 12,
+      "task_name": "武将组合",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同一部队的武将卡满足指定武将组合，即可获得属性加成。\n在【武将详情界面】→点击【武将卡】可查看该武将卡所满足的组合。请组建任意1个武将组合。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "武将组合"
+      ],
+      "conditions": "1;27,1,0,0;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010806,
+      "priority": 2,
+      "task_name": "部队兵力II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将等级越高，可携带兵力越多。请组建一支3500兵力的部队，为占领土地Lv.4做好准备。\n进入主城后，选择【需要征兵的部队】→【征兵】，使任一部队总兵力达到3500。",
+      "task_icon": 9,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一部队总兵力达到3500"
+      ],
+      "conditions": "1;46,1,3500,0;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          10000
+        ],
+        [
+          3,
+          10000
+        ],
+        [
+          4,
+          20000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010807,
+      "priority": 2,
+      "task_name": "加入同盟",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "加入同盟可获得资源加成；借用同盟成员土地进行出征；攻占城池获得高收益等福利。\n选择主界面下方【同盟】，加入或创建同盟。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "加入或创建同盟"
+      ],
+      "conditions": "1;10,1,0,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9001,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010808,
+      "priority": 2,
+      "task_name": "发展壮大",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "与土地守军战斗获得同盟经验，提升同盟等级进而提升成员上限。\n所在同盟人数达到20人。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "同盟人数达到20人"
+      ],
+      "conditions": "1;62,20,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9002,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230010901,
+      "priority": 3,
+      "task_name": "基业Ⅶ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领10格Lv.4以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.4以上土地"
+      ],
+      "conditions": "1;15,10,4,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011001,
+      "priority": 4,
+      "task_name": "占领土地IV",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "高级地可获得更多资源产量。\n在大地图中，选择【相连Lv.5土地】→【出征】，占领1格Lv.5土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.5土地"
+      ],
+      "conditions": "1;15,1,5,0;",
+      "rewards": [
+        [
+          98,
+          200
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011002,
+      "priority": 5,
+      "task_name": "升级城主府到Lv.6",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城耐久，开放更多设施，继续扩建获得更多的铜钱税收。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.6。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.6"
+      ],
+      "conditions": "1;14,1,10,6;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011003,
+      "priority": 8,
+      "task_name": "建造群点将台",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造群点将台后，开启群阵营加成。\n进入主城后，选择【设施】→【群点将台】，建造1个群点将台。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造群点将台"
+      ],
+      "conditions": "1;14,1,35,1;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          3000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011007,
+      "priority": 7,
+      "task_name": "建造预备役所",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池建造预备役所后，可提升预备兵的兵力上限。\n进入主城后，选择【设施】→【预备役所】，建造1个预备役所。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造预备役所"
+      ],
+      "conditions": "1;14,1,36,1;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011008,
+      "priority": 2,
+      "task_name": "部队兵力III",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "部队兵力越多，战斗发挥的实力越强。\n进入主城后，选择【需要征兵的部队】→【征兵】，使任一部队总兵力达到5000。",
+      "task_icon": 9,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一部队总兵力达到5000"
+      ],
+      "conditions": "1;46,1,5000,0;",
+      "rewards": [
+        [
+          11,
+          5000
+        ],
+        [
+          1,
+          20000
+        ],
+        [
+          3,
+          20000
+        ],
+        [
+          4,
+          35000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230011009,
+      "priority": 8,
+      "task_name": "占领要塞",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领野外要塞后，可调动部队到要塞中待命，适合前线征战。\n在大地图中，选择【要塞】→【出征】，占领1个野外要塞。",
+      "task_icon": 5,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领野外要塞"
+      ],
+      "conditions": "1;54,1,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012001,
+      "priority": 6,
+      "task_name": "资源产量III",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池设施的建设和部队建设离不开资源，因此提升资源产量是壮大的重要手段之一。\n升级对应民政设施，占领土地可提升资源的产量。请提升木材、石料、铁矿的产量到4500。",
+      "task_icon": 2,
+      "pre_conditions": "",
+      "condition_name": [
+        "木材",
+        "石料",
+        "铁矿"
+      ],
+      "conditions": "1;17,4500,1,0;17,4500,2,0;17,4500,3,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012002,
+      "priority": 7,
+      "task_name": "重点资源",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "使任意一种资源的产量达到6000。",
+      "task_icon": 2,
+      "pre_conditions": "",
+      "condition_name": [
+        "任意资源产量达到6000"
+      ],
+      "conditions": "0;17,6000,1,0;17,6000,2,0;17,6000,3,0;17,6000,4,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012005,
+      "priority": 2,
+      "task_name": "同盟攻城I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同盟攻占守军城池后，全盟成员可获得丰厚的收益。\n所在同盟占领1个3级以上城池。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领3级以上城池"
+      ],
+      "conditions": "1;16,1,3,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9003,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012006,
+      "priority": 2,
+      "task_name": "同盟攻城II",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同盟攻占守军城池后，全盟成员可获得丰厚的收益。\n所在同盟占领1个4级以上城池。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领4级以上城池"
+      ],
+      "conditions": "1;16,1,4,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9004,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012007,
+      "priority": 2,
+      "task_name": "同盟攻城III",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同盟攻占守军城池后，全盟成员可获得丰厚的收益。\n所在同盟占领任意1个郡城。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领任意1个郡城"
+      ],
+      "conditions": "1;368,1,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9005,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230012008,
+      "priority": 2,
+      "task_name": "建立国家",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "同盟建立国家后，可以进一步提高同盟实力。\n所在同盟建立或加入国家。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "所在同盟建立或加入国家"
+      ],
+      "conditions": "1;369,1,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9006,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013001,
+      "priority": 2,
+      "task_name": "基业Ⅷ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领10格Lv.5以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.5以上土地"
+      ],
+      "conditions": "1;15,10,5,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013002,
+      "priority": 3,
+      "task_name": "升级城主府到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城耐久，开放更多设施，继续扩建获得更多的铜钱税收。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.7"
+      ],
+      "conditions": "1;14,1,10,7;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013003,
+      "priority": 4,
+      "task_name": "建造兵营",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，建造1个兵营。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造兵营"
+      ],
+      "conditions": "1;14,1,30,1;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013004,
+      "priority": 6,
+      "task_name": "建造武神巨像",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武神巨像可降低本城及城区待命部队和驻守部队受到攻击的伤害。\n进入主城后，选择【设施】→【武神巨像】，建造1个武神巨像。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造武神巨像"
+      ],
+      "conditions": "1;14,1,64,1;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013005,
+      "priority": 7,
+      "task_name": "建造沙盘阵图",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "沙盘阵图可降低本城及城区待命部队和驻守部队受到的策略攻击伤害。\n进入主城后，选择【设施】→【沙盘阵图】，建造1个沙盘阵图。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造沙盘阵图"
+      ],
+      "conditions": "1;14,1,65,1;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013006,
+      "priority": 5,
+      "task_name": "升级兵营到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，升级兵营到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级兵营到Lv.3"
+      ],
+      "conditions": "1;14,1,30,3;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          20000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013007,
+      "priority": 8,
+      "task_name": "升级武神巨像",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "提升武神巨像等级，可进一步降低本城及城区待命部队和驻守部队受到攻击的伤害。\n进入主城后，选择【设施】→【武神巨像】，升级武神巨像到Lv.4。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级武神巨像到Lv.4"
+      ],
+      "conditions": "1;14,1,64,4;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013008,
+      "priority": 9,
+      "task_name": "升级沙盘阵图",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级沙盘阵图，可进一步降低本城及城区待命部队和驻守部队受到的策略攻击伤害。\n进入主城后，选择【设施】→【沙盘阵图】，升级沙盘阵图到Lv.4。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级沙盘阵图到Lv.4"
+      ],
+      "conditions": "1;14,1,65,4;",
+      "rewards": [
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013009,
+      "priority": 6,
+      "task_name": "升级兵营到Lv.5",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，升级兵营到Lv.5。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级兵营到Lv.5"
+      ],
+      "conditions": "1;14,1,30,5;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          20000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013010,
+      "priority": 4,
+      "task_name": "升级兵营到Lv.7",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，升级兵营到Lv.7。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级兵营到Lv.7"
+      ],
+      "conditions": "1;14,1,30,7;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          30000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230013011,
+      "priority": 5,
+      "task_name": "升级兵营到Lv.10",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，升级兵营到Lv.10。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级兵营到Lv.10"
+      ],
+      "conditions": "1;14,1,30,10;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          40000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230014001,
+      "priority": 2,
+      "task_name": "占领土地V",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n在大地图中，选择【相连Lv.6土地】→【出征】，占领1格Lv.6土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.6土地"
+      ],
+      "conditions": "1;15,1,6,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230015001,
+      "priority": 5,
+      "task_name": "开疆",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "分城与主城的功能基本相同，以Lv.6及以上土地为中心格建设分城，该分城可获得该地格的特性加成效果。\n选择【已占领的3*3土地中心的Lv.6及以上土地】→【筑城】→【分城】，筑建一座分城。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "以Lv.6土地为中心筑建分城"
+      ],
+      "conditions": "1;12,1,6,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230015002,
+      "priority": 4,
+      "task_name": "升级城主府到Lv.8",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级城主府可提升主城耐久，开放更多设施，继续扩建获得更多的铜钱税收。\n进入主城后，选择【设施】→【城主府】，升级城主府到Lv.8。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级城主府到Lv.8"
+      ],
+      "conditions": "1;14,1,10,8;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230015003,
+      "priority": 10,
+      "task_name": "建造社稷坛",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "社稷坛可提高名望上限。\n进入主城后，选择【设施】→【社稷坛】，建造1个社稷坛。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造社稷坛"
+      ],
+      "conditions": "1;14,1,43,1;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230015004,
+      "priority": 11,
+      "task_name": "建造封禅台",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "封禅台可提升本城部队的[统率]上限。\n进入主城后，选择【设施】→【封禅台】，建造1个封禅台。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "建造封禅台"
+      ],
+      "conditions": "1;14,1,44,1;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230016001,
+      "priority": 3,
+      "task_name": "高级领地",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领5格Lv.7以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.7以上土地"
+      ],
+      "conditions": "1;15,5,7,0;",
+      "rewards": [
+        [
+          98,
+          200
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230016002,
+      "priority": 2,
+      "task_name": "占领土地VI",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n在大地图中，选择【相连Lv.7土地】→【出征】，占领1格Lv.7土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.7土地"
+      ],
+      "conditions": "1;15,1,7,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          20000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230016003,
+      "priority": 11,
+      "task_name": "占领土地VII",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n在大地图中，选择【相连Lv.8土地】→【出征】，占领1格Lv.8土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领Lv.8土地"
+      ],
+      "conditions": "1;15,1,8,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          20000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230017001,
+      "priority": 2,
+      "task_name": "霸业I",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领任一州府，是踏上称霸之路的标志！\n所在同盟占领1座州府。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领州府"
+      ],
+      "conditions": "1;60,1,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9007,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230019001,
+      "priority": 2,
+      "task_name": "霸业Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领13州州府，才能一统天下。\n所在同盟在雍、豫、兖三州中任意占领1座州府。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "在雍、豫、兖三州中任意占领1座州府"
+      ],
+      "conditions": "0;60,1,2,0;60,1,3,0;60,1,4,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9008,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230020001,
+      "priority": 2,
+      "task_name": "霸业Ⅲ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "占领13州州府，才能一统天下。\n所在同盟占领司隶州府。",
+      "task_icon": 13,
+      "pre_conditions": "",
+      "condition_name": [
+        "占领司隶州府"
+      ],
+      "conditions": "0;60,1,1,0;",
+      "rewards": [
+        [
+          98,
+          150
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 9009,
+      "strategy_title": "问鼎策",
+      "dialog_id": 0,
+      "open_celebration": 1,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021001,
+      "priority": 2,
+      "task_name": "设施升级Ⅵ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级兵营可提升本城武将卡的带兵数。\n进入主城后，选择【设施】→【兵营】，升级兵营到Lv.20。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级兵营到Lv.20"
+      ],
+      "conditions": "1;14,1,30,20;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 206,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021002,
+      "priority": 2,
+      "task_name": "设施升级Ⅶ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建造汉、魏、蜀、吴、群、晋点将台后，本城部队可开启对应阵营的加成。\n进入主城后，选择【设施】→【汉、魏、蜀、吴、群、晋任意1个点将台】，升级汉、魏、蜀、吴、群、晋任意1个点将台到Lv.10。",
+      "task_icon": 6,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级汉、魏、蜀、吴、群、晋任意1个点将台到Lv.10"
+      ],
+      "conditions": "0;14,1,32,10;14,1,33,10;14,1,34,10;14,1,31,10;14,1,35,10;14,1,160,10;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 207,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021003,
+      "priority": 2,
+      "task_name": "设施升级Ⅷ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "百姓安居乐业，欣欣向荣乃安内之本。\n主城内任意满级建筑数量达到20",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "主城内满级建筑数量达到20"
+      ],
+      "conditions": "1;107,20,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 208,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021004,
+      "priority": 2,
+      "task_name": "武将觉醒",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "武将达到Lv.20且初始战法达到Lv.10即可进行觉醒，开启第三个战法格。\n在武将详情中选择达到条件的【第三个战法格】，累计觉醒3个武将。",
+      "task_icon": 11,
+      "pre_conditions": "",
+      "condition_name": [
+        "觉醒三个武将"
+      ],
+      "conditions": "1;343,3,0,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          5000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 104,
+      "strategy_title": "兵精将勇",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021005,
+      "priority": 2,
+      "task_name": "兵力提升",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "部队兵力越多，战斗发挥的实力越强。\n进入主城后，选择【需要征兵的部队】→【征兵】，使任一部队总兵力达到25000。",
+      "task_icon": 9,
+      "pre_conditions": "",
+      "condition_name": [
+        "任一部队总兵力达到25000"
+      ],
+      "conditions": "1;46,1,25000,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 105,
+      "strategy_title": "兵精将勇",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021006,
+      "priority": 2,
+      "task_name": "攻占领地Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断攻占更高级的土地，加强势力！\n通过出征，占领20格Lv.5以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.5以上土地"
+      ],
+      "conditions": "1;15,20,5,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 301,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021007,
+      "priority": 2,
+      "task_name": "攻占领地Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断攻占更高级的土地，加强势力！\n通过出征，占领5格Lv.6以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.6土地"
+      ],
+      "conditions": "1;15,5,6,0;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 302,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021009,
+      "priority": 2,
+      "task_name": "攻占领地Ⅲ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领5格Lv.7以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.7以上土地"
+      ],
+      "conditions": "1;15,5,7,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 303,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021010,
+      "priority": 2,
+      "task_name": "攻占领地Ⅳ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领1格Lv.8以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.8土地"
+      ],
+      "conditions": "1;15,1,8,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 304,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021011,
+      "priority": 2,
+      "task_name": "攻占领地Ⅵ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领1格Lv.9以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.9土地"
+      ],
+      "conditions": "1;15,1,9,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 306,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021012,
+      "priority": 2,
+      "task_name": "攻占领地Ⅴ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领5格Lv.8以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.8土地"
+      ],
+      "conditions": "1;15,5,8,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 305,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021013,
+      "priority": 2,
+      "task_name": "攻占领地Ⅶ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "不断占领更高级的土地，加强势力！\n通过出征，占领5格Lv.9以上土地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "拥有Lv.9土地"
+      ],
+      "conditions": "1;15,5,9,0;",
+      "rewards": [
+        [
+          98,
+          100
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 307,
+      "strategy_title": "开疆拓土",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021014,
+      "priority": 2,
+      "task_name": "设施升级Ⅲ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "铜钱税收和资源存放乃万事之本。\n升级民居可获更多铜钱税收;升级仓库可提升资源存放上限。\n进入主城后，选择【设施】→【民居】【仓库】，升级任一设施到Lv.15。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居或仓库到Lv.15"
+      ],
+      "conditions": "0;14,1,13,15;14,1,20,15;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 203,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021015,
+      "priority": 2,
+      "task_name": "设施升级Ⅳ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "铜钱税收和资源存放乃万事之本。\n升级民居可获更多铜钱税收;升级仓库可提升资源存放上限。\n进入主城后，选择【设施】→【民居】【仓库】，升级任一设施到Lv.20。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居或仓库到Lv.20"
+      ],
+      "conditions": "0;14,1,13,20;14,1,20,20;",
+      "rewards": [
+        [
+          98,
+          50
+        ],
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 204,
+      "strategy_title": "汤池铁城",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021016,
+      "priority": 11,
+      "task_name": "升级民居到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级民居可获得更多的铜钱税收。\n进入主城后，选择【设施】→【民居】，升级民居到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级民居到Lv.3"
+      ],
+      "conditions": "1;14,1,13,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          2000
+        ],
+        [
+          3,
+          4200
+        ],
+        [
+          2,
+          2000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230021017,
+      "priority": 12,
+      "task_name": "升级仓库到Lv.3",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "升级仓库可提升资源的存放量上限，适时建造仓库，防止资源的浪费。\n进入主城后，选择【设施】→【仓库】，升级仓库到Lv.3。",
+      "task_icon": 8,
+      "pre_conditions": "",
+      "condition_name": [
+        "升级仓库到Lv.3"
+      ],
+      "conditions": "1;14,1,20,3;",
+      "rewards": [
+        [
+          11,
+          2500
+        ],
+        [
+          1,
+          4800
+        ],
+        [
+          2,
+          2000
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 0,
+      "strategy_title": "",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022001,
+      "priority": 2,
+      "task_name": "抢夺土地Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "操吴戈兮披犀甲，车错毂兮短兵接。\n土地为发展势力的重要资源，请主公攻占其他玩家5块领地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "抢夺土地5块"
+      ],
+      "conditions": "1;56,5,1,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 601,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022002,
+      "priority": 2,
+      "task_name": "抢夺土地Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "操吴戈兮披犀甲，车错毂兮短兵接。\n土地为发展势力的重要资源，请主公攻占其他玩家20块领地。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "抢夺土地20块"
+      ],
+      "conditions": "1;56,20,1,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 602,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022003,
+      "priority": 2,
+      "task_name": "拆除耐久Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建筑乃部队作战之根据地，拆除后可令敌方无险可守。\n战斗胜利后，部队所有武将的拆迁值可降低其他势力自建建筑的耐久度。请主公累计拆除3000耐久度",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "累计拆除耐久3000"
+      ],
+      "conditions": "1;103,3000,1,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 605,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022004,
+      "priority": 2,
+      "task_name": "拆除耐久Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "建筑乃部队作战之根据地，拆除后可令敌方无险可守。\n战斗胜利后，部队所有武将的拆迁值可降低其他势力自建建筑的耐久度。请主公累计拆除10000耐久度",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "累计拆除耐久10000"
+      ],
+      "conditions": "1;103,10000,1,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 606,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022005,
+      "priority": 2,
+      "task_name": "部队灭敌Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "两军对垒，兵戎相见，伤亡在所难免。\n请主公累计消灭其他势力兵力数达到100000",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "累计部队灭敌100000"
+      ],
+      "conditions": "1;104,100000,1,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 607,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022006,
+      "priority": 2,
+      "task_name": "部队灭敌Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "两军对垒，兵戎相见，伤亡在所难免。\n请主公累计消灭其他势力兵力数达到1000000",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "累计部队灭敌1000000"
+      ],
+      "conditions": "1;104,1000000,1,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 608,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022007,
+      "priority": 2,
+      "task_name": "参与攻城Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池的攻占需要各位同盟成员同心协力完成。\n请主公参与所在同盟的1次城池攻占且成功占据城池。城池等级不限。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "参与攻城1次"
+      ],
+      "conditions": "1;102,1,2,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 503,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022008,
+      "priority": 2,
+      "task_name": "参与攻城Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池的攻占需要各位同盟成员同心协力完成。\n请主公参与所在同盟的5次城池攻占且成功占据城池。城池等级不限。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "参与攻城5次"
+      ],
+      "conditions": "1;102,5,2,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 504,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022009,
+      "priority": 2,
+      "task_name": "城池拆除Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池的攻占需各部队各司其职。\n主公参与且成功攻占城池时，累计拆除耐久10000。城池等级不限。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "城池拆除10000"
+      ],
+      "conditions": "1;105,10000,0,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 505,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022010,
+      "priority": 2,
+      "task_name": "城池拆除Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池的攻占需各部队各司其职。\n主公参与且成功攻占城池时，累计拆除耐久50000。城池等级不限。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "城池拆除50000"
+      ],
+      "conditions": "1;105,50000,0,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 506,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022011,
+      "priority": 2,
+      "task_name": "城池灭敌Ⅰ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池等级越高，城池守军越强。\n主公参与且成功攻占城池时，累计击败城池部队守军10000。守城军士不计算入内。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "城池灭敌10000"
+      ],
+      "conditions": "1;106,10000,0,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 507,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022012,
+      "priority": 2,
+      "task_name": "城池灭敌Ⅱ",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "城池等级越高，城池守军越强。\n主公参与且成功攻占城池时，累计击败城池部队守军100000。守城军士不计算入内。",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "城池灭敌100000"
+      ],
+      "conditions": "1;106,100000,0,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 508,
+      "strategy_title": "会盟兴师",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022013,
+      "priority": 2,
+      "task_name": "首战太师",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "结盟好，兴义师，共讨无道\n与太师势力战斗",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "与太师势力发生1次战斗"
+      ],
+      "conditions": "1;82,1,0,0;",
+      "rewards": [
+        [
+          5,
+          10000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 603,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    },
+    {
+      "task_id": 230022014,
+      "priority": 2,
+      "task_name": "首次剿灭",
+      "task_type": 1,
+      "follow_tasks": "",
+      "pre_condition_time": 0,
+      "pre_condition_renown": 0,
+      "description": "消灭敌人的营地，逐渐此消彼长方能夺得天下\n剿灭太师势力的营地",
+      "task_icon": 1,
+      "pre_conditions": "",
+      "condition_name": [
+        "剿灭1个太师势力营地"
+      ],
+      "conditions": "1;83,1,0,0;",
+      "rewards": [
+        [
+          98,
+          20
+        ],
+        [
+          5,
+          15000
+        ],
+        [
+          11,
+          2500
+        ]
+      ],
+      "warfare_rewards": [],
+      "invoke_assist": "",
+      "task_show": 0,
+      "main_line": 0,
+      "strategy": 604,
+      "strategy_title": "冲锋陷阵",
+      "dialog_id": 0,
+      "open_celebration": 0,
+      "trigger_event": ""
+    }
+  ]
+}

@@ -1,0 +1,573 @@
+{
+  "1": {
+    "1": {
+      "cfgId": 1001,
+      "name": "黄天当立",
+      "next": 1002,
+      "conditions": [
+        [
+          1,
+          1,
+          120000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "2": {
+      "cfgId": 1002,
+      "name": "汉室衰微",
+      "next": 1003,
+      "conditions": [
+        [
+          7,
+          0,
+          25
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "3": {
+      "cfgId": 1003,
+      "name": "天下大乱",
+      "next": 1004,
+      "conditions": [
+        [
+          6,
+          0,
+          9000000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "4": {
+      "cfgId": 1004,
+      "name": "厉兵秣马",
+      "next": 1005,
+      "conditions": [
+        [
+          1,
+          4,
+          15000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "5": {
+      "cfgId": 1005,
+      "name": "群雄割据I",
+      "next": 1011,
+      "conditions": [
+        [
+          5,
+          1,
+          20
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "6": {
+      "cfgId": 1006,
+      "name": "十八路诸侯",
+      "next": 1013,
+      "conditions": [
+        [
+          16,
+          2,
+          18
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "7": {
+      "cfgId": 1007,
+      "name": "三国鼎立",
+      "next": 1008,
+      "conditions": [
+        [
+          4,
+          0,
+          3
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "8": {
+      "cfgId": 1008,
+      "name": "入主中原",
+      "next": 1009,
+      "conditions": [
+        [
+          13,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          400
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "9": {
+      "cfgId": 1009,
+      "name": "席卷天下",
+      "next": 1010,
+      "conditions": [
+        [
+          12,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          400
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "10": {
+      "cfgId": 1010,
+      "name": "三分归一",
+      "next": 0,
+      "conditions": [
+        [
+          15,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          500
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "11": {
+      "cfgId": 1011,
+      "name": "群雄割据II",
+      "next": 1012,
+      "conditions": [
+        [
+          17,
+          5,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "12": {
+      "cfgId": 1012,
+      "name": "群雄割据III",
+      "next": 1006,
+      "conditions": [
+        [
+          19,
+          0,
+          3
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    },
+    "13": {
+      "cfgId": 1013,
+      "name": "南蛮入侵",
+      "next": 1007,
+      "conditions": [
+        [
+          18,
+          0,
+          60000000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 1500,
+      "effectiveStart": 1764122400,
+      "effectiveEnd": 1774404000
+    }
+  },
+  "2": {
+    "1": {
+      "cfgId": 2001,
+      "name": "北芒救驾",
+      "next": 2002,
+      "conditions": [
+        [
+          1,
+          1,
+          10000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "2": {
+      "cfgId": 2002,
+      "name": "排除异己",
+      "next": 2003,
+      "conditions": [
+        [
+          7,
+          0,
+          16
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "3": {
+      "cfgId": 2003,
+      "name": "废少立献",
+      "next": 2004,
+      "conditions": [
+        [
+          6,
+          0,
+          1600000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "4": {
+      "cfgId": 2004,
+      "name": "太后饮鸩",
+      "next": 2005,
+      "conditions": [
+        [
+          1,
+          4,
+          12000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "5": {
+      "cfgId": 2005,
+      "name": "权倾朝野",
+      "next": 2011,
+      "conditions": [
+        [
+          5,
+          1,
+          24
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "6": {
+      "cfgId": 2006,
+      "name": "十八路诸侯",
+      "next": 2013,
+      "conditions": [
+        [
+          16,
+          2,
+          18
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "7": {
+      "cfgId": 2007,
+      "name": "鼎足之势",
+      "next": 2008,
+      "conditions": [
+        [
+          4,
+          0,
+          6
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          150
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "8": {
+      "cfgId": 2008,
+      "name": "汇猎中原",
+      "next": 2009,
+      "conditions": [
+        [
+          60,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          400
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "9": {
+      "cfgId": 2009,
+      "name": "西迁长安",
+      "next": 2010,
+      "conditions": [
+        [
+          12,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          400
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "10": {
+      "cfgId": 2010,
+      "name": "诛灭太师",
+      "next": 0,
+      "conditions": [
+        [
+          15,
+          0,
+          1
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          500
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "11": {
+      "cfgId": 2011,
+      "name": "厉兵秣马I",
+      "next": 2012,
+      "conditions": [
+        [
+          81,
+          0,
+          9000000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "12": {
+      "cfgId": 2012,
+      "name": "诸国并起",
+      "next": 2014,
+      "conditions": [
+        [
+          20,
+          0,
+          0
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          300
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "13": {
+      "cfgId": 2013,
+      "name": "抗击关东",
+      "next": 2007,
+      "conditions": [
+        [
+          55,
+          0,
+          15
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          200
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    },
+    "14": {
+      "cfgId": 2014,
+      "name": "厉兵秣马II",
+      "next": 2006,
+      "conditions": [
+        [
+          81,
+          0,
+          12000000
+        ]
+      ],
+      "reward": [
+        [
+          98,
+          100
+        ]
+      ],
+      "switchTime": 2500,
+      "effectiveStart": 1774404000,
+      "effectiveEnd": 0
+    }
+  }
+}

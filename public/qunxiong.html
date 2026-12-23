@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群雄逐鹿管理</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#17191b;color:#eee9dc;margin:0 auto;max-width:1050px;padding:24px}
+section{background:#222527;border:1px solid #41413c;border-radius:14px;padding:20px;margin:18px 0}
+table{border-collapse:collapse;width:100%}td,th{padding:10px;text-align:left;border-bottom:1px solid #41413c}
+select,button{background:#303336;color:inherit;border:1px solid #625b4b;border-radius:7px;padding:8px}
+button{cursor:pointer;color:#f0ce87}a{color:#e7c67f}.muted{color:#b9b4a8}#msg{min-height:1.5em}
+</style>
+<a href="/">返回工作台</a><h1>群雄逐鹿</h1><p class="muted">阵营与州郡占领值。调整阵营会影响后续加成，已记录的占城归属保持不变。</p>
+<section><label>区服 <select id="server"></select></label> <button id="refresh">刷新</button><p id="msg"></p></section>
+<section><h2>阵营排名</h2><table><thead><tr><th>阵营</th><th>占领值</th><th>本方首府</th><th>结算档位</th></tr></thead><tbody id="scores"></tbody></table></section>
+<section><h2>阵营政策</h2><table><thead><tr><th>阵营</th><th>已接入效果</th></tr></thead><tbody id="tech"></tbody></table><p class="muted">高筑已接入要塞耐久、采垦场建设值和瞭望塔视野。立牧已接入国家保护范围内的要塞和分城建造时间。军团、号召、顽抗、掠夺仍待接入。</p></section>
+<section><h2>角色阵营</h2><table><thead><tr><th>角色</th><th>阵营</th><th>操作</th></tr></thead><tbody id="players"></tbody></table></section>
+<script>
+const el=id=>document.getElementById(id);
+async function request(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Request':'1'},body:JSON.stringify(body)}:{});return r.json()}
+function cell(row,txt){const c=row.insertCell();c.textContent=txt;return c}
+async function load(){const sid=el('server').value;if(!sid)return;const d=await request('/api/qunxiong/'+sid);el('msg').textContent=d.ok?'当前状态 · '+d.status:d.error;if(!d.ok)return;
+el('scores').replaceChildren();for(const s of d.standings){const r=el('scores').insertRow();for(const v of [s.name,s.score,s.ownsCapital?'已占领':'未占领',s.rank])cell(r,v)}
+el('tech').replaceChildren();for(const f of d.factions){const r=el('tech').insertRow(),t=f.tech||{},v=[];
+if(t.farmRatio)v.push('屯田收益 +'+t.farmRatio*100+'%');
+if(t.recruitTime)v.push('征兵时间 -'+Math.round((1-t.recruitTime)*100)+'%');
+if(t.cavalrySpeed)v.push('骑兵行军速度 +'+Math.round((t.cavalrySpeed-1)*100)+'%');
+if(t.cavalryCost)v.push('骑兵征兵消耗 -'+Math.round((1-t.cavalryCost)*100)+'%');
+if(t.landProduction)v.push('指定州内资源地 '+Object.entries(t.landProduction).map(([k,n])=>({wood:'木材',food:'粮草',stone:'石料',iron:'铁矿'}[k]||k)+' +'+n*100+'%').join('、'));
+if(t.landLimit)v.push('领地上限 +'+t.landLimit);
+if(t.energy)v.push('武将体力上限 +'+t.energy);
+if(t.trainingRatio)v.push('练兵经验 +'+t.trainingRatio*100+'%');
+if(t.initialCoin)v.push('新建角色初始铜钱 +'+t.initialCoin);
+cell(r,f.name+' · '+(t.name||''));cell(r,v.join('，'));}
+el('players').replaceChildren();for(const p of d.players){const r=el('players').insertRow();cell(r,p.name+' · '+p.uid);const sel=document.createElement('select');for(const f of d.factions){const o=new Option(f.name,f.id);sel.add(o)}sel.value=p.faction;cell(r,'').append(sel);const b=document.createElement('button');b.textContent='保存';cell(r,'').append(b);b.onclick=async()=>{if(!confirm('调整此角色的阵营？'))return;const a=await request('/api/qunxiong/'+sid+'/faction',{uid:p.uid,faction:sel.value,confirmId:Number(sid)});if(!a.ok){el('msg').textContent=a.error;return}await load()}}}
+async function init(){const d=await request('/api/servers');for(const s of (d.servers||[]).filter(s=>s.scenario==='qunxiong_zhulu'))el('server').add(new Option(s.name+' · '+s.id,s.id));if(!el('server').value)el('msg').textContent='暂无启用的区服';else await load()}
+el('refresh').onclick=load;el('server').onchange=load;init().catch(e=>el('msg').textContent=e.message);
+</script></html>

@@ -1,0 +1,14 @@
+'use strict';
+const assert = require('assert/strict');
+const { isPvpReport, shownMerit } = require('../lib/battle-report-pvp');
+const merit = n => Math.floor((Number(n) || 0) / 5);
+const npc = { pvp: { defenderUid: 42 }, defenderSnapshot: [[{ id: -1 }]], enemyLoss: 9694, pvpMerit: 1938 };
+assert.equal(isPvpReport(npc), false);
+assert.equal(shownMerit(npc, merit), 0);
+assert.equal(shownMerit({ ...npc, pvpCombat: false }, merit), 0);
+const player = { pvp: { defenderUid: 42 }, defenderSnapshot: [[{ id: -10000000 }]], enemyLoss: 9694 };
+assert.equal(shownMerit(player, merit), 1938);
+assert.equal(shownMerit({ ...player, pvpCombat: true, pvpMeritVersion: 1, pvpMerit: 0 }, merit), 0);
+assert.equal(shownMerit({ ...player, pvpCombat: true, pvpMerit: 27 }, merit), 27);
+assert.equal(shownMerit({ ...player, pvpCombat: true, pvpMerit: 0 }, merit), 1938);
+console.log('PASS report merit: NPC, player, legacy and zero');

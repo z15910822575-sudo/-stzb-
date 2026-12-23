@@ -1,0 +1,52 @@
+{
+  "ui/ui_res_single/3d_main_bg_04.astc": {
+    "archive": "mf.ui@ui_res_single@3d_main_bg_04.astc@967940.mf",
+    "version": 967940,
+    "size": 568388
+  },
+  "ui/ui_res_single/3d_main_bg_05.astc": {
+    "archive": "mf.ui@ui_res_single@3d_main_bg_05.astc@967940.mf",
+    "version": 967940,
+    "size": 691268
+  },
+  "ui/ui_res_single/3d_pop_bg_01.astc": {
+    "archive": "mf.ui@ui_res_single@3d_pop_bg_01.astc@642660.mf",
+    "version": 642660,
+    "size": 633668
+  },
+  "ui/ui_res_single/chat/3d_chat_bg_01.astc": {
+    "archive": "mf.ui@ui_res_single@chat@3d_chat_bg_01.astc@226028.mf",
+    "version": 226028,
+    "size": 395204
+  },
+  "ui/ui_res_single/exercise/3d_exercise_reward_bg.astc": {
+    "archive": "mf.ui@ui_res_single@exercise@3d_exercise_reward_bg.astc@281978.mf",
+    "version": 281978,
+    "size": 389828
+  },
+  "ui/ui_res_single/guild/3d_newbie_npc_18.astc": {
+    "archive": "mf.ui@ui_res_single@guild@3d_newbie_npc_18.astc@1037599.mf",
+    "version": 1037599,
+    "size": 170788
+  },
+  "wwise/amb_city.bnk": {
+    "archive": "mf.wwise@amb_city.bnk@332498.mf",
+    "version": 332498,
+    "size": 2421407
+  },
+  "wwise/attack_city.bnk": {
+    "archive": "mf.wwise@attack_city.bnk@661859.mf",
+    "version": 661859,
+    "size": 2712835
+  },
+  "wwise/ui_menu_02.bnk": {
+    "archive": "mf.wwise@ui_menu_02.bnk@816315.mf",
+    "version": 816315,
+    "size": 723556
+  },
+  "wwise/weather_01.bnk": {
+    "archive": "mf.wwise@weather_01.bnk@369863.mf",
+    "version": 369863,
+    "size": 2694906
+  }
+}

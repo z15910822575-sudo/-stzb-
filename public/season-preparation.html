@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>备战区管理</title><style>
+body{font:15px/1.6 system-ui,sans-serif;background:#14171d;color:#e4e8ef;margin:0}main{max-width:1100px;margin:auto;padding:24px}section{background:#20252e;border:1px solid #353c48;border-radius:10px;padding:18px;margin:16px 0}h1,h2{margin:0 0 12px}button,select,input{font:inherit;background:#303846;color:inherit;border:1px solid #526071;border-radius:6px;padding:7px 10px;margin:3px}button{cursor:pointer}button:hover{background:#46566c}a{color:#9dc7ff}p{color:#aab5c4}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;border-bottom:1px solid #39414d;padding:8px}.scroll{overflow:auto}#msg{position:sticky;top:0;background:#29374a;padding:8px;min-height:24px}label{display:inline-block;margin-right:8px}
+</style></head><body><main>
+<a id="back">← 返回管理台</a><h1>备战区管理</h1><p><a id="merge">定时合服与 S2 开服计划 →</a></p><p>管理赛季间角色档案、报名批次和分服。转入仅写入维护中的目标区服，原区服档案保留。</p>
+<div id="msg" role="status">加载中…</div>
+<section><h2>转入备战区</h2><p>先完成原区服结算并设为维护，再导入角色快照。导入不会自动发放赛季奖励。</p>
+<select id="source"></select><button id="stage">导入来源角色</button></section>
+<section><h2>赛季报名批次</h2><label>批次名称<input id="name" value="新赛季批次"></label>
+<label>赛季<select id="season"><option value="s2">S2</option></select></label>
+<label>截止时间<input id="deadline" type="datetime-local"></label><p>选择维护中的目标区服</p><div id="targets"></div>
+<button id="create">创建批次</button><div id="batches"></div></section>
+<section><h2>备战角色</h2><p>个人报名只分配本人。同盟报名由原盟主或副盟主代表全盟提交，分服时保持同队。</p>
+<div class="scroll"><table><thead><tr><th>角色</th><th>来源</th><th>原同盟</th><th>状态</th><th>目标</th><th>报名操作</th></tr></thead><tbody id="players"></tbody></table></div></section>
+<button id="refresh">刷新</button>
+</main><script>
+const base=location.pathname.startsWith('/admin/')?'/admin':'';
+document.querySelector('#back').href=base+'/';
+document.querySelector('#merge').href=base+'/season-merge';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data={players:[],batches:[]},servers=[];
+async function api(url,body){
+ const r=await fetch(base+'/api/'+url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Request':'1'},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok||!j.ok) throw Error(j.error||'请求失败');return j;
+}
+function message(s){$('msg').textContent=s;}
+async function action(name,body){try{await api('season-preparation/'+name,body);await load();message('操作完成');}catch(e){message(e.message);}}
+function targets(){
+ const old=new Set([...document.querySelectorAll('#targets input:checked')].map(x=>x.value));
+ $('targets').innerHTML=servers.filter(s=>s.season===$('season').value&&s.status==='maintenance').map(s=>
+  `<label><input type="checkbox" value="${s.id}" ${old.has(String(s.id))?'checked':''}>${esc(s.name)}</label>`).join('')||'暂无匹配的维护区服';
+}
+async function load(){
+ const [d,s]=await Promise.all([api('season-preparation'),api('servers')]);data=d;servers=s.servers||[];
+ const old=$('source').value;
+ $('source').innerHTML=servers.filter(s=>s.status==='maintenance').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+ if([...$('source').options].some(o=>o.value===old)) $('source').value=old;
+ targets();
+ $('batches').innerHTML=data.batches.map(b=>`<p><b>${esc(b.name)}</b> · ${esc(b.season)} · ${esc(({open:'报名中',locked:'已分服',released:'已转入'})[b.state])} · 截止 ${new Date(b.deadline*1000).toLocaleString()}
+ ${b.state==='open'?`<button data-lock="${b.id}">锁定并分服</button>`:b.state==='locked'? `<button data-release="${b.id}">执行转入 / 重试</button>`:''}</p>`).join('');
+ const options=data.batches.filter(b=>b.state==='open').map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ $('players').innerHTML=data.players.map((p,i)=>`<tr><td>${esc(p.name)} · ${p.uid}</td><td>${p.sourceId}</td><td>${esc(p.teamName||'无')}</td>
+ <td>${esc(({ready:'待报名',enrolled:'已报名',locked:'已锁定',transferred:'已转入'})[p.state])}</td><td>${p.targetId||'—'}</td><td>
+ ${p.state==='ready'&&options?`<select id="batch-${i}">${options}</select><button data-enroll="${i}" data-mode="solo">个人</button>${p.team && [p.leaderUid,p.viceUid].includes(p.uid)?`<button data-enroll="${i}" data-mode="team">同盟</button>`:''}`:p.state==='enrolled'?`<button data-cancel="${i}">取消报名</button>`:''}</td></tr>`).join('');
+}
+$('season').onchange=targets;
+$('stage').onclick=()=>{if($('source').value&&confirm('导入该区服全部已创建角色的永久继承快照？'))action('stage',{sid:Number($('source').value)});};
+$('create').onclick=()=>action('createBatch',{name:$('name').value,season:$('season').value,
+ deadline:Math.floor(new Date($('deadline').value).getTime()/1000),
+ targets:[...document.querySelectorAll('#targets input:checked')].map(x=>Number(x.value))});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.lock && confirm('锁定报名并分配目标区服？'))action('lock',{batchId:b.dataset.lock});
+ if(b.dataset.release && confirm('将角色和同盟写入目标区服？原区服保留。'))action('release',{batchId:b.dataset.release});
+ if(b.dataset.enroll!==undefined){const i=Number(b.dataset.enroll),p=data.players[i];
+  action('enroll',{key:p.key,batchId:$('batch-'+i).value,mode:b.dataset.mode,actorUid:p.uid});}
+ if(b.dataset.cancel!==undefined){const p=data.players[Number(b.dataset.cancel)];
+  action('cancel',{key:p.key,batchId:p.batchId,mode:p.registrationGroup?'team':'solo',actorUid:p.registrationGroup?p.leaderUid:p.uid});}
+});
+$('refresh').onclick=()=>load().then(()=>message('已刷新')).catch(e=>message(e.message));
+const tomorrow=new Date(Date.now()+86400000);$('deadline').value=new Date(tomorrow.getTime()-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
+load().then(()=>message('已加载')).catch(e=>message(e.message));
+</script></body></html>

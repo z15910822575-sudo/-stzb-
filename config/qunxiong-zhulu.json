@@ -1,0 +1,168 @@
+{
+  "name": "群雄逐鹿",
+  "zhouScore": 50,
+  "junScore": 15,
+  "conquestScore": 280,
+  "minHall": 8,
+  "minMerit": 50000,
+  "factions": [
+    {
+      "id": "cao",
+      "name": "曹操",
+      "region": 3,
+      "capital": 4970652,
+      "market": 1000005,
+      "tech": {
+        "name": "军屯、善战",
+        "farmRatio": 0.5,
+        "recruitTime": 0.9
+      }
+    },
+    {
+      "id": "ma",
+      "name": "马腾",
+      "region": 10,
+      "capital": 1410130,
+      "market": 1000025,
+      "tech": {
+        "name": "骑术、骠骑",
+        "cavalrySpeed": 1.2,
+        "cavalryCost": 0.9
+      }
+    },
+    {
+      "id": "liu_biao",
+      "name": "刘表",
+      "region": 13,
+      "capital": 6690367,
+      "market": 1000006,
+      "tech": {
+        "name": "偏安、高筑",
+        "region": 13,
+        "landProduction": {
+          "wood": 0.3,
+          "food": 0.3
+        },
+        "fortDurability": 50,
+        "campPointDiscount": 1,
+        "towerVision": 1
+      }
+    },
+    {
+      "id": "liu_yan",
+      "name": "刘焉",
+      "region": 11,
+      "capital": 5010094,
+      "market": 1000026,
+      "tech": {
+        "name": "偏安、立牧",
+        "region": 11,
+        "landProduction": {
+          "stone": 0.3,
+          "iron": 0.3
+        },
+        "nationBuildReduction": 1800
+      }
+    },
+    {
+      "id": "yuan_shu",
+      "name": "袁术",
+      "region": 4,
+      "capital": 6750620,
+      "market": 1000007,
+      "tech": {
+        "name": "望族、军团",
+        "landLimit": 12
+      }
+    },
+    {
+      "id": "yuan_shao",
+      "name": "袁绍",
+      "region": 5,
+      "capital": 2550671,
+      "market": 1000027,
+      "tech": {
+        "name": "望族、号召",
+        "landLimit": 12
+      }
+    },
+    {
+      "id": "tao",
+      "name": "陶谦",
+      "region": 7,
+      "capital": 7010781,
+      "market": 1000008,
+      "tech": {
+        "name": "礼贤、顽抗",
+        "energy": 20
+      }
+    },
+    {
+      "id": "gongsun",
+      "name": "公孙瓒",
+      "region": 12,
+      "capital": 460727,
+      "market": 1000028,
+      "tech": {
+        "name": "操练、善战",
+        "trainingRatio": 0.5,
+        "recruitTime": 0.9
+      }
+    },
+    {
+      "id": "li_guo",
+      "name": "李傕&郭汜",
+      "region": 2,
+      "capital": 4460293,
+      "market": 1000009,
+      "tech": {
+        "name": "丰都、掠夺",
+        "initialCoin": 5000
+      }
+    }
+  ],
+  "legacyRegions": {
+    "1": "li_guo",
+    "6": "cao",
+    "8": "yuan_shu",
+    "9": "yuan_shao"
+  },
+  "fourthPlace": {
+    "enabled": true,
+    "packTotal": 10,
+    "free": 0,
+    "requiresCapital": true
+  },
+  "gates": [
+    {
+      "name": "考城",
+      "wid": 6160607,
+      "regions": [
+        3,
+        4
+      ],
+      "param": 60707,
+      "durability": 500
+    },
+    {
+      "name": "己吾",
+      "wid": 6180677,
+      "regions": [
+        3,
+        4
+      ],
+      "param": 60807,
+      "durability": 500
+    },
+    {
+      "name": "华县",
+      "wid": 5990718,
+      "regions": [
+        3,
+        7
+      ],
+      "param": 60907,
+      "durability": 500
+    }
+  ]
+}

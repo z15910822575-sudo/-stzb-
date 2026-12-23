@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小小英雄 · 运维控制台</title>
+<link rel="stylesheet" href="app-new.css?v=20261221gold">
+</head>
+<body>
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><symbol id="ic-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol><symbol id="ic-logs" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol><symbol id="ic-world" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></symbol><symbol id="ic-gm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol><symbol id="ic-servers" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h1m-1 10h1"/></symbol><symbol id="ic-unions" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 8 4 15 0v10c-7 4-10-4-15 0"/></symbol><symbol id="ic-config" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></symbol><symbol id="ic-battle" viewBox="0 0 24 24"><path d="m3 6 5-3 5 3 5-3 3 2v13l-4 3-5-3-5 3-4-3zM8 3v15m5-12v12m5-15v15"/></symbol><symbol id="ic-tcp" viewBox="0 0 24 24"><path d="M3 8h16l-4-4m4 4-4 4M21 16H5l4-4m-4 4 4 4"/></symbol><symbol id="ic-clientlogs" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/></symbol><symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol><symbol id="ic-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="ic-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol></svg>
+<div class="app">
+  <div class="nav-scrim" id="nav-scrim"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><div class="side-logo">英</div><div><h1>小小英雄</h1><small>OPERATIONS CONSOLE</small></div></div>
+    <nav class="side-nav" id="nav" aria-label="主导航"><div class="nav-group">工作台</div><button type="button" class="nav-item active" data-view="overview"><svg class="ui-icon" aria-hidden="true"><use href="#ic-overview"></use></svg><span>运行总览</span></button><button type="button" class="nav-item" data-view="logs"><svg class="ui-icon" aria-hidden="true"><use href="#ic-logs"></use></svg><span>实时日志</span></button><div class="nav-group">运营管理</div><button type="button" class="nav-item" data-view="world"><svg class="ui-icon" aria-hidden="true"><use href="#ic-world"></use></svg><span>角色管理</span></button><button type="button" class="nav-item" data-view="gm"><svg class="ui-icon" aria-hidden="true"><use href="#ic-gm"></use></svg><span>GM 发放</span></button><button type="button" class="nav-item" data-view="unions"><svg class="ui-icon" aria-hidden="true"><use href="#ic-unions"></use></svg><span>同盟管理</span></button><button type="button" class="nav-item" data-view="servers"><svg class="ui-icon" aria-hidden="true"><use href="#ic-servers"></use></svg><span>区服管理</span></button><button type="button" class="nav-item" data-view="agents"><svg class="ui-icon" aria-hidden="true"><use href="#ic-world"></use></svg><span>推广分成</span></button><button type="button" class="nav-item" data-view="preparation"><svg class="ui-icon" aria-hidden="true"><use href="#ic-servers"></use></svg><span>备战区管理</span></button><button type="button" class="nav-item" data-view="merge"><svg class="ui-icon" aria-hidden="true"><use href="#ic-config"></use></svg><span>定时合服</span></button><div class="nav-group">配置管理</div><button type="button" class="nav-item" data-view="config"><svg class="ui-icon" aria-hidden="true"><use href="#ic-config"></use></svg><span>配置中心</span></button><button type="button" class="nav-item" data-view="battle"><svg class="ui-icon" aria-hidden="true"><use href="#ic-battle"></use></svg><span>地图与战斗</span></button><div class="nav-group">诊断工具</div><button type="button" class="nav-item" data-view="tcp"><svg class="ui-icon" aria-hidden="true"><use href="#ic-tcp"></use></svg><span>TCP 测试台</span></button><button type="button" class="nav-item" data-view="clientlogs"><svg class="ui-icon" aria-hidden="true"><use href="#ic-clientlogs"></use></svg><span>客户端日志</span></button><button type="button" class="nav-item" data-view="download"><svg class="ui-icon" aria-hidden="true"><use href="#ic-download"></use></svg><span>客户端下载</span></button></nav>
+    <div class="side-foot"><span class="side-foot-dot"></span><div><b id="side-health">检查中…</b><small>服务端管理环境</small></div></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn menu-toggle" id="menu-toggle" aria-label="打开导航"><svg class="ui-icon" aria-hidden="true"><use href="#ic-menu"></use></svg></button>
+      <div class="top-crumb"><span>控制台</span><span class="crumb-sep">/</span><strong id="vt">运行总览</strong></div>
+      <div class="spacer"></div>
+      <button class="global-search" id="global-search" aria-label="搜索功能或角色"><svg class="ui-icon" aria-hidden="true"><use href="#ic-search"></use></svg><span>搜索功能或角色</span><kbd>⌘ K</kbd></button>
+      <span class="live-dot" id="live"><i></i><span>连接中</span></span>
+    </header>
+    <div class="content" id="content">
+      <div class="page-context" id="page-context" hidden><span class="eyebrow">CONSOLE / WORKSPACE</span><h1 id="page-heading"></h1><p id="vs"></p></div>
+      <!-- ---------- 总览 ---------- -->
+      <section class="view active" data-view="overview">
+        <div class="ops-hero">
+          <svg class="ops-contours" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><linearGradient id="contour-fade"><stop stop-color="#eac578" stop-opacity=".05"/><stop offset="1" stop-color="#eac578" stop-opacity=".8"/></linearGradient>
+            <pattern id="ops-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#eac578" stroke-opacity=".13"/></pattern></defs>
+            <rect width="640" height="220" fill="url(#ops-grid)"/>
+            <g id="contour-lines" fill="none" stroke="url(#contour-fade)" stroke-width="1.3">
+              <path d="M-20 207 C90 205 105 172 190 155 S310 171 390 117 S516 18 660 34"/>
+              <path d="M-20 219 C90 217 115 184 195 167 S316 182 399 129 S523 31 660 46"/>
+              <path d="M-20 231 C90 229 122 196 200 179 S325 194 407 141 S530 44 660 58"/>
+              <path d="M-20 243 C90 241 128 208 205 191 S333 206 415 153 S537 57 660 70"/>
+              <path d="M-20 255 C90 253 136 220 210 203 S341 218 423 165 S544 70 660 82"/>
+              <path d="M-20 195 C90 193 99 160 185 143 S302 159 382 105 S509 5 660 22"/>
+              <path d="M-20 183 C90 181 92 148 180 131 S294 147 374 93 S502 -8 660 10"/>
+              <path d="M-20 171 C90 169 86 136 175 119 S286 135 366 81 S495 -21 660 -2"/>
+              <path d="M-20 159 C90 157 80 124 170 107 S278 123 358 69 S488 -34 660 -14"/>
+              <path d="M-20 147 C90 145 73 112 165 95 S270 111 350 57 S481 -47 660 -26"/>
+            </g>
+            <circle cx="409" cy="139" r="4" fill="#eac578"/><circle cx="409" cy="139" r="10" fill="none" stroke="#eac578" stroke-opacity=".5"/>
+          </svg>
+          <div class="ops-hero-copy"><div class="ops-kicker"><span></span> INFRASTRUCTURE / LIVE</div>
+            <h1>服务运维中心</h1><p>掌握服务健康、计算资源与网络运行状态</p>
+          </div>
+          <div class="ops-hero-status"><span class="ops-status-dot"></span><span id="sys-status">连接监控中</span></div>
+        </div>
+        <div class="ops-section-title finance-heading"><div><span class="ops-overline">FINANCIAL OVERVIEW</span><h2>经营概览</h2></div>
+          <div class="finance-refresh"><span id="finance-updated">等待加载</span><button id="finance-refresh" type="button">刷新</button></div></div>
+        <div class="finance-grid" aria-label="累计经营数据">
+          <article class="finance-card finance-revenue">
+            <div class="finance-card-head"><span>总收益</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l6-6 4 3 8-10M15 5h6v6"/></svg></div>
+            <strong id="finance-revenue">—</strong><small>总流水扣除确认分成</small>
+          </article>
+          <article class="finance-card">
+            <div class="finance-card-head"><span>分成金额</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m2-7a5 5 0 0 1 6 5v2"/></svg></div>
+            <strong id="finance-commission">—</strong><small>代理确认分成累计</small>
+          </article>
+          <article class="finance-card">
+            <div class="finance-card-head"><span>总流水</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M4 8V5l13-3v4m4 7h-5a2 2 0 0 0 0 4h5"/></svg></div>
+            <strong id="finance-turnover">—</strong><small>签名确认充值累计</small>
+          </article>
+        </div>
+        <p class="finance-note" id="finance-note">仅统计推广账本中的签名确认订单，模拟充值单独统计。</p>
+        <div class="ops-section-title"><div><span class="ops-overline">RESOURCE MONITORING</span><h2>资源监控</h2></div>
+          <div class="ops-refresh"><span id="sys-updated">等待采样</span><button type="button" id="sys-refresh" title="立即刷新" aria-label="立即刷新">↻</button></div></div>
+        <div class="ops-kpis">
+          <article class="ops-kpi"><div class="ops-kpi-head"><span>CPU 使用率</span><span class="ops-tag">CPU</span></div>
+            <div class="ops-value" id="sys-cpu">—</div><div class="ops-meter"><i id="sys-cpu-bar"></i></div><div class="ops-sub" id="sys-cpu-sub">等待采样</div></article>
+          <article class="ops-kpi"><div class="ops-kpi-head"><span>内存使用</span><span class="ops-tag">RAM</span></div>
+            <div class="ops-value" id="sys-memory">—</div><div class="ops-meter"><i id="sys-memory-bar"></i></div><div class="ops-sub" id="sys-memory-sub">等待采样</div></article>
+          <article class="ops-kpi"><div class="ops-kpi-head"><span>磁盘使用</span><span class="ops-tag">DISK</span></div>
+            <div class="ops-value" id="sys-disk">—</div><div class="ops-meter"><i id="sys-disk-bar"></i></div><div class="ops-sub" id="sys-disk-sub">项目所在磁盘</div></article>
+          <article class="ops-kpi"><div class="ops-kpi-head"><span>网络吞吐</span><span class="ops-tag">NET</span></div>
+            <div class="ops-value ops-net-value" id="sys-net">—</div><div class="ops-sub ops-net-sub"><span id="sys-rx">↓ —</span><span id="sys-tx">↑ —</span></div></article>
+        </div>
+        <div class="ops-panels">
+          <article class="ops-panel ops-chart-panel">
+            <div class="ops-panel-head"><div><span class="ops-overline">RESOURCE TRENDS</span><h3>资源趋势</h3></div>
+              <select id="sys-range" aria-label="趋势时间范围"><option value="900">最近 15 分钟</option><option value="3600">最近 1 小时</option></select></div>
+            <div class="ops-chart-tabs" role="group" aria-label="趋势指标">
+              <button type="button" class="active" data-metric="cpu">CPU</button><button type="button" data-metric="memory">内存</button><button type="button" data-metric="network">网络</button><button type="button" data-metric="loop">事件循环</button>
+            </div>
+            <div class="ops-chart"><div class="ops-y-axis" id="sys-y"></div><div class="ops-plot"><svg id="sys-chart" viewBox="0 0 760 210" preserveAspectRatio="none" role="img" aria-label="资源趋势图"></svg><div class="ops-x-axis" id="sys-x"></div></div></div>
+            <div class="ops-legend" id="sys-legend"><span><i></i>CPU 使用率</span></div>
+          </article>
+          <article class="ops-panel ops-services"><div class="ops-panel-head"><div><span class="ops-overline">SERVICE HEALTH</span><h3>服务端口</h3></div><span class="ops-live-label">实时</span></div>
+            <div id="sys-services" class="ops-service-list"><div class="ops-empty">等待端口采样</div></div>
+          </article>
+        </div>
+        <div class="ops-detail-grid">
+          <article class="ops-panel"><div class="ops-panel-head"><div><span class="ops-overline">NETWORK INTERFACES</span><h3>网络接口</h3></div></div>
+            <div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>网卡</th><th>接收速率</th><th>发送速率</th><th>累计接收</th></tr></thead><tbody id="sys-interfaces"><tr><td colspan="4">等待采样</td></tr></tbody></table></div>
+          </article>
+          <article class="ops-panel"><div class="ops-panel-head"><div><span class="ops-overline">PROCESS INSIGHTS</span><h3>进程状态</h3></div></div>
+            <div class="ops-process" id="sys-process">等待采样</div></article>
+        </div>
+        <div class="ops-section-title"><div><span class="ops-overline">APPLICATION METRICS</span><h2>业务指标</h2></div></div>
+        <div class="stat-grid" id="ov-stats">
+          <div class="stat"><div class="k">HTTP 请求</div><div class="v accent" id="ov-http">—</div></div>
+          <div class="stat"><div class="k">TCP 帧</div><div class="v accent" id="ov-tcp">—</div></div>
+          <div class="stat"><div class="k">错误数</div><div class="v" id="ov-err">—</div></div>
+          <div class="stat"><div class="k">注册账号</div><div class="v" id="ov-users">—</div></div>
+          <div class="stat"><div class="k">在线会话</div><div class="v ok" id="ov-sessions">—</div></div>
+          <div class="stat"><div class="k">运行时间</div><div class="v" id="ov-up">—</div></div>
+        </div>
+        <div class="section-heading"><div><span class="eyebrow">QUICK ACTIONS</span><h2>常用操作</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick" data-go="world"><span class="quick-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-world"></use></svg></span><span><span class="qt">角色管理</span><span class="qd">检索角色、迁城与管理</span></span><span class="quick-arrow"><svg class="ui-icon" aria-hidden="true"><use href="#ic-arrow"></use></svg></span></button><button class="quick" data-go="gm"><span class="quick-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-gm"></use></svg></span><span><span class="qt">GM 发放</span><span class="qd">发送邮件和奖励</span></span><span class="quick-arrow"><svg class="ui-icon" aria-hidden="true"><use href="#ic-arrow"></use></svg></span></button><button class="quick" data-go="config"><span class="quick-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-config"></use></svg></span><span><span class="qt">配置中心</span><span class="qd">编辑配置与版本回滚</span></span><span class="quick-arrow"><svg class="ui-icon" aria-hidden="true"><use href="#ic-arrow"></use></svg></span></button><button class="quick" data-go="logs"><span class="quick-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-logs"></use></svg></span><span><span class="qt">实时日志</span><span class="qd">排查请求与协议</span></span><span class="quick-arrow"><svg class="ui-icon" aria-hidden="true"><use href="#ic-arrow"></use></svg></span></button>
+        </div>
+
+        <div class="card ops-events"><div class="card-head"><h2>最近事件</h2><div class="spacer"></div><button class="btn sm ghost" data-go="logs">查看日志</button><button class="btn sm ghost" id="ov-clear-log">清空</button></div>
+          <div class="card-body"><pre class="code" id="ov-events" style="max-height:220px">等待事件…</pre></div></div>
+      </section>
+
+      <!-- ---------- 实时日志 ---------- -->
+      <section class="view" data-view="agents">
+        <div class="aff-panel"><h2>代理账号</h2>
+          <p>创建代理后，将邀请码和代理后台地址交给代理。比例调整仅影响后续确认的订单。</p>
+          <p>代理后台 <a id="aff-portal" target="_blank" rel="noopener">打开代理登录页</a></p>
+          <form id="aff-create" class="aff-form">
+            <label>代理名称<input name="name" maxlength="40" required></label>
+            <label>登录名<input name="username" pattern="[a-z0-9_]{3,32}" autocomplete="off" required></label>
+            <label>初始密码<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
+            <label>分成比例 %<input name="rate" type="number" min="0" max="100" step="0.01" value="0" required></label>
+            <button type="submit">创建代理</button>
+          </form>
+          <p id="aff-message" role="status"></p>
+          <div class="aff-scroll"><table><thead><tr><th>代理</th><th>登录名</th><th>邀请码</th><th>比例</th><th>注册数</th><th>确认充值</th><th>确认分成</th><th>模拟充值 / 估算分成</th><th>状态</th><th>操作</th></tr></thead><tbody id="aff-agents"></tbody></table></div>
+          <form id="aff-edit" class="aff-form" hidden>
+            <input name="id" type="hidden">
+            <label>代理名称<input name="name" maxlength="40" required></label>
+            <label>分成比例 %<input name="rate" type="number" min="0" max="100" step="0.01" required></label>
+            <label>状态<select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+            <label>重置密码（选填）<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+            <button type="submit">保存</button><button type="button" id="aff-cancel">取消</button>
+          </form>
+        </div>
+        <div class="aff-panel"><h2>充值分成明细</h2><p>签名确认订单计入确认分成。模拟订单单独展示。</p>
+          <div class="aff-scroll"><table><thead><tr><th>时间</th><th>代理</th><th>玩家 ID</th><th>订单号</th><th>类型</th><th>金额</th><th>当时比例</th><th>分成</th></tr></thead><tbody id="aff-orders"></tbody></table></div>
+          <div class="aff-pager"><button id="aff-prev">上一页</button><span id="aff-page"></span><button id="aff-next">下一页</button><button id="aff-refresh">刷新</button></div>
+        </div>
+      </section>
+      <section class="view" data-view="logs">
+        <div class="log-toolbar">
+          <div class="tabs" id="log-tabs">
+            <button class="tab active" data-f="all">全部</button>
+            <button class="tab" data-f="http">HTTP</button>
+            <button class="tab" data-f="in">上行 ↑</button>
+            <button class="tab" data-f="out">下行 ↓</button>
+            <button class="tab" data-f="system">系统</button>
+            <button class="tab" data-f="error">仅错误</button>
+          </div>
+          <div class="log-search">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path d="M11.4 10.3a5.6 5.6 0 1 0-1.1 1.1l3.1 3.1a.8.8 0 0 0 1.1-1.1l-3.1-3.1ZM10.2 6.4a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 0 1 7.6 0Z" fill="currentColor"/></svg>
+            <input id="log-q" placeholder="搜索路径 / 消息号 / 报文内容（按 / 聚焦）">
+          </div>
+          <label class="hint"><input type="checkbox" id="log-auto" checked style="width:auto"> 自动滚动</label>
+          <button class="btn sm" id="log-pause">暂停</button>
+          <button class="btn sm" id="log-flow">跑一遍登录流程</button>
+        </div>
+        <div class="log-layout">
+          <div class="log-list-wrap">
+            <div class="log-list" id="log-list"><div class="empty"><div class="ei">⌁</div><div>等待请求…</div></div></div>
+            <div class="log-foot"><span id="log-count">0 条</span><span class="dim">点任意一行看完整报文 · Esc 关闭</span></div>
+          </div>
+          <aside class="log-detail" id="log-detail"><div class="empty"><div class="ei">◫</div><div>选中左侧日志查看报文</div></div></aside>
+        </div>
+      </section>
+
+      <!-- ---------- 配置中心 ---------- -->
+      <section class="view" data-view="config">
+        <div class="cfg-layout">
+          <div class="cfg-menu">
+            <div class="cm-head">可配置项 <span id="cfg-count"></span><input type="search" id="cfg-search" placeholder="搜索配置项" aria-label="搜索配置项"></div>
+            <div id="cfg-menu"></div>
+          </div>
+          <div class="cfg-editor" id="cfg-editor">
+            <div class="card"><div class="card-body"><div class="empty"><div class="ei">⚙</div><div>从左侧选择一个配置项</div></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 地图与战斗（表单） ---------- -->
+      <section class="view" data-view="battle">
+        <div id="battle-form"></div>
+      </section>
+
+      <!-- ---------- GM 发放 ---------- -->
+      <section class="view" data-view="gm">
+        <div class="card">
+          <div class="card-head"><h2>邮件发放</h2><p>武将 / 四项资源 / 虎符 / 玉符 / 预备兵以邮件附件发放，玩家上线后在邮件里领取</p></div>
+          <div class="card-body">
+            <div class="grid">
+              <label class="fld"><span>角色 userid *</span><input id="gm-uid" type="number" min="1" placeholder="例如 900001"></label>
+              <label class="fld"><span>区服 serverId *</span><input id="gm-sid" type="number" min="1" value="1"></label>
+              <label class="fld"><span>木材 wood</span><input id="gm-wood" type="number" min="0" step="1" value="0" placeholder="例如 5000000"></label>
+              <label class="fld"><span>石料 stone</span><input id="gm-stone" type="number" min="0" step="1" value="0"></label>
+              <label class="fld"><span>铁矿 iron</span><input id="gm-iron" type="number" min="0" step="1" value="0"></label>
+              <label class="fld"><span>粮草 food</span><input id="gm-food" type="number" min="0" step="1" value="0"></label>
+              <label class="fld" style="grid-column:1/-1"><span>资源上限 <code>raiseCap</code></span><label class="row-flex" style="gap:8px;align-items:center"><input id="gm-raise-cap" type="checkbox" checked><span style="font-size:12px;color:var(--muted)">自动提高对应资源上限，保证领取后全额到账（不勾选则会被原上限截断）</span></label></label>
+              <label class="fld"><span>虎符数量</span><input id="gm-hufu" type="number" min="0" value="0"></label>
+              <label class="fld"><span>玉符数量</span><input id="gm-yufu" type="number" min="0" value="0"></label>
+              <label class="fld"><span>预备兵数量</span><input id="gm-reserve" type="number" min="0" max="100000000" step="1" value="0"><small>领取后全额到账，超出容量时自动扩容。</small></label>
+              <div class="fld" style="grid-column:1/-1"><span>发放武将</span><div id="gm-hero-picker"></div><small>按姓名检索，选中后可调整数量，每封最多 20 名。</small></div>
+              <label class="fld"><span>发件人</span><input id="gm-from" type="text" value="系统"></label>
+              <label class="fld"><span>邮件标题</span><input id="gm-title" type="text" placeholder="留空默认：GM 补偿"></label>
+              <label class="fld" style="grid-column:1/-1"><span>邮件正文（留空自动生成）</span><textarea id="gm-body" placeholder="补偿测试，请查收。"></textarea></label>
+            </div>
+            <div class="row-flex" style="margin-top:14px">
+              <button class="btn primary" id="gm-send">发送邮件</button>
+              <span class="cfg-msg" id="gm-msg">就绪</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>其他发放</h2><p>直接改存档（在线立即推送）</p></div>
+          <div class="card-body">
+            <div class="grid">
+              <div>
+                <div class="hint" style="margin-bottom:6px">战法经验（char.res.skill）</div>
+                <div class="row-flex">
+                  <input id="gm-skill-uid" type="number" placeholder="userid" style="width:110px">
+                  <input id="gm-skill-sid" type="number" value="1" aria-label="战法经验区服" style="width:70px">
+                  <input id="gm-skill-amount" type="number" value="1000" style="width:100px">
+                  <button class="btn sm" id="gm-skill-send">发放</button>
+                </div>
+              </div>
+              <div>
+                <div class="hint" style="margin-bottom:6px">补满部队兵力（所有上阵武将）</div>
+                <div class="row-flex">
+                  <input id="gm-refill-uid" type="number" placeholder="userid" style="width:110px">
+                  <input id="gm-refill-sid" type="number" value="1" style="width:80px">
+                  <button class="btn sm" id="gm-refill-send">补满</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>发放结果</h2></div>
+          <div class="card-body"><pre class="code" id="gm-result" style="max-height:220px">// 结果会显示在这里</pre></div>
+        </div>
+      </section>
+
+      <!-- ---------- 角色存档 ---------- -->
+      <section class="view" data-view="world">
+        <div class="card">
+          <div class="card-head"><h2>角色列表</h2><div class="spacer"></div><span class="hint" id="world-count"></span><button class="btn sm" id="world-reload">刷新</button></div>
+          <div class="card-body"><div class="table-tools"><input type="search" id="world-search" placeholder="搜索角色名、用户 ID 或坐标" aria-label="搜索角色"><select id="world-server" aria-label="筛选区服"><option value="">全部区服</option></select></div><div class="table-scroll"><table><thead><tr><th>用户 ID</th><th>区服</th><th>名字</th><th>主城坐标</th><th>操作</th></tr></thead><tbody id="world-list"><tr><td colspan="5" class="dim">加载中…</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+
+      <!-- ---------- 区服管理 ---------- -->
+      <section class="view" data-view="servers">
+        <div class="card">
+          <div class="card-head"><h2>区服列表</h2><div class="spacer"></div><button class="btn sm primary" id="srv-add">新建区服</button></div>
+          <div class="card-body"><table><thead><tr><th>ID</th><th>名称</th><th>状态</th><th>操作</th></tr></thead><tbody id="srv-list"><tr><td colspan="4" class="dim">加载中…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" data-view="preparation">
+        <div class="card">
+          <div class="card-head"><h2>转入备战区</h2><div class="spacer"></div><button class="btn sm" id="prep-refresh">刷新</button></div>
+          <div class="card-body"><p class="hint">来源服需先完成结算并设为维护。导入角色继承档案后可创建报名批次。</p>
+            <div class="row-flex"><select id="prep-source" aria-label="维护中的来源服"></select><button class="btn primary" id="prep-stage">导入来源角色</button>
+              <button class="btn" data-go="merge">打开定时合服</button></div>
+            <p class="hint" id="prep-message" role="status"></p>
+          </div>
+        </div>
+        <div class="card"><div class="card-head"><h2>赛季报名批次</h2></div><div class="card-body">
+          <div class="grid">
+            <label class="fld"><span>批次名称</span><input id="prep-name" value="新赛季批次" maxlength="40"></label>
+            <label class="fld"><span>目标赛季</span><select id="prep-season"><option value="s2">S2</option></select></label>
+            <label class="fld"><span>截止时间</span><input type="datetime-local" id="prep-deadline"></label>
+          </div>
+          <p class="hint">选择维护中的目标区服</p><div id="prep-targets" class="row-flex"></div>
+          <button class="btn primary" id="prep-create">创建批次</button><div id="prep-batches"></div>
+        </div></div>
+        <div class="card"><div class="card-head"><h2>备战角色</h2></div><div class="card-body table-scroll">
+          <p class="hint">个人报名只分配本人。同盟报名由盟主或副盟主代表全盟提交，分服时保持同队。</p>
+          <table><thead><tr><th>角色</th><th>来源</th><th>原同盟</th><th>状态</th><th>目标</th><th>报名操作</th></tr></thead><tbody id="prep-players"></tbody></table>
+        </div></div>
+        <div class="card"><div class="card-head"><h2>常驻备战区转入</h2>
+          <button class="btn sm" id="war-prep-refresh">刷新</button><button class="btn sm" id="war-prep-retry">重试冲突</button></div>
+          <div class="card-body"><pre id="war-prep-status" class="hint">点击刷新查看转入进度。</pre></div>
+        </div>
+        <details class="fg-details" id="prep-manual"><summary>手动赛季结算与转季</summary>
+        <div class="card"><div class="card-body"><a href="/qunxiong">群雄逐鹿阵营与占领值管理</a></div></div>
+        <div class="card">
+          <div class="card-head"><h2>赛季结算</h2><div class="spacer"></div><button class="btn sm" id="settlement-refresh">刷新预览</button></div>
+          <div class="card-body">
+            <div class="row-flex"><select id="settlement-server" aria-label="选择区服"></select><button class="btn primary" id="settlement-confirm" disabled>确认结算并发奖</button><button class="btn" id="settlement-config">配置奖励</button></div>
+            <p class="hint">结算会冻结结果并发奖。S2 结算完成后，角色自动转入常驻备战区，来源区服进入维护。</p>
+            
+            <div id="settlement-summary" class="hint">请选择区服。</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>S1 转 S2</h2></div>
+          <div class="card-body">
+            <p class="hint">使用上方所选 S1 区服作为来源。暂存后锁定来源角色。目标角色在 S2 首次建角时领取，已有角色会跳过。</p>
+            <div class="row-flex"><select id="rollover-target" aria-label="选择目标 S2 区服"></select><button class="btn" id="rollover-preview">核对保留内容</button>
+              <button class="btn primary" id="rollover-stage" disabled>暂存转季</button>
+              <button class="btn" id="rollover-cancel">取消未领取暂存</button>
+              <button class="btn" id="rollover-recover">核对中断记录</button></div>
+            <p id="rollover-summary" class="hint">请选择目标区服。</p>
+            <div class="table-scroll"><table><thead><tr><th>角色</th><th>武将</th><th>进阶武将</th><th>已觉醒</th><th>兵种已解锁</th><th>已记录研究</th><th>虎符</th><th>玉符</th><th>状态</th></tr></thead><tbody id="rollover-players"></tbody></table></div>
+          </div>
+        </div>
+        <div class="card"><div class="card-head"><h2>同盟结算</h2></div><div class="card-body table-scroll"><table><thead><tr><th>同盟</th><th>首府数</th><th>洛阳</th><th>结算结果</th><th>计奖首府数</th></tr></thead><tbody id="settlement-unions"></tbody></table></div></div>
+        <div class="card"><div class="card-head"><h2>个人奖励</h2></div><div class="card-body table-scroll"><table><thead><tr><th>角色</th><th>同盟</th><th>城主府历史等级</th><th>名望等级</th><th>邮件奖励</th></tr></thead><tbody id="settlement-players"></tbody></table></div></div>
+        </details>
+      </section>
+      <section class="view" data-view="merge">
+        <div class="card"><div class="card-head"><h2>创建定时合服计划</h2></div><div class="card-body">
+          <p class="hint">结算时 S1 继续开放。合服时关闭 S1 并转入维护中的 S2，开服时自动开放。时间使用浏览器所在时区。</p>
+          <label class="fld"><span>计划名称</span><input id="merge-name" value="S1 合服进入 S2" maxlength="60"></label>
+          <p class="hint">来源 S1 区服</p><div class="row-flex" id="merge-sources"></div>
+          <label class="fld"><span>新 S2 区服名称（留空自动生成）</span><input id="merge-target-name" maxlength="24" placeholder="合服时自动创建"></label>
+          <details class="fg-details"><summary>使用已有 S2 区服（可选）</summary>
+            <p class="hint">仅列出维护中的 S2 区服</p><div class="row-flex" id="merge-targets"></div>
+          </details>
+          <div class="grid">
+            <label class="fld"><span>结算时间</span><input type="datetime-local" id="merge-settle"></label>
+            <label class="fld"><span>合服时间</span><input type="datetime-local" id="merge-time"></label>
+            <label class="fld"><span>S2 开服时间</span><input type="datetime-local" id="merge-launch"></label>
+          </div>
+          <p class="hint">未选择已有 S2 服时，合服时间自动创建新服。同账号冲突会阻止合服。来源档案会保留。</p>
+          <div class="row-flex"><button class="btn" id="merge-check">预检</button><button class="btn primary" id="merge-create">保存并启用计划</button></div>
+          <p class="hint" id="merge-message" role="status"></p>
+        </div></div>
+        <div class="card"><div class="card-head"><h2>计划列表</h2><div class="spacer"></div><button class="btn sm" id="merge-refresh">刷新</button></div>
+          <div class="card-body" id="merge-plans"></div></div>
+      </section>
+
+      <!-- ---------- 同盟管理 ---------- -->
+      <section class="view" data-view="unions">
+        <div class="card">
+          <div class="card-head"><h2>创建同盟</h2><p>盟主自动入盟，盟 id 从 1001 递增</p><div class="spacer"></div><button class="btn sm" id="un-reload">刷新</button></div>
+          <div class="card-body">
+            <div class="grid">
+              <label class="fld"><span>同盟名称 *（1~12 字，不可重名）</span><input id="un-name" type="text" maxlength="12" placeholder="例如 天下会"></label>
+              <label class="fld"><span>盟主（角色）*</span><select id="un-leader"><option value="">加载中…</option></select></label>
+              <label class="fld"><span>区服 serverId</span><input id="un-sid" type="number" min="1" value="1"></label>
+              <label class="fld"><span>人数上限</span><input id="un-max" type="number" min="1" max="360" value="360"></label>
+              <label class="fld"><span>入盟方式</span><select id="un-auto"><option value="1">自动通过（直接入盟）</option><option value="0">需要审批</option></select></label>
+              <label class="fld" style="grid-column:1/-1"><span>同盟公告（可留空）</span><textarea id="un-notice" maxlength="300" placeholder="最多 300 字"></textarea></label>
+            </div>
+            <div class="row-flex" style="margin-top:14px">
+              <button class="btn primary" id="un-create">创建同盟</button>
+              <span class="cfg-msg" id="un-msg">就绪</span>
+            </div>
+          </div>
+        </div>
+        <div id="union-list"><div class="card"><div class="card-body"><div class="empty"><div class="ei">⚑</div><div>加载同盟列表…</div></div></div></div></div>
+        <div class="card">
+          <div class="card-head"><h2>在野玩家</h2><p>未加入任何同盟的角色，可直接拉入指定同盟</p></div>
+          <div class="card-body"><table><thead><tr><th>userid</th><th>区服</th><th>名字</th><th>主城坐标</th><th>操作</th></tr></thead><tbody id="un-free"><tr><td colspan="5" class="dim">加载中…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ---------- TCP 测试台 ---------- -->
+      <section class="view" data-view="tcp">
+        <div class="card">
+          <div class="card-head"><h2>TCP 测试台</h2><p>直接给游戏服/登录服发帧，验证协议</p></div>
+          <div class="card-body">
+            <div class="tcp-form">
+              <label class="fld"><span>端口</span><select id="tcp-port"><option value="58209">58209 游戏服</option><option value="22001">22001 登录服</option></select></label>
+              <label class="fld"><span>消息号</span><input id="tcp-cmd" value="694"></label>
+              <label class="fld"><span>server_id</span><input id="tcp-sid" value="3209"></label>
+              <label class="fld"><span>seq</span><input id="tcp-seq" value="1"></label>
+              <label class="fld"><span>等待 ms</span><input id="tcp-wait" value="1200"></label>
+              <label class="fld" style="grid-column:1/-1"><span>载荷（紧凑格式或 JSON）</span><input id="tcp-payload" value="[]"></label>
+              <button class="btn primary" id="tcp-send">发送</button>
+            </div>
+            <div class="quick-cmds" id="tcp-quick">
+              <span class="hint">常用：</span>
+              <button class="btn sm" data-cmd="694" data-p="[]">694 对时</button>
+              <button class="btn sm" data-cmd="6" data-p="[3860475,38704724,0,0,0,'',0,0,[],0,0]">6 打地</button>
+              <button class="btn sm" data-cmd="5025" data-p="[377,397,462,482,0,0]">5025 进地图</button>
+              <button class="btn sm" data-cmd="202" data-p="[]">202 收件箱</button>
+              <button class="btn sm" data-cmd="710" data-p="[1,0,'你好',[[]],0,0,'','',0]">710 聊天</button>
+              <button class="btn sm" data-cmd="4330" data-p="[3860475]">4330 守军</button>
+              <button class="btn sm" data-cmd="99992" data-p="[]" data-port="22001">99992 区服列表</button>
+            </div>
+            <pre class="code tcp-out" id="tcp-out">// 发送结果会显示在这里</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 客户端日志 ---------- -->
+      <section class="view" data-view="clientlogs">
+        <div class="card">
+          <div class="card-head"><h2>客户端日志</h2><p>手机上传的 log.txt（截取末尾 3MB）</p><div class="spacer"></div><button class="btn sm" id="cl-reload">刷新列表</button></div>
+          <div class="card-body">
+            <table><thead><tr><th>文件</th><th>大小</th><th>时间</th></tr></thead><tbody id="cl-list"><tr><td colspan="3" class="dim">加载中…</td></tr></tbody></table>
+            <div class="hint" style="margin-top:12px">手机上传地址：<code class="mono" id="cl-upload-url">/upload</code>（用手机浏览器打开，按提示复制 log.txt 上传）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 客户端下载 ---------- -->
+      <section class="view" data-view="download">
+        <div class="card">
+          <div class="card-head"><h2>客户端下载</h2><p>当前手机在用的 d35p11753 客户端</p></div>
+          <div class="card-body">
+            <p>下载页地址：<a class="mono" id="dl-url" href="https://xiaoxiangjia.icu/download/" target="_blank" style="color:var(--accent)">https://xiaoxiangjia.icu/download/</a></p>
+            <p class="hint">APK MD5 <span class="mono">e69359d160813863ffe75b799a3417f0</span> · 大小 2142645105 字节（约 2.0 GB）</p>
+            <button class="btn" id="dl-open">打开下载页</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- toast / 确认弹窗 / 全局容器 -->
+<div class="toast" id="toast"></div>
+<div class="modal-mask" id="modal-mask">
+  <div class="modal">
+    <h3 id="modal-title">确认</h3>
+    <div id="modal-body"></div>
+    <div class="acts">
+      <button class="btn" id="modal-cancel">取消</button>
+      <button class="btn primary" id="modal-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="command-dialog" class="command-dialog">
+  <div class="command-input"><input id="command-input" type="search" placeholder="搜索功能、角色名称或 ID…" aria-label="搜索功能或角色" autocomplete="off"><button class="btn sm" id="command-close">Esc</button></div>
+  <div id="command-results" class="command-results"></div>
+  <div class="command-foot">↑ ↓ 选择　·　Enter 打开　·　Esc 关闭</div>
+</dialog>
+<dialog id="move-dialog" class="command-dialog move-dialog">
+  <form id="move-form"><h2>迁移主城</h2><p id="move-description"></p>
+    <label class="fld"><span>目标坐标</span><input id="move-coord" required pattern="[0-9]{1,4}\s*[,，]\s*[0-9]{1,4}" placeholder="例如 501,528"></label>
+    <p class="hint">服务端会校验地形和领地冲突。迁城后玩家需重新登录。</p>
+    <div class="acts"><button type="button" class="btn" id="move-cancel">取消</button><button class="btn primary" type="submit">确认迁城</button></div>
+  </form>
+</dialog>
+<dialog id="server-dialog" class="command-dialog move-dialog">
+  <form id="server-form">
+    <h2 id="server-dialog-title">区服设置</h2>
+    <label class="fld"><span>区服名称</span><input id="server-name" required minlength="2" maxlength="24"></label>
+    <label class="fld"><span>区服赛季</span><select id="server-season">
+      <option value="s1">S1 赛季</option><option value="s2">S2 赛季</option><option value="prep">备战区</option>
+    </select></label>
+    <label class="fld"><span>S2 结束时间（可选）</span><input type="datetime-local" id="server-season-end"></label>
+    <label class="fld"><span>运行状态</span><select id="server-status">
+      <option value="smooth">流畅</option><option value="busy">繁忙</option><option value="maintenance">维护中</option>
+    </select></label>
+    <p class="cfg-msg" id="server-form-msg" aria-live="polite"></p>
+    <div class="acts"><button type="button" class="btn" id="server-cancel">取消</button><button class="btn primary" type="submit">保存</button></div>
+  </form>
+</dialog>
+<script src="mail-hero-picker.js?v=20261221gold"></script>
+<script src="app-new.js?v=20261223warprep"></script>
+<script src="system-dashboard.js?v=20261221gold"></script>
+</body>
+</html>

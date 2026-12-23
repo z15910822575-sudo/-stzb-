@@ -1,0 +1,9 @@
+[Unit]
+Description=Enable payment HTTPS when DNS and certificate are ready
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/stzb-pay-proxy/activate.py
+TimeoutStartSec=300

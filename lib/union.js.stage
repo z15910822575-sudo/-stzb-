@@ -1,0 +1,614 @@
+'use strict';
+/**
+ * 同盟系统（真实数据版）
+ *
+ * 数据落盘：data/unions.json
+ *   { seq: 1000, unions: { "<id>": { id, serverId, name, level, exp, notice,
+ *       leaderUid, viceUid, region, junxian, createTime, autoJoin, applyState,
+ *       maxMember, logs[], applications[], marks[] } } }
+ *
+ * 成员关系落在角色存档里（随 characters.json 一并备份/回滚）：
+ *   char.unionId / char.unionJoinTime / char.unionScore
+ *
+ * 对外：
+ *   - createUnion / dissolveUnion / applyJoin / quit / kick / transferLeader /
+ *     appointVice / setNotice / donate / joinDirect / setLeader
+ *   - overviewPayload / memberRows / nearbyRows / chatMemberRows（给协议层）
+ *   - stats（给后台管理页）
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const FILE = path.join(__dirname, '..', 'data', 'unions.json');
+const DEFAULT_MAX_MEMBER = 100;
+const DEFAULT_REGION = 11;
+const DEFAULT_JUNXIAN = 1101;
+const MAX_NOTICE = 300;
+const MAX_LOGS = 100;
+
+const now = () => Math.floor(Date.now() / 1000);
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+const world = () => require('./world');
+const bClass = () => require('./b-class');
+
+function emptyData() { return { seq: 1000, unions: {} }; }
+
+let cache = null; // { mtimeMs, data }
+
+function load() {
+  try {
+    const st = fs.statSync(FILE);
+    if (cache && cache.mtimeMs === st.mtimeMs) return cache.data;
+    const raw = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {};
+    const data = {
+      seq: num(raw.seq, 1000),
+      unions: raw.unions && typeof raw.unions === 'object' && !Array.isArray(raw.unions) ? raw.unions : {},
+    };
+    cache = { mtimeMs: st.mtimeMs, data };
+    return data;
+  } catch (e) {
+    if (!cache || cache.mtimeMs !== 0) cache = { mtimeMs: 0, data: emptyData() };
+    return cache.data;
+  }
+}
+
+function save() {
+  const data = cache ? cache.data : load();
+  try {
+    fs.writeFileSync(FILE + '.tmp', JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(FILE + '.tmp', FILE);
+    cache = { mtimeMs: fs.statSync(FILE).mtimeMs, data };
+  } catch (e) {
+    fs.writeFileSync(FILE, JSON.stringify(data, null, 2), 'utf8');
+  }
+}
+
+function resetCacheForTest() { cache = null; }
+
+function listUnions(serverId) {
+  const all = Object.values(load().unions || {});
+  const list = serverId ? all.filter((u) => num(u.serverId, 1) === num(serverId, 1)) : all;
+  return list.sort((a, b) => num(a.id) - num(b.id));
+}
+
+function getUnion(id) {
+  return load().unions[String(Number(id) || 0)] || null;
+}
+
+function charOfUid(userid, serverId) {
+  if (!userid) return null;
+  const w = world();
+  if (serverId) return w.getCharacter(userid, serverId);
+  for (const c of w.listCharacters()) if (Number(c.userid) === Number(userid)) return c;
+  return null;
+}
+
+function unionOfChar(char) {
+  if (!char || !Number(char.unionId)) return null;
+  const u = getUnion(char.unionId);
+  return u && Number(u.id) === Number(char.unionId) ? u : null;
+}
+
+function unionOfUser(userid, serverId) {
+  return unionOfChar(charOfUid(userid, serverId));
+}
+
+function membersOf(unionId) {
+  const u = getUnion(unionId);
+  if (!u) return [];
+  const w = world();
+  const sid = num(u.serverId, 1);
+  const list = w.listCharacters(sid).filter((c) => Number(c.unionId) === Number(u.id));
+  const roleRank = (c) => (Number(c.userid) === Number(u.leaderUid) ? 0 : (Number(c.userid) === Number(u.viceUid) ? 1 : 2));
+  return list.sort((a, b) => roleRank(a) - roleRank(b) || num(a.unionJoinTime) - num(b.unionJoinTime) || num(a.userid) - num(b.userid));
+}
+
+function roleOf(u, char) {
+  if (Number(char.userid) === Number(u.leaderUid)) return 'leader';
+  if (Number(char.userid) === Number(u.viceUid)) return 'vice';
+  return 'member';
+}
+
+function addLog(u, text, uid) {
+  if (!u) return;
+  u.logs = Array.isArray(u.logs) ? u.logs : [];
+  u.logs.unshift({ time: now(), text: String(text || ''), uid: num(uid) });
+  if (u.logs.length > MAX_LOGS) u.logs.length = MAX_LOGS;
+}
+
+function nextUnionId() {
+  const data = load();
+  let seq = Math.max(num(data.seq, 1000), 1000);
+  for (;;) {
+    seq += 1;
+    if (!data.unions[String(seq)]) break;
+  }
+  data.seq = seq;
+  return seq;
+}
+
+function validName(name) {
+  const s = String(name == null ? '' : name).trim();
+  if (s.length < 1 || s.length > 12) return { ok: false, error: '同盟名称需为 1~12 个字' };
+  if (/[\x00-\x1f]/.test(s)) return { ok: false, error: '同盟名称包含非法字符' };
+  return { ok: true, name: s };
+}
+
+function createUnion(opts = {}) {
+  const leaderUid = num(opts.leaderUid);
+  const serverId = num(opts.serverId, 1) || 1;
+  const v = validName(opts.name);
+  if (!v.ok) return { ok: false, error: v.error };
+  const leader = charOfUid(leaderUid, serverId);
+  if (!leader) return { ok: false, error: '盟主角色不存在' };
+  if (unionOfChar(leader)) return { ok: false, error: '该玩家已在同盟中' };
+  if (listUnions().some((u) => String(u.name) === v.name)) return { ok: false, error: '同盟名称已存在' };
+
+  const w = world();
+  let region = num(opts.region, DEFAULT_REGION) || DEFAULT_REGION;
+  let junxian = num(opts.junxian, DEFAULT_JUNXIAN) || DEFAULT_JUNXIAN;
+  try {
+    if (leader.cityWid && w.regionAt) {
+      const r = num(w.regionAt(leader.cityWid), 0);
+      if (r && !opts.region) region = r;
+      if (w.junxianAt && !opts.junxian) {
+        const j = num(w.junxianAt(leader.cityWid), 0);
+        if (j) junxian = j;
+      }
+    }
+  } catch (_) { /* 用默认值 */ }
+
+  const id = nextUnionId();
+  const u = {
+    id,
+    serverId,
+    name: v.name,
+    level: 1,
+    exp: 0,
+    notice: String(opts.notice || '').slice(0, MAX_NOTICE),
+    leaderUid,
+    viceUid: 0,
+    region,
+    junxian,
+    createTime: now(),
+    autoJoin: opts.autoJoin === false ? false : true,
+    applyState: 1,
+    maxMember: Math.max(1, num(opts.maxMember, DEFAULT_MAX_MEMBER) || DEFAULT_MAX_MEMBER),
+    logs: [],
+    applications: [],
+    marks: [],
+  };
+  addLog(u, `${leader.name || leaderUid} 创建了同盟「${v.name}」`, leaderUid);
+  load().unions[String(id)] = u;
+
+  leader.unionId = id;
+  leader.unionJoinTime = now();
+  leader.unionScore = num(leader.unionScore, 0);
+  w.saveChars();
+  save();
+  return { ok: true, union: u };
+}
+
+function joinInternal(u, char) {
+  char.unionId = num(u.id);
+  char.unionJoinTime = now();
+  char.unionScore = num(char.unionScore, 0);
+  if (Array.isArray(u.applications)) u.applications = u.applications.filter((a) => num(a.uid) !== num(char.userid));
+}
+
+function dissolveUnion(unionId) {
+  const data = load();
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  const w = world();
+  const members = membersOf(u.id);
+  for (const c of members) {
+    c.unionId = 0;
+    c.unionJoinTime = 0;
+    c.unionScore = 0;
+  }
+  delete data.unions[String(u.id)];
+  if (members.length) w.saveChars();
+  save();
+  return { ok: true, unionId: num(u.id), name: u.name, members: members.map((c) => num(c.userid)) };
+}
+
+function applyJoin(userid, serverId, unionId) {
+  const c = charOfUid(userid, serverId);
+  if (!c) return { ok: false, error: '角色不存在' };
+  if (unionOfChar(c)) return { ok: false, error: 'already_in_union', unionId: 0 };
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: 'union_not_found', unionId: 0 };
+  const count = membersOf(u.id).length;
+  if (count >= num(u.maxMember, DEFAULT_MAX_MEMBER)) return { ok: false, error: 'union_full', unionId: 0 };
+
+  if (u.autoJoin !== false) {
+    joinInternal(u, c);
+    addLog(u, `${c.name || c.userid} 加入了同盟`, c.userid);
+    world().saveChars();
+    save();
+    return { ok: true, joined: true, unionId: num(u.id), union: u };
+  }
+
+  u.applications = Array.isArray(u.applications) ? u.applications : [];
+  if (!u.applications.some((a) => num(a.uid) === num(c.userid))) {
+    u.applications.push({ uid: num(c.userid), name: c.name || '', time: now() });
+    addLog(u, `${c.name || c.userid} 提交了入盟申请`, c.userid);
+  }
+  save();
+  return { ok: true, joined: false, unionId: num(u.id), union: u };
+}
+
+function approveApplication(unionId, userid) {
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  const c = charOfUid(userid, num(u.serverId, 1));
+  if (!c) return { ok: false, error: '角色不存在' };
+  if (unionOfChar(c)) return { ok: false, error: '该玩家已在同盟中' };
+  if (membersOf(u.id).length >= num(u.maxMember, DEFAULT_MAX_MEMBER)) return { ok: false, error: '同盟人数已满' };
+  joinInternal(u, c);
+  addLog(u, `${c.name || c.userid} 的入盟申请已通过`, c.userid);
+  world().saveChars();
+  save();
+  return { ok: true, unionId: num(u.id), userid: num(c.userid) };
+}
+
+function rejectApplication(unionId, userid) {
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  u.applications = (u.applications || []).filter((a) => num(a.uid) !== num(userid));
+  save();
+  return { ok: true };
+}
+
+function quit(userid, serverId) {
+  const c = charOfUid(userid, serverId);
+  if (!c) return { ok: false, error: '角色不存在' };
+  const u = unionOfChar(c);
+  if (!u) return { ok: false, error: 'not_in_union' };
+
+  const members = membersOf(u.id);
+  const others = members.filter((x) => Number(x.userid) !== Number(c.userid));
+  if (Number(c.userid) === Number(u.leaderUid)) {
+    if (!others.length) {
+      const r = dissolveUnion(u.id);
+      return { ok: true, action: 'dissolved', unionId: num(u.id), name: u.name, members: r.members };
+    }
+    const next = (u.viceUid && others.find((x) => Number(x.userid) === Number(u.viceUid))) || others[0];
+    u.leaderUid = num(next.userid);
+    if (Number(u.viceUid) === Number(next.userid)) u.viceUid = 0;
+    addLog(u, `${c.name || c.userid} 退盟，盟主转给 ${next.name || next.userid}`, c.userid);
+  } else {
+    if (Number(u.viceUid) === Number(c.userid)) u.viceUid = 0;
+    addLog(u, `${c.name || c.userid} 退出了同盟`, c.userid);
+  }
+  c.unionId = 0;
+  c.unionJoinTime = 0;
+  c.unionScore = 0;
+  world().saveChars();
+  save();
+  return { ok: true, action: 'quit', unionId: num(u.id), name: u.name };
+}
+
+function canManage(u, actorUid) {
+  return Number(actorUid) === Number(u.leaderUid) || (Number(u.viceUid) && Number(actorUid) === Number(u.viceUid));
+}
+
+function kick(actorUid, serverId, targetUid) {
+  const actor = charOfUid(actorUid, serverId);
+  const u = unionOfChar(actor);
+  if (!u) return { ok: false, error: 'not_in_union' };
+  if (!canManage(u, actorUid)) return { ok: false, error: 'no_permission' };
+  if (Number(targetUid) === Number(u.leaderUid)) return { ok: false, error: 'cannot_kick_leader' };
+  if (Number(targetUid) === Number(actorUid)) return { ok: false, error: 'cannot_kick_self' };
+  if (Number(actorUid) === Number(u.viceUid) && Number(targetUid) === Number(u.leaderUid)) return { ok: false, error: 'no_permission' };
+  const target = charOfUid(targetUid, num(u.serverId, 1));
+  if (!target || Number(target.unionId) !== Number(u.id)) return { ok: false, error: 'target_not_in_union' };
+  target.unionId = 0;
+  target.unionJoinTime = 0;
+  target.unionScore = 0;
+  if (Number(u.viceUid) === Number(targetUid)) u.viceUid = 0;
+  addLog(u, `${target.name || targetUid} 被移出同盟`, targetUid);
+  world().saveChars();
+  save();
+  return { ok: true, unionId: num(u.id), userid: num(targetUid) };
+}
+
+function transferLeader(actorUid, serverId, targetUid) {
+  const actor = charOfUid(actorUid, serverId);
+  const u = unionOfChar(actor);
+  if (!u) return { ok: false, error: 'not_in_union' };
+  if (Number(actorUid) !== Number(u.leaderUid)) return { ok: false, error: 'no_permission' };
+  const target = charOfUid(targetUid, num(u.serverId, 1));
+  if (!target || Number(target.unionId) !== Number(u.id)) return { ok: false, error: 'target_not_in_union' };
+  if (Number(targetUid) === Number(actorUid)) return { ok: false, error: 'already_leader' };
+  u.leaderUid = num(targetUid);
+  if (Number(u.viceUid) === Number(targetUid)) u.viceUid = 0;
+  addLog(u, `盟主由 ${actor.name || actorUid} 转让给 ${target.name || targetUid}`, targetUid);
+  save();
+  return { ok: true, unionId: num(u.id), leaderUid: num(targetUid) };
+}
+
+function appointVice(actorUid, serverId, targetUid) {
+  const actor = charOfUid(actorUid, serverId);
+  const u = unionOfChar(actor);
+  if (!u) return { ok: false, error: 'not_in_union' };
+  if (Number(actorUid) !== Number(u.leaderUid)) return { ok: false, error: 'no_permission' };
+  if (!targetUid) {
+    const old = u.viceUid || 0;
+    u.viceUid = 0;
+    save();
+    return { ok: true, unionId: num(u.id), viceUid: 0, old };
+  }
+  const target = charOfUid(targetUid, num(u.serverId, 1));
+  if (!target || Number(target.unionId) !== Number(u.id)) return { ok: false, error: 'target_not_in_union' };
+  if (Number(targetUid) === Number(u.leaderUid)) return { ok: false, error: 'cannot_appoint_leader' };
+  u.viceUid = num(targetUid);
+  addLog(u, `${target.name || targetUid} 被任命为副盟主`, targetUid);
+  save();
+  return { ok: true, unionId: num(u.id), viceUid: num(targetUid) };
+}
+
+function setNotice(actorUid, serverId, notice) {
+  const actor = charOfUid(actorUid, serverId);
+  const u = unionOfChar(actor);
+  if (!u) return { ok: false, error: 'not_in_union' };
+  if (!canManage(u, actorUid)) return { ok: false, error: 'no_permission' };
+  u.notice = String(notice == null ? '' : notice).slice(0, MAX_NOTICE);
+  addLog(u, `${actor.name || actorUid} 更新了同盟公告`, actorUid);
+  save();
+  return { ok: true, notice: u.notice };
+}
+
+function donate(userid, serverId, amount) {
+  const c = charOfUid(userid, serverId);
+  const u = unionOfChar(c);
+  if (!u) return { ok: false, error: 'not_in_union' };
+  const n = Math.max(1, Math.min(100000, Math.trunc(Number(amount) || 0)));
+  c.unionScore = num(c.unionScore, 0) + n;
+  u.exp = num(u.exp, 0) + Math.floor(n / 10);
+  const nextLevel = Math.max(1, Math.min(20, 1 + Math.floor(num(u.exp, 0) / 1000)));
+  if (nextLevel > num(u.level, 1)) {
+    u.level = nextLevel;
+    addLog(u, `同盟升级到 ${nextLevel} 级`, userid);
+  }
+  addLog(u, `${c.name || c.userid} 捐献了 ${n}`, userid);
+  world().saveChars();
+  save();
+  return { ok: true, score: c.unionScore, exp: num(u.exp, 0), level: num(u.level, 1) };
+}
+
+/** 后台直接指派：把玩家拉进同盟（若在别的同盟先退出） */
+function joinDirect(unionId, userid) {
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  const c = charOfUid(userid, num(u.serverId, 1));
+  if (!c) return { ok: false, error: '角色不存在' };
+  const old = unionOfChar(c);
+  if (old && Number(old.id) === Number(u.id)) return { ok: true, unionId: num(u.id), already: true };
+  if (membersOf(u.id).length >= num(u.maxMember, DEFAULT_MAX_MEMBER)) return { ok: false, error: '同盟人数已满' };
+  if (old) {
+    if (Number(old.leaderUid) === Number(c.userid)) {
+      const others = membersOf(old.id).filter((x) => Number(x.userid) !== Number(c.userid));
+      if (others.length) {
+        old.leaderUid = num(others[0].userid);
+        if (Number(old.viceUid) === Number(old.leaderUid)) old.viceUid = 0;
+      } else {
+        delete load().unions[String(old.id)];
+      }
+    }
+    if (old && Number(old.viceUid) === Number(c.userid)) old.viceUid = 0;
+  }
+  joinInternal(u, c);
+  addLog(u, `${c.name || c.userid} 被加入同盟`, c.userid);
+  world().saveChars();
+  save();
+  return { ok: true, unionId: num(u.id), userid: num(c.userid), from: old ? num(old.id) : 0 };
+}
+
+function setLeader(unionId, userid) {
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  const c = charOfUid(userid, num(u.serverId, 1));
+  if (!c || Number(c.unionId) !== Number(u.id)) return { ok: false, error: '该玩家不在此同盟' };
+  u.leaderUid = num(c.userid);
+  if (Number(u.viceUid) === num(c.userid)) u.viceUid = 0;
+  addLog(u, `${c.name || c.userid} 成为盟主`, c.userid);
+  save();
+  return { ok: true };
+}
+
+function setAutoJoin(unionId, autoJoin) {
+  const u = getUnion(unionId);
+  if (!u) return { ok: false, error: '同盟不存在' };
+  u.autoJoin = !!autoJoin;
+  save();
+  return { ok: true, autoJoin: u.autoJoin };
+}
+
+/* ---------------- 协议数据构造 ---------------- */
+
+function ctxOf(userid, serverId, name) {
+  return { uid: num(userid), name: name || '', serverId: num(serverId, 1) };
+}
+
+/** 100 同盟总览：玩家所在同盟（或指定 unionId）的真实数据；没有则返回 null 让调用方走空态 */
+function overviewPayload(userid, serverId, wantId) {
+  const char = charOfUid(userid, serverId);
+  const mine = unionOfChar(char);
+  const u = wantId ? getUnion(wantId) : mine;
+  if (!u) return null;
+  const sk = bClass().skeleton(100, ctxOf(userid, serverId, char && char.name));
+  if (!sk || !Array.isArray(sk[1])) return null;
+  const row = sk[1];
+  const members = membersOf(u.id);
+  const leader = charOfUid(u.leaderUid, num(u.serverId, 1)) || (members.find((c) => Number(c.userid) === Number(u.leaderUid)) || {});
+  let power = 0;
+  try { power = world().powerValue(u.leaderUid) || 0; } catch (_) {}
+  let totalPower = 0;
+  for (const m of members) {
+    try { totalPower += world().powerValue(m.userid) || 0; } catch (_) {}
+  }
+  const total = members.length;
+  const maxMember = num(u.maxMember, DEFAULT_MAX_MEMBER);
+
+  row[0] = num(u.id);
+  row[1] = leader.name || '';
+  row[8] = num(u.leaderUid);
+  row[9] = num(u.viceUid);
+  row[10] = num(u.region, DEFAULT_REGION);
+  row[11] = num(u.junxian, DEFAULT_JUNXIAN);
+  row[21] = total;
+
+  const d = row[4] && typeof row[4] === 'object' ? row[4] : {};
+  d.union_id = num(u.id);
+  d.name = String(u.name || '');
+  d.level = num(u.level, 1);
+  d.notice = String(u.notice || '');
+  d.leader_id = num(u.leaderUid);
+  d.leader_wid = num(leader.cityWid);
+  d.vice_leader_id = num(u.viceUid);
+  d.total_member = total;
+  d.junxian = num(u.junxian, DEFAULT_JUNXIAN);
+  d.region = num(u.region, DEFAULT_REGION);
+  d.create_time = num(u.createTime, now());
+  d.apply_state = num(u.applyState, 1);
+  d.auto_join_apply = u.autoJoin === false ? 0 : 1;
+  d.auto_join_review_switch = u.autoJoin === false ? 0 : 1;
+  d.power = power;
+  d.force = power;
+  d.reached_max_member = total >= maxMember ? 1 : 0;
+  d.occupy_value = totalPower;
+  row[4] = d;
+  return [0, row];
+}
+
+/** 103 同盟成员列表 */
+function memberRows(unionId) {
+  const u = getUnion(unionId);
+  if (!u) return null;
+  const sk = bClass().skeleton(103, ctxOf(u.leaderUid, u.serverId));
+  const proto = Array.isArray(sk) && Array.isArray(sk[0]) ? sk[0] : null;
+  const cols = proto ? proto.length : 36;
+  const members = membersOf(u.id);
+  return members.map((c) => {
+    const row = proto ? proto.slice() : new Array(cols).fill(0);
+    row[0] = num(c.userid);
+    row[1] = String(c.name || '');
+    row[6] = num(c.cityWid); // 103 第6列为主城坐标
+    row[8] = num(c.unionScore);
+    if (cols > 21) row[21] = num(u.region, DEFAULT_REGION);
+    if (cols > 30) row[30] = num(c.unionJoinTime, num(u.createTime, now()));
+    if (cols > 32) row[32] = 1;
+    return row;
+  });
+}
+
+/** 111 / 5049 附近（全部）同盟列表 */
+function nearbyRows(serverId) {
+  const unions = listUnions(serverId);
+  if (!unions.length) return null;
+  const sk = bClass().skeleton(111, { uid: 0, name: '' });
+  const proto = Array.isArray(sk) && Array.isArray(sk[0]) ? sk[0] : null;
+  const cols = proto ? proto.length : 23;
+  return unions.map((u) => {
+    const row = proto ? proto.slice() : new Array(cols).fill(0);
+    const members = membersOf(u.id);
+    const leader = charOfUid(u.leaderUid, num(u.serverId, 1)) || {};
+    row[0] = num(u.id);
+    row[1] = String(u.name || '');
+    row[2] = num(u.level, 1);
+    row[3] = members.length;
+    row[4] = num(u.region, DEFAULT_REGION);
+    row[9] = num(u.leaderUid);
+    row[10] = String(leader.name || '');
+    if (cols > 22) row[22] = num(u.junxian, DEFAULT_JUNXIAN);
+    return row;
+  });
+}
+
+/** 143 同盟聊天成员 uid 列表 */
+function chatMemberRows(unionId) {
+  const u = getUnion(unionId);
+  if (!u) return null;
+  return membersOf(u.id).map((c) => [num(c.userid), 0, '']);
+}
+
+/** 后台管理用：同盟总览 + 成员明细 */
+function stats() {
+  const unions = listUnions().map((u) => {
+    const members = membersOf(u.id).map((c) => ({
+      userid: num(c.userid),
+      name: c.name || '',
+      role: roleOf(u, c),
+      score: num(c.unionScore),
+      joinTime: num(c.unionJoinTime),
+      power: (() => { try { return world().powerValue(c.userid) || 0; } catch (_) { return 0; } })(),
+      cityWid: num(c.cityWid),
+    }));
+    const leader = members.find((m) => m.role === 'leader');
+    return {
+      id: num(u.id),
+      serverId: num(u.serverId, 1),
+      name: u.name || '',
+      level: num(u.level, 1),
+      exp: num(u.exp),
+      notice: u.notice || '',
+      leaderUid: num(u.leaderUid),
+      leaderName: leader ? leader.name : '',
+      viceUid: num(u.viceUid),
+      region: num(u.region, DEFAULT_REGION),
+      junxian: num(u.junxian, DEFAULT_JUNXIAN),
+      createTime: num(u.createTime),
+      autoJoin: u.autoJoin !== false,
+      maxMember: num(u.maxMember, DEFAULT_MAX_MEMBER),
+      memberCount: members.length,
+      members,
+      applications: Array.isArray(u.applications) ? u.applications : [],
+      logs: Array.isArray(u.logs) ? u.logs.slice(0, 30) : [],
+    };
+  });
+  const allChars = world().listCharacters();
+  return {
+    unions,
+    players: allChars.map((c) => ({
+      userid: num(c.userid),
+      serverId: num(c.serverId, 1),
+      name: c.name || '',
+      unionId: num(c.unionId),
+      cityWid: num(c.cityWid),
+    })),
+  };
+}
+
+module.exports = {
+  FILE,
+  DEFAULT_MAX_MEMBER,
+  listUnions,
+  getUnion,
+  unionOfChar,
+  unionOfUser,
+  membersOf,
+  roleOf,
+  createUnion,
+  dissolveUnion,
+  applyJoin,
+  approveApplication,
+  rejectApplication,
+  quit,
+  kick,
+  transferLeader,
+  appointVice,
+  setNotice,
+  donate,
+  joinDirect,
+  setLeader,
+  setAutoJoin,
+  overviewPayload,
+  memberRows,
+  nearbyRows,
+  chatMemberRows,
+  stats,
+  resetCacheForTest,
+};

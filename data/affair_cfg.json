@@ -1,0 +1,24 @@
+{
+  "refreshTimes": [
+    43200,
+    64800
+  ],
+  "decreeCost": 1,
+  "types": {
+    "soldier_recruit": {
+      "name": "士兵征召",
+      "desc": "为任一武将立即征召预备兵",
+      "baseReserve": 500
+    },
+    "army_exercise": {
+      "name": "部队操演",
+      "desc": "派遣部队操演获得武将经验",
+      "baseExp": 10000
+    },
+    "hero_visit": {
+      "name": "武将寻访",
+      "desc": "寻访武将获得资源",
+      "baseRes": 5000
+    }
+  }
+}

@@ -1,0 +1,38 @@
+'use strict';
+// Run against an isolated copy of the server data and libraries.
+if (process.env.STZB_MAIL_TEST_ISOLATED !== '1' || !__dirname.startsWith('/tmp/stzb-mail-test.'))
+  throw new Error('请仅在独立测试副本中运行');
+const assert = require('assert/strict');
+const world = require('../lib/world');
+const mail = require('../lib/mail');
+const catalog = require('../lib/mail-heroes');
+const rows = require('../lib/mail-rows');
+const {applyMailHeroes} = require('../lib/tcp');
+const found = catalog.search('马腾', world.isRealHero);
+assert(found.some(h => h.name === '马腾'));
+assert.equal(catalog.validate([[99999999, 1]], world.isRealHero).ok, false);
+assert.equal(catalog.validate([[found[0].id, 21]], world.isRealHero).ok, false);
+assert.equal(catalog.validate([[found[0].id, 0]], world.isRealHero).ok, false);
+const entry = catalog.validate([[found[0].id, 1], [found[0].id, 2]], world.isRealHero);
+assert.deepEqual(entry.heroes, [[found[0].id, 3]]);
+const c = world.listCharacters()[0];
+assert(c, 'test copy needs a character');
+const uid = c.userid, sid = c.serverId, before = c.heroes.length;
+const m = mail.send(uid, sid, {title:'测试武将', body:'测试', heroRewards:entry.heroes});
+assert.equal(rows.recvRow(m, uid)[4], 1);
+assert.equal(world.getCharacter(uid, sid).heroes.length, before);
+const pending = mail.heroRewardsOf(uid, sid, m.id);
+mail.claim(uid, sid, m.id);
+const granted = applyMailHeroes(uid, sid, pending);
+assert.equal(c.heroes.length, before + 3);
+assert.equal(granted.pushes[0][1].filter(op=>op[1]==='Tb_hero').length, 3);
+assert.equal(granted.pushes[0][1].filter(op=>op[1]==='Tb_hero_temp').length, 3);
+assert.deepEqual(mail.heroRewardsOf(uid, sid, m.id), []);
+const m2 = mail.send(uid, sid, {title:'一键测试', heroRewards:[[found[0].id, 1]]});
+assert(mail.claimAllQuery(uid, sid)[2] > 0);
+const all = mail.heroRewardsAll(uid, sid);
+assert(all.some(([id])=>id===found[0].id));
+assert(mail.claimAll(uid, sid)[0].includes(m2.id));
+assert.deepEqual(mail.heroRewardsAll(uid, sid), []);
+assert.equal(rows.recvRow(m, uid)[4], 0);
+console.log('PASS 武将姓名检索、校验、邮件领取、重复领取保护、一键领取及武将表同步');

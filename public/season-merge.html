@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>定时合服计划</title>
+<style>body{font:15px/1.6 system-ui,sans-serif;background:#14171d;color:#e4e8ef;margin:0}main{max-width:1000px;margin:auto;padding:24px}section{background:#20252e;border:1px solid #353c48;border-radius:10px;padding:18px;margin:16px 0}h1,h2{margin:0 0 12px}button,input,select{font:inherit;background:#303846;color:inherit;border:1px solid #526071;border-radius:6px;padding:7px 10px;margin:4px}button{cursor:pointer}a{color:#9dc7ff}p{color:#aab5c4}label{display:inline-block;margin:4px}#msg{position:sticky;top:0;background:#29374a;padding:8px}article{border-top:1px solid #46505e;padding:12px}</style>
+</head><body><main><a id="back">← 备战区管理</a><h1>定时合服计划</h1><p>结算时 S1 继续开放。合服时关闭来源服并转入 S2，开服时自动开放。</p>
+<div id="msg" role="status">加载中…</div>
+<section><h2>创建计划</h2>
+<label>名称 <input id="name" value="S1 合服进入 S2"></label>
+<p>来源 S1 区服</p><div id="sources"></div>
+<label>新 S2 区服名称（留空自动生成） <input id="target-name" maxlength="24"></label>
+<details><summary>使用已有 S2 区服（可选）</summary><p>仅可选择维护中的 S2 服</p><div id="targets"></div></details>
+<p>时间使用当前浏览器所在时区。</p>
+<label>结算时间 <input type="datetime-local" id="settle"></label>
+<label>合服时间 <input type="datetime-local" id="merge"></label>
+<label>S2 开服时间 <input type="datetime-local" id="launch"></label>
+<p>未选择已有 S2 服时，合服时间自动创建维护中的 S2 服。来源服在合服时进入维护。转入后保留来源档案。</p>
+<button id="check">预检</button><button id="create">保存并启用计划</button></section>
+<section><h2>计划列表</h2><button id="refresh">刷新</button><div id="plans"></div></section>
+</main><script>
+const base=location.pathname.startsWith('/admin/')?'/admin':'';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('back').href=base+'/season-preparation';
+function msg(s){$('msg').textContent=s;}
+async function api(url,body){
+ const r=await fetch(base+'/api/'+url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Request':'1'},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok||!j.ok)throw Error(j.error||'请求失败');return j;
+}
+const selected=id=>[...document.querySelectorAll('#'+id+' input:checked')].map(x=>Number(x.value));
+const time=id=>Math.floor(new Date($(id).value).getTime()/1000);
+const form=()=>({name:$('name').value,targetName:$('target-name').value,sources:selected('sources'),targets:selected('targets'),settleAt:time('settle'),mergeAt:time('merge'),launchAt:time('launch')});
+const fmt=n=>new Date(n*1000).toLocaleString();
+async function load(){
+ const [s,d]=await Promise.all([api('servers'),api('season-merge')]);
+ for(const [id,season] of [['sources','s1'],['targets','s2']]){
+ const old=new Set(selected(id));
+ $(id).innerHTML=(s.servers||[]).filter(x=>(x.season||'s1')===season&&(id!=='targets'||x.status==='maintenance')).map(x=>
+ `<label><input type="checkbox" value="${x.id}" ${old.has(x.id)?'checked':''}>${esc(x.name)} · ${esc(x.status)}</label>`).join('')||'暂无区服';
+ }
+ const labels={scheduled:'等待结算',settling:'结算中',waitingMerge:'等待合服',merging:'合服中',waitingLaunch:'等待开服',launching:'开服中',completed:'已完成',blocked:'已暂停',cancelled:'已取消'};
+ $('plans').innerHTML=d.plans.map(p=>`<article><b>${esc(p.name)}</b> · ${esc(labels[p.state]||p.state)}
+ <p>来源 ${p.sources.join(', ')} → 目标 ${p.targets.length?p.targets.join(', '):esc(p.targetName||'合服时自动创建 S2')}<br>结算 ${fmt(p.settleAt)} · 合服 ${fmt(p.mergeAt)} · 开服 ${fmt(p.launchAt)}</p>
+ ${p.error?`<p>暂停原因 ${esc(p.error)}</p>`:''}
+ ${p.state==='scheduled'?`<button data-action="cancel" data-id="${esc(p.id)}">取消计划</button>`:p.state==='blocked'?`<button data-action="retry" data-id="${esc(p.id)}">修复后重试</button>`:''}</article>`).join('')||'暂无计划';
+}
+async function submit(action){try{await api('season-merge/'+action,form());await load();msg(action==='validate'?'预检通过':'计划已启用');}catch(e){msg(e.message);}}
+$('check').onclick=()=>submit('validate');
+$('create').onclick=()=>{if(confirm('结算时 S1 继续开放，合服时关闭并转入 S2，开服时自动开放。确认？'))submit('create');};
+$('refresh').onclick=()=>load().then(()=>msg('已刷新')).catch(e=>msg(e.message));
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-action]');if(!b||!confirm('确认执行此操作？'))return;
+ try{await api('season-merge/'+b.dataset.action,{id:b.dataset.id});await load();msg('操作完成');}catch(e){msg(e.message);}});
+const local=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+const t=Date.now()+3600000;$('settle').value=local(new Date(t));$('merge').value=local(new Date(t+3600000));$('launch').value=local(new Date(t+7200000));
+load().then(()=>msg('已加载')).catch(e=>msg(e.message));
+</script></body></html>

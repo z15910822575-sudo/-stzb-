@@ -1,0 +1,36 @@
+'use strict';
+const assert = require('assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Module = require('module');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'map-response-shapes-'));
+try {
+  fs.mkdirSync(path.join(tmp, 'lib'));
+  fs.mkdirSync(path.join(tmp, 'data'));
+  fs.copyFileSync(path.join(__dirname, '../lib/chat.js'), path.join(tmp, 'lib/chat.js'));
+  fs.writeFileSync(path.join(tmp, 'lib/world.js'), "module.exports={getCharacter:()=>({name:'测试',cityWid:1230456}),junxianAt:()=>null};");
+  fs.writeFileSync(path.join(tmp, 'lib/union.js'), 'module.exports={unionOfChar:()=>null};');
+  fs.writeFileSync(path.join(tmp, 'lib/avatar.js'), 'module.exports={avatar:()=>({icon:301,frame:"0,0"})};');
+  const chatFile = path.join(tmp, 'lib/chat.js');
+  let chat = require(chatFile);
+  const result = chat.scenic({wid:1230456,city_type:28,name:'桃庄'}, {captured:true,revision:1}, {name:'测试'}, null, 1);
+  assert(result.ok);
+  assert.deepEqual(result.message.packet[9], [0,1230456]);
+  const file = path.join(tmp, 'data/chat_messages.json');
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  saved.messages[0].packet[9] = [40];
+  fs.writeFileSync(file, JSON.stringify(saved));
+  delete require.cache[require.resolve(chatFile)];
+  chat = require(chatFile);
+  assert.deepEqual(chat.history(1,1)[0][0][1][9], [40,1230456]);
+  const tcpFile = path.resolve(__dirname, '../lib/tcp.js');
+  const tcp = new Module(tcpFile, module);
+  tcp.filename = tcpFile;
+  tcp.paths = Module._nodeModulePaths(path.dirname(tcpFile));
+  tcp._compile(fs.readFileSync(tcpFile, 'utf8') + '\nmodule.exports.testHandlers = gameHandlers;', tcpFile);
+  const response = tcp.exports.testHandlers({})[4967]([0]);
+  assert.deepEqual(response.reply, [4967, []]);
+  assert.deepEqual(response.pushes, []);
+  console.log('PASS scenic live/history and offline wanted response shapes');
+} finally { fs.rmSync(tmp, {recursive:true,force:true}); }

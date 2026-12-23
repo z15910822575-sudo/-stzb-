@@ -1,0 +1,12 @@
+{
+  "techPerCity": 200,
+  "techThresholds": [0, 200, 400],
+  "cost": 200,
+  "fortificationBuildSeconds": 16200,
+  "marketGoods": [],
+  "strategies": {
+    "1": {"name": "师辎不绝", "duration": 172800, "prepare": 0, "cooldown": 0},
+    "2": {"name": "坚壁清野", "duration": 129600, "prepare": 0, "cooldown": 0},
+    "3": {"name": "强袭", "duration": 21600, "prepare": 21600, "cooldown": 0}
+  }
+}

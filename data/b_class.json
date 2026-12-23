@@ -1,0 +1,57 @@
+{
+  "_note": "B 类协议（原服数据兜底）的可变配置。改本文件后下一次请求即生效（按 mtime 热加载），无需重启。留空 / 0 表示「本服没有这项内容」，客户端会显示空或未加入状态，不会再出现原服玩家的数据。",
+  "_fields": {
+    "union.members[]": "{ uid, name, power, score, region } —— uid 填 0 表示「当前玩家」；power 势力值、score 贡献",
+    "nearbyUnions[]": "{ id, name, level, memberCount, leaderUid, leaderName, junxian }",
+    "season.progress[]": "{ progress_id, id, value, state } —— value 是目标阈值，state 1=进行中 2=已达成",
+    "chat.history": "二维数组，第 N 项对应第 N 个频道；消息格式 [msgId, 频道, 0, uid, \"名字#uid\", 内容, 时间, 势力值, 0]"
+  },
+  "union": {
+    "enabled": false,
+    "id": 1001,
+    "name": "",
+    "level": 1,
+    "notice": "",
+    "region": 11,
+    "junxian": 1101,
+    "leaderName": "",
+    "viceLeaderName": "",
+    "members": []
+  },
+  "nearbyUnions": [],
+  "unionNpcCities": [],
+  "unionGroups": [],
+  "season": {
+    "enabled": true,
+    "progress": [
+      { "progress_id": 1, "id": 92, "value": 7000, "state": 1 },
+      { "progress_id": 2, "id": 94, "value": 10, "state": 1 },
+      { "progress_id": 3, "id": 95, "value": 1100000, "state": 1 },
+      { "progress_id": 4, "id": 96, "value": 8500, "state": 1 },
+      { "progress_id": 5, "id": 97, "value": 15, "state": 1 },
+      { "progress_id": 6, "id": 101, "value": 18, "state": 1 },
+      { "progress_id": 7, "id": 103, "value": 3, "state": 1 },
+      { "progress_id": 8, "id": 104, "value": 1, "state": 1 },
+      { "progress_id": 9, "id": 105, "value": 1, "state": 1 },
+      { "progress_id": 10, "id": 106, "value": 1, "state": 1 },
+      { "progress_id": 11, "id": 98, "value": 1, "state": 1 },
+      { "progress_id": 12, "id": 99, "value": 1, "state": 1 },
+      { "progress_id": 13, "id": 102, "value": 8, "state": 1 },
+      { "progress_id": 14, "id": 107, "value": 12000000, "state": 1 }
+    ]
+  },
+  "chat": {
+    "channelCount": 18,
+    "history": []
+  },
+  "story": {
+    "enabled": true,
+    "records": []
+  },
+  "fort": {
+    "related": {
+      "33": [],
+      "4": []
+    }
+  }
+}

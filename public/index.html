@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>服务端控制台 · 实时日志</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">率</div>
+    <div class="brand-text">
+      <h1>服务端控制台</h1>
+      <p>stzb mock server · 依据《游戏接口文档.md》</p>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="/" class="active">实时日志</a>
+    <a href="/servers.html">区服管理</a>
+    <a href="/world.html">角色存档</a>
+    <a href="/config.html">地图配置</a>
+    <a href="/gm.html">GM 发放</a>
+  </nav>
+
+  <div class="ports" id="ports">
+    <span class="pill" data-k="http"><i></i>HTTP <b>11752</b></span>
+    <span class="pill" data-k="mall"><i></i>商城 <b>5092</b></span>
+    <span class="pill" data-k="loginTcp"><i></i>TCP <b>22001</b></span>
+    <span class="pill" data-k="gameTcp"><i></i>TCP <b>58209</b></span>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><span id="m-http">0</span><small>HTTP</small></div>
+    <div class="metric"><span id="m-tcp">0</span><small>TCP 帧</small></div>
+    <div class="metric"><span id="m-err">0</span><small>错误</small></div>
+    <div class="metric"><span id="m-up">0s</span><small>运行</small></div>
+    <div class="live" id="live"><i></i><span>连接中</span></div>
+  </div>
+</header>
+
+<section class="toolbar">
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-f="all">全部</button>
+    <button class="tab" data-f="http">HTTP</button>
+    <button class="tab" data-f="in">TCP 上行 ↑</button>
+    <button class="tab" data-f="out">TCP 下行 ↓</button>
+    <button class="tab" data-f="system">系统</button>
+    <button class="tab" data-f="error">仅错误</button>
+  </div>
+
+  <div class="search">
+    <svg viewBox="0 0 16 16" width="13" height="13"><path d="M11.4 10.3a5.6 5.6 0 1 0-1.1 1.1l3.1 3.1a.8.8 0 0 0 1.1-1.1l-3.1-3.1ZM10.2 6.4a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 0 1 7.6 0Z" fill="currentColor"/></svg>
+    <input id="q" placeholder="搜索路径 / 消息号 / 报文内容">
+  </div>
+
+  <div class="actions">
+    <label class="switch"><input type="checkbox" id="auto" checked><span>自动滚动</span></label>
+    <button class="btn" id="pause">暂停</button>
+    <button class="btn" id="clear">清空</button>
+    <button class="btn primary" id="flow">跑一遍登录流程</button>
+  </div>
+</section>
+
+<main>
+  <div class="list-wrap">
+    <div class="list" id="list">
+      <div class="empty" id="empty">
+        <div class="empty-icon">⌁</div>
+        <h3>等待请求</h3>
+        <p>打开 <code>http://127.0.0.1:11752/api/auth/login</code> 登录一次，<br>或点右上角「跑一遍登录流程」。</p>
+      </div>
+    </div>
+    <div class="list-foot">
+      <span id="count">0 条</span>
+      <span class="dim">点任意一行看完整报文</span>
+    </div>
+  </div>
+
+  <aside class="detail" id="detail">
+    <div class="detail-empty">
+      <div class="detail-icon">◫</div>
+      <p>选中左侧一条日志<br>查看请求头、报文、解码结果</p>
+    </div>
+  </aside>
+</main>
+
+<section class="console" id="console">
+  <div class="console-head" id="console-head">
+    <div class="console-title">
+      <span class="dot"></span>TCP 测试台
+      <small>直接给游戏服/登录服发帧，验证协议</small>
+    </div>
+    <button class="btn ghost" id="console-toggle">收起</button>
+  </div>
+  <div class="console-body" id="console-body">
+    <div class="console-form">
+      <label>端口
+        <select id="t-port">
+          <option value="58209">58209 游戏服</option>
+          <option value="22001">22001 登录服</option>
+        </select>
+      </label>
+      <label>消息号
+        <input id="t-cmd" value="694" placeholder="694">
+      </label>
+      <label>server_id
+        <input id="t-sid" value="3209" placeholder="3209">
+      </label>
+      <label>等待(ms)
+        <input id="t-wait" value="800">
+      </label>
+      <label class="wide">载荷（紧凑格式或 JSON）
+        <input id="t-payload" value="[]" placeholder="[3860475, 38704724, 0, 0, 0, &quot;&quot;, 0, 0, [], 0, 0]">
+      </label>
+      <button class="btn primary" id="t-send">发送</button>
+    </div>
+    <div class="quick" id="quick">
+      <span>常用：</span>
+      <button data-cmd="694" data-p="[]">694 对时</button>
+      <button data-cmd="6" data-p="[3860475,38704724,0,0,0,'',0,0,[],0,0]">6 打地</button>
+      <button data-cmd="5025" data-p="[377,397,462,482,0,0]">5025 进地图</button>
+      <button data-cmd="202" data-p="[]">202 收件箱</button>
+      <button data-cmd="710" data-p="[1,0,'你好',[[]],0,0,'','',0]">710 聊天</button>
+      <button data-cmd="4330" data-p="[3860475]">4330 守军</button>
+      <button data-cmd="99992" data-p="[]" data-port="22001">99992 区服列表</button>
+    </div>
+    <pre class="console-out" id="t-out">// 发送结果会显示在这里</pre>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

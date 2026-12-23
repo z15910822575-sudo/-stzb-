@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GM 发放 · 服务端控制台</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { padding: 18px 22px 60px; max-width: 980px; margin: 0 auto; }
+  .card { background: #fff; border: 1px solid #e6e8ec; border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+  .card-head { padding: 14px 16px; border-bottom: 1px solid #eef0f3; }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #1f2430; }
+  .card-head p { margin: 4px 0 0; font-size: 12px; color: #8a92a6; }
+  .card-body { padding: 14px 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: #6b7280; }
+  label .hint { color: #9ca3af; }
+  input, textarea, select { width: 100%; box-sizing: border-box; border: 1px solid #e3e6eb; border-radius: 6px; padding: 7px 9px; font-size: 13px; font-family: inherit; margin-top: 4px; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: #3b82f6; }
+  .full { grid-column: 1 / -1; }
+  .foot { display: flex; gap: 10px; align-items: center; padding-top: 14px; }
+  .status { font-size: 13px; color: #6b7280; }
+  .status.ok { color: #16a34a; }
+  .status.err { color: #dc2626; }
+  .result { margin: 0; padding: 12px; background: #f8fafc; border: 1px solid #eef0f3; border-radius: 8px; font-size: 12px; line-height: 1.6; max-height: 260px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #f2f4f7; }
+  th { color: #6b7280; background: #fafbfc; font-weight: 500; }
+  .note { font-size: 12px; color: #8a92a6; line-height: 1.7; }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">率</div>
+    <div class="brand-text">
+      <h1>GM 发放</h1>
+      <p>通过邮件手动发放虎符 / 玉符，走现有邮件领取链路</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="/">实时日志</a>
+    <a href="/servers.html">区服管理</a>
+    <a href="/world.html">角色存档</a>
+    <a href="/config.html">地图配置</a>
+    <a href="/gm.html" class="active">GM 发放</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <div class="card-head">
+      <h2>邮件发放</h2>
+      <p>填写角色 uid 与区服 id。虎符/玉符以邮件附件形式发放，玩家上线后在邮件里领取。</p>
+    </div>
+    <div class="card-body">
+      <div class="grid">
+        <div>
+          <label>角色 userid <span class="hint">*</span></label>
+          <input id="userid" type="number" min="1" placeholder="例如 900001">
+        </div>
+        <div>
+          <label>区服 serverId <span class="hint">*</span></label>
+          <input id="serverId" type="number" min="1" value="1">
+        </div>
+        <div>
+          <label>虎符数量</label>
+          <input id="hufu" type="number" min="0" step="1" value="1000">
+        </div>
+        <div>
+          <label>玉符数量</label>
+          <input id="yufu" type="number" min="0" step="1" value="0">
+        </div>
+        <div style="grid-column:1/-1"><label>发放武将</label><div id="gm-hero-picker"></div><small>按姓名检索，每封最多 20 名。</small></div>
+        <div>
+          <label>发件人</label>
+          <input id="from" type="text" value="系统">
+        </div>
+        <div class="full">
+          <label>邮件标题</label>
+          <input id="title" type="text" placeholder="留空默认：GM 补偿">
+        </div>
+        <div class="full">
+          <label>邮件正文 <span class="hint">留空时服务端自动生成“为您补发 X 虎符 + Y 玉符”</span></label>
+          <textarea id="body" placeholder="可选。例如：补偿测试，请查收。"></textarea>
+        </div>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="send">发送邮件</button>
+        <button class="btn" id="reset">重置</button>
+        <span class="status" id="status">就绪</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>最近一次结果</h2>
+      <p>接口：<code>POST /api/gm/mail</code></p>
+    </div>
+    <div class="card-body">
+      <pre class="result" id="result">// 发送结果会显示在这里</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>发放记录（本机浏览器保留）</h2>
+    </div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>时间</th><th>角色</th><th>虎符</th><th>玉符</th><th>邮件 ID</th><th>推送帧</th></tr></thead>
+        <tbody id="history"><tr><td colspan="6" class="dim">暂无记录</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>说明</h2>
+    </div>
+    <div class="card-body note">
+      1. 虎符走资源域 <code>98</code>、玉符走资源域 <code>99</code>，与线上邮件领取链路一致。<br>
+      2. 在线角色会立即收到 <code>90005</code> 邮件表更新与 <code>3758</code> 通知；离线角色下次登录由 <code>99991</code> 带出。<br>
+      3. 本页只调用发信接口，不直接改存档；奖励在玩家点击邮件领取时才结算。<br>
+      4. userid 与 serverId 必须对应真实角色，否则接口返回 <code>character_not_found</code>。
+    </div>
+  </div>
+
+</div>
+
+<script src="/mail-hero-picker.js?v=20261218"></script>
+<script src="/gm.js?v=20261218heroes"></script>
+</body>
+</html>

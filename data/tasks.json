@@ -1,0 +1,82 @@
+{
+  "_note": "任务 / 进度配置。id 是 task_id_u（400 协议 send 的值），taskId 是客户端配置表里的任务 id（400 回包的值），两者都取自 8.3.8 原服实抓。改完下一次请求生效。",
+  "_evidence": "原服 99991 实抓：Tb_task 行 [task_id_u, userid, task_id, complete_amounts, complete_amounts_new, is_completed, got_award, receive_time]，如 [101971,164773,230010101,'1;','{\"15_1_0\":1}',0,0,1796194989]；已完成的任务移到 Tb_task_completed [task_id_u,userid,task_id,completed_time]。400 send=(task_id_u) → recv=task_id。",
+  "_inference": "任务条件类型（complete_amounts_new 的 key 语义）没有配置表出处，本服统一用 event 匹配：land=打地、battle=战斗、draw=抽卡。need 是本服自定义阈值。",
+  "tasks": [
+    {
+      "id": 101970,
+      "taskId": 230010001,
+      "next": 101971,
+      "event": "land",
+      "need": 1,
+      "items": [
+        [
+          98,
+          50
+        ]
+      ]
+    },
+    {
+      "id": 101971,
+      "taskId": 230010101,
+      "next": 101972,
+      "event": "battle",
+      "need": 1,
+      "items": [
+        [
+          98,
+          80
+        ]
+      ]
+    },
+    {
+      "id": 101972,
+      "taskId": 230010102,
+      "next": 101975,
+      "event": "draw",
+      "need": 1,
+      "items": [
+        [
+          98,
+          100
+        ]
+      ]
+    },
+    {
+      "id": 101975,
+      "taskId": 230010107,
+      "next": 0,
+      "event": "land",
+      "need": 3,
+      "items": [
+        [
+          98,
+          200
+        ]
+      ]
+    }
+  ],
+  "progress": [
+    {
+      "id": 92,
+      "need": 100,
+      "items": [
+        [
+          98,
+          50
+        ]
+      ]
+    },
+    {
+      "id": 101,
+      "need": 500,
+      "items": [
+        [
+          98,
+          100
+        ]
+      ]
+    }
+  ],
+  "nativeFile": "tasks_native.json"
+}

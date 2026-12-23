@@ -1,0 +1,54 @@
+{
+  "centerMaxByHall": [
+    100,
+    200,
+    400,
+    600,
+    800,
+    1000,
+    1300,
+    1600
+  ],
+  "districtBase": 100,
+  "wallBonus": [
+    0,
+    110,
+    220,
+    330,
+    440,
+    550
+  ],
+  "parapetBonus": [
+    0,
+    200,
+    400,
+    600,
+    800,
+    1100,
+    1400
+  ],
+  "recoveryPerHour": 0.02,
+  "districtProtectionSeconds": 3600,
+  "fallProtectionSeconds": 3600,
+  "lootRatio": 0.1,
+  "rebelProductionHours": 24,
+  "moveCost": 500,
+  "moveCurrency": "yufu",
+  "moveCooldownSeconds": 259200,
+  "holdoutPrepareSeconds": 10800,
+  "holdoutDurationSeconds": 18000,
+  "holdoutCooldownSeconds": 18000,
+  "subcityCost": {
+    "wood": 25000,
+    "stone": 35000,
+    "iron": 25000,
+    "food": 20000
+  },
+  "subcityDecrees": 5,
+  "districtReclaimDurability": 100,
+  "_sourceNotes": {
+    "districtReclaimDurability": "经典服 2025-12-10 更新公告明确重新占领城区初始耐久 100",
+    "otherDurabilityValues": "逐级数值为暂定配置，需以官方逐级数据进一步核实"
+  },
+  "subcityBuildSeconds": 16200
+}

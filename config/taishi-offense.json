@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "startsPerSecond": 4,
+  "settlesPerSecond": 2,
+  "restSeconds": 300,
+  "restSpreadSeconds": 600,
+  "initialSpreadSeconds": 900,
+  "travelSecondsPerGrid": 12,
+  "maxTravelSeconds": 90,
+  "landLimit": 36,
+  "noTargetSeconds": 90
+}

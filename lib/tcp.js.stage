@@ -1,0 +1,2726 @@
+'use strict';
+/**
+ * C. TCP 服务：登录服（22001）+ 游戏服（58209）
+ * 帧格式与异或编码见 protocol.js，逻辑依据文档 ⑲–⑳。
+ */
+
+const net = require('net');
+const crypto = require('crypto');
+const { FrameParser, encodeDown, cmdName, tryParse, serializeLoose, preview, hexDump } = require('./protocol');
+const cmdSamples = require('./cmd-samples');
+const bClass = require('./b-class');
+const unionSys = require('./union');
+const mail = require('./mail');
+const gameConfig = require('./game-config');
+const itemWhitelist = require('./item-whitelist');
+const dailyReport = require('./daily-report');
+
+/* 武将池（从真实抽卡日志提取，179 个） */let heroPoolCache = null;
+function heroPool() {
+  if (heroPoolCache) return heroPoolCache;
+  try {
+    heroPoolCache = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'hero_pool.json'), 'utf8'));
+  } catch (e) {
+    heroPoolCache = [100750, 100053, 100759, 100414, 100137];
+  }
+  return heroPoolCache;
+}
+const samples = require('./samples');
+const logger = require('./logger');
+const store = require('./store');
+const servers = require('./servers');
+const world = require('./world');
+const schema99991 = require('./schema99991');
+
+let connSeq = 0;
+
+/**
+ * 在线连接表。行军是「定时到点」触发的，必须能从 userid 找回 socket 主动推包，
+ * 否则部队走完时间到了却没有任何包，客户端会一直停在行军状态。
+ */
+const LIVE = new Map();
+
+function pushFramesTo(userid, serverId, frames) {
+  let n = 0;
+  for (const [, item] of LIVE) {
+    if (Number(item.conn.sdkuid) !== Number(userid)) continue;
+    if (item.conn.serverId && Number(item.conn.serverId) !== Number(serverId)) continue;
+    for (const [cmd, payload, note] of frames) {
+      try { item.send(cmd, payload, note); n++; } catch (e) { /* 连接已断 */ }
+    }
+  }
+  return n;
+}
+
+function taskProgressPushes(char) {
+  if (!world.taskCfg().native) return [];
+  const data = world.taskRows(char);
+  world.saveChars();
+  return data.rows.length ? [[90005, data.rows.map(row => schema99991.updateRow('Tb_task', row)), '任务实际进度同步']] : [];
+}
+
+/** 同盟变化后推 Tb_user 行（顶栏/界面上的同盟名与 union_id 立即刷新） */
+function unionUserPushes(userid, serverId) {
+  const char = world.getCharacter(userid, serverId);
+  if (!char) return [];
+  try {
+    const rows = schema99991.tableIndex(char);
+    const row = rows.Tb_user && rows.Tb_user[0];
+    return row ? [[90005, [schema99991.updateRow('Tb_user', row)], 0]] : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * 每秒扫描一次到点的行军：结算战斗、部队回城、删行军行、推包。
+ * 放这里而不是 world.js，是因为推送需要 socket。
+ */
+function tickMarches() {
+  try {
+    for (const d of world.settleRecruitments()) {
+      const frames=heroRowsPush(d.char,d.changed,0).map(([cmd,payload])=>[cmd,payload,'征兵进度/完成同步']);
+      frames.push([90005,[schema99991.updateRow('Tb_user_res',schema99991.resRow(d.char))],'征兵队列结算及退还资源']);
+      pushFramesTo(d.char.userid,d.char.serverId,frames);
+    }
+  } catch(e) { logger.system('征兵结算失败：'+e.message,{level:'error'}); }
+  try {
+    for (const d of world.settleDueBuilds()) {
+      const updates = d.builds.map(b => schema99991.updateRow('Tb_user_build', world.buildRow(b, d.char)));
+      const frames = [[90005, updates, '建筑到期完成'], ...cityProgressPushes(d.char), ...taskProgressPushes(d.char)];
+      if (d.builds.some(b => Number(b.buildId) === 30)) frames.push(...barracksHpPush(d.char));
+      pushFramesTo(d.char.userid, d.char.serverId, frames);
+    }
+  } catch (e) { logger.system('建筑到期扫描失败：' + e.message, {level: 'error'}); }
+
+  try {
+    for (const d of world.settleAbandonedLands()) {
+      const user = schema99991.tableIndex(d.char).Tb_user[0];
+      const res = schema99991.resRow(d.char);
+      pushFramesTo(d.char.userid, d.char.serverId, [
+        [90005, [[3, 'Tb_world_city', d.wid], schema99991.updateRow('Tb_user', user), schema99991.updateRow('Tb_user_res', res)], '弃地倒计时完成'],
+        [5028, world.sceneChange(d.wid, 0, d.level), '领地已放弃'],
+      ]);
+    }
+  } catch (e) { logger.system('弃地扫描失败：' + e.message, {level: 'error'}); }
+
+  let due = [];
+  try {
+    due = world.dueMarches();
+  } catch (e) {
+    logger.system(`行军扫描失败：${e.message}`, { level: 'error' });
+    return;
+  }
+  if (!due.length) return;
+
+  for (const d of due) {
+    const { char, army, march, result } = d;
+    if (!char || !result) continue;
+    if (result.ok === false) {
+      logger.system(`行军结算失败，保留队列重试 ${march.id}：${result.error}`, { level: 'error' });
+      continue;
+    }
+    const userid = Number(char.userid);
+    const serverId = Number(char.serverId);
+    const frames = [];
+    try {
+      const t = schema99991.tableIndex(char);
+      const batch = [];
+      // 删行军 + 路径行
+      batch.push([3, 'Tb_real_march', Number(march.id)]);
+      batch.push([3, 'Tb_real_march_path', Number(march.pathId) || Number(march.id)]);
+      // 部队回城（或驻守新地块）
+      const arow = (t['Tb_army'] || []).find((r) => Number(r[0]) === Number(march.armyId));
+      if (arow) batch.push(schema99991.updateRow('Tb_army', arow));
+      if (result.returnMarch) {
+        batch.push([1, 'Tb_real_march_path', world.marchPathRowOf(result.returnMarch)]);
+        batch.push([1, 'Tb_real_march', world.marchRowOf(result.returnMarch)]);
+      }
+      if (result.nextBattleMarch) {
+        batch.push([1, 'Tb_real_march_path', world.marchPathRowOf(result.nextBattleMarch)]);
+        batch.push([1, 'Tb_real_march', world.marchRowOf(result.nextBattleMarch)]);
+      }
+      // 武将兵力/伤兵
+      const perHero = Array.isArray(result.perHero) ? result.perHero : [];
+      for (const h of perHero) {
+        const row = (t['Tb_hero'] || []).find((r) => Number(r[0]) === Number(h.id));
+        if (row) batch.push(schema99991.updateRow('Tb_hero', row));
+      }
+      if (batch.length) frames.push([90005, batch, '推送（行军到达）']);
+      // ★ 领地数 + 势力值：打下来一块，头像旁「x/上限」与顶栏势力值都要变。
+      //   Tb_user.land_count/power 以前是写死的（9 / 0），现在实时统计，
+      //   占完地必须把新值推给客户端，否则要等下次登录才更新。
+      if (result.win) {
+        const landRow = (t.Tb_world_city || []).find(row => Number(row[0]) === Number(march.targetWid));
+        const userRow = (t.Tb_user || [])[0];
+        const updates = [];
+        if (landRow) updates.push(Number(result.previousOwner) === userid
+          ? schema99991.updateRow('Tb_world_city', landRow)
+          : [1, 'Tb_world_city', landRow]);
+        if (userRow) updates.push(schema99991.updateRow('Tb_user', userRow));
+        for (const name of ['Tb_user_stuff', 'Tb_user_stuff_temp_one', 'Tb_user_res']) {
+          if (t[name] && t[name][0]) updates.push(schema99991.updateRow(name, t[name][0]));
+        }
+        if (updates.length) frames.push([90005, updates,
+          `占领详情与领地统计同步：${march.targetWid}`]);
+      }
+      // ★ 2026-12-03：战报列表来自 Tb_battle_report_attack，不插这一行，
+      //   客户端根本不知道刚打了一仗（表现就是「到了之后什么也没发生」）。
+      const brow = result.battleId ? schema99991.battleRow(char, result.battleId) : null;
+      if (brow) frames.push([90005, [[1, 'Tb_battle_report_attack', brow]], '推送（新战报）']);
+      frames.push(...taskProgressPushes(char));
+      // 地图：擦掉这条队列；打下来就刷成自己的地，打输了保持原归属
+      // ★ 返程落城（result.home）只擦队列 —— 目标是主城，按无主地块刷会把主城画丢
+      // ★ 打赢后部队是「停留」在野地，必须同时把静止部队行推给段6，否则队伍一到就消失
+      const landNow = world.getLand(march.targetWid) || {};
+      const owner = result.win ? userid : (Number(landNow.owner) || 0);
+      const sceneExtras = { marchCleared: [march.armyId], noLand: !!result.home };
+      const nextMarch = result.returnMarch || result.nextBattleMarch;
+      if (nextMarch) {
+        frames.push([5028, world.sceneChange(march.targetWid, owner, result.level || 1,
+          { noLand: true, marchCleared: [march.armyId] }), '清除已完成的出征队列']);
+        delete sceneExtras.marchCleared;
+        sceneExtras.marches = [{ march: nextMarch, army }];
+        sceneExtras.char = char;
+      } else if ((result.win || result.outside) && army) sceneExtras.stayArmies = [{ army, char }];
+      frames.push([5028, world.sceneChange(march.targetWid, owner, result.level || 1,
+        sceneExtras), '推送（行军到达）']);
+    } catch (e) {
+      logger.system(`行军到达推送失败：${e.message}`, { level: 'error' });
+    }
+    const sent = pushFramesTo(userid, serverId, frames);
+    const label = result.skipped ? '跳过' : result.win ? '胜' : result.result === 'lose' ? '败' : '平局';
+    logger.system(
+      `行军到达 ${march.targetWid}（部队 ${march.armyId}）：${label}，` +
+      `我方 ${result.power || 0} vs 守军 ${result.enemyPower || 0}，损兵 ${result.loss || 0}` +
+      (result.battleId ? `（战报 ${result.battleId}）` : '') + (result.returnMarch ? `，自动返回出发地 ${result.returnMarch.targetWid}，返程 ${result.returnMarch.endTime - result.returnMarch.beginTime}s` : '') + (result.nextBattleMarch ? '，平局休整300秒后续战' : '') + `，推送 ${sent} 包`,
+      { level: 'success' }
+    );
+  }
+}
+
+/** 账号仅来自有效登录票据或已绑定会话，不按IP/最近登录账号猜测。 */
+const sessionState=require('./tcp-session-state');
+function rememberUid(ip,uid,serverId) { /* 兼容旧调用；不再保存IP身份映射 */ }
+function resolveUid(conn) { return Number(conn.sdkuid)||null; }
+function bindSession(conn) {
+  if(!conn.sdkuid)return;
+  for(const token of [conn.sessionToken,conn.headerToken])if(token)sessionState.bind(token,conn.sdkuid,conn.kind==='game'?resolveServerId(conn):0);
+}
+function reconnectFrames(conn) {
+  const uid=resolveUid(conn),sid=resolveServerId(conn),char=world.getCharacter(uid,sid);
+  if(!char||!char.createTime)return [];
+  world.tickRes(char);
+  const tables=schema99991.tableIndex(char),frames=[[90005,sessionState.snapshot(uid,sid,tables),'重连补同步：队伍/兵力/战报/土地/任务']];
+  const marches=(char.marches||[]).map(m=>({march:m,army:(char.armies||[]).find(a=>Number(a.armyId)===Number(m.armyId))})).filter(x=>x.army);
+  const stayArmies=(char.armies||[]).filter(a=>[5,6].includes(Number(a.state))).map(army=>({army,char}));
+  frames.push([5028,world.sceneChange(char.cityWid,uid,1,{noLand:true,marchCleared:(char.armies||[]).map(a=>a.armyId),marches,stayArmies,char}),'重连补地图部队模型']);
+  for(const [wid,l] of Object.entries(world.lands()))if(Number(l.owner)===uid&&Number(l.serverId||1)===Number(sid)&&Number(wid)!==Number(char.cityWid))frames.push([5028,world.sceneChange(Number(wid),uid,l.level||1),'重连补领地']);
+  return frames;
+}
+
+/* ============================================================
+ * 消息处理器：返回 { reply, pushes }
+ *   reply  : [cmd, payload] | null
+ *   pushes : [[cmd, payload, delayMs], ...]
+ * ============================================================ */
+
+/** 邮件附件里的虎符道具 id（原服「5000虎符奖励」= item,2000000098,5000） */
+const ITEM_HUFU = 2000000098;
+
+/**
+ * 邮件里的“不渲染货币补偿”（mail.grant）。
+ * 玉符在客户端没有附件形态，只能走这条路：领信时服务端直接加 Tb_user.yuan_bao_cur。
+ */
+function applyGrant(userid, serverId, g) {
+  const got = [];
+  const pushes = [];
+  if (!g) return { got, pushes };
+  const h = Number(g.hufu) || 0;
+  const y = Number(g.yufu) || 0;
+  if (!h && !y) return { got, pushes };
+  const r = world.giveCurrency(userid, serverId, { hufu: h, yufu: y });
+  if (!r || !r.ok) {
+    got.push('货币补偿发放失败');
+    return { got, pushes };
+  }
+  pushes.push([90005, [schema99991.updateRow('Tb_user', r.userRow)], 50]);
+  if (h) got.push(`虎符+${h}(累计${r.hufu})`);
+  if (y) got.push(`玉符+${y}(累计${r.yufu})`);
+  return { got, pushes };
+}
+
+/**
+ * 奖励结算：资源 → Tb_user_res，道具 → Tb_user_item，虎符道具 → Tb_user.hufu_cur。
+ *
+ * `gameConfig.mailItems` 只映射了 10木/11石/12铁/18粮/98铜钱 这五种，它们不进背包。
+ * 其余 id 想进 Tb_user_item 必须先过 `item-whitelist`：
+ *   - 在 data/item_whitelist.json 里 → 正常入库，原服该表 8 列：
+ *     id, item_id, userid, repo_type(=0 背包), item_num, valid_time, season_item, get_time
+ *   - 不在 → **拒绝入库**（只记日志），因为客户端 cfg 里没有这个 item_id 时，
+ *     关 loading 会崩在 treasury_data_manager.getGoodsDataMap()，整机进不去游戏。
+ *
+ * ⚠️ 2000000098 是**虎符**（原服「5000虎符奖励」就是用 item,2000000098,5000 发的），
+ * 它不能进背包，必须转成 Tb_user.hufu_cur —— 否则邮件领了、虎符数不变。
+ *
+ * @returns {{ delta: object, got: string[], pushes: Array }}
+ */
+function applyRewards(userid, serverId, items) {
+  const delta = {};
+  const got = [];
+  const pushes = [];
+  const map = gameConfig.mailItemMap();
+
+  for (const [iid, cnt] of items || []) {
+    // 虎符：邮件附件的形态是道具，落地是货币
+    if (Number(iid) === ITEM_HUFU) {
+      const g = world.giveCurrency(userid, serverId, { hufu: Number(cnt) });
+      if (!g || !g.ok) {
+        got.push(`虎符×${cnt}(发放失败)`);
+        continue;
+      }
+      pushes.push([90005, [schema99991.updateRow('Tb_user', g.userRow)], 50]);
+      got.push(`虎符+${cnt}(累计${g.hufu})`);
+      continue;
+    }
+    const resKey = map[String(iid)];
+    // 虎符/玉符是 Tb_user 上的列（不是 Tb_user_res），必须走 giveCurrency 才能推 90005 Tb_user 行
+    if (resKey === 'hufu' || resKey === 'yufu') {
+      const g = world.giveCurrency(userid, serverId, { [resKey]: Number(cnt) });
+      if (!g || !g.ok) {
+        got.push(`${resKey}×${cnt}(发放失败)`);
+        continue;
+      }
+      pushes.push([90005, [schema99991.updateRow('Tb_user', g.userRow)], 50]);
+      got.push(`${resKey === 'hufu' ? '虎符' : '玉符'}+${cnt}(累计${g[resKey]})`);
+      continue;
+    }
+    if (resKey) {
+      delta[resKey] = (delta[resKey] || 0) + Number(cnt);
+      got.push(`${resKey}+${cnt}`);
+      continue;
+    }
+    // 未映射 → 道具入背包前必须过白名单。
+    // 客户端 cfg 里没有的 item_id 一旦写进 Tb_user_item，客户端会在关闭 loading 时
+    // 崩在 treasury_data_manager.getGoodsDataMap()（cfgInfo=None → .description）。
+    // 宁可吞掉不发，也绝不能把它写进背包。
+    if (!itemWhitelist.isKnown(iid)) {
+      logger.system(
+        `拦截未知道具 ${iid}×${cnt}（用户 ${userid}:${serverId}）：客户端 cfg 无此 item_id，未写入 Tb_user_item`,
+        { level: 'warn' },
+      );
+      got.push(`道具${iid}×${cnt}(客户端无此配置，已拦截)`);
+      continue;
+    }
+    const r = world.addItem(userid, serverId, iid, cnt);
+    if (!r || !r.ok) {
+      got.push(`道具${iid}×${cnt}(入库失败:${(r && r.error) || 'unknown'})`);
+      continue;
+    }
+    const row = schema99991.itemRow(r.char, r.item);
+    if (row) {
+      if (r.created) {
+        pushes.push([90005, [[1, 'Tb_user_item', row]], 60]);
+      } else {
+        // 已有同一 item_id：只更 item_num（列 4），主键列 0 定位
+        pushes.push([90005, [[2, 'Tb_user_item', [0, Number(r.item.id), 4, Number(r.item.num)]]], 60]);
+      }
+    }
+    got.push(`道具${iid}×${cnt}(累计${r.item.num})`);
+  }
+
+  if (Object.keys(delta).length) {
+    const res = world.addRes(userid, serverId, delta);
+    if (res) {
+      const row = schema99991.resRow(res.char);
+      if (row) pushes.unshift([90005, [schema99991.updateRow('Tb_user_res', row)], 40]);
+    }
+  }
+  return { delta, got, pushes };
+}
+
+/* 组装一次战法操作的 90005 推送：Tb_hero 局部列 + Tb_user_res 经验 */
+function skillPushes(r, extraCols) {
+  const pushes = [];
+  if (!r || !r.ok) return pushes;
+  const hero = r.hero;
+  const heroChanges = [0, Number(hero.id)];
+  if (r.skillString !== undefined) heroChanges.push(22, r.skillString); // 列22 skill
+  if (r.awakeState !== undefined) heroChanges.push(24, r.awakeState);   // 列24 awake_state
+  if (Array.isArray(extraCols)) for (const [col, val] of extraCols) heroChanges.push(col, val);
+  pushes.push([90005, [[2, 'Tb_hero', heroChanges]], 0]);
+  if (r.skillExp !== undefined) {
+    try {
+      const resRow = schema99991.resRow(r.char);
+      if (resRow) pushes.push([90005, [schema99991.updateRow('Tb_user_res', resRow)], 0]);
+    } catch (e) { /* 资源行生成失败不影响战法本身 */ }
+  }
+  return pushes;
+}
+
+/* 3686 玩家主页回包模板（结构来自原服实抓 [200, {...}]，54 项 personal）。
+   线上 data/cmd_samples.json 是旧的 135 条样本，里面没有 3686，导致该协议
+   走空应答 []，客户端解析不到主页就弹「该玩家近期未登录」。模板内联在这里，
+   不依赖样本库；身份字段（名字/uid/坐标/势力）由 handler 按存档填。 */
+const HOMEPAGE_3686_TPL = '[200,{"server":["212活动区(11/27日13:00)",1,3212,0],"area_rank_title":"","log":{"role_name":"#900001","server":3212,"alliance_id":1004,"role_id":"900001","visted":2,"liked":0},"pay_new_year_record":[],"populartiy":"","personal":["#900001","",0,0,"79084999@3001",301,"0,0",0,0,[],0,"",false,"",6645,0,-1,0,0,"900001",[],null,0,0,"","",900001,0,1,1,["1122050,100010;1122070,100003;1122140,100009;1133020,50005;1299010,0;1322010,100005;1322030,40005;1333050,80004;1333070,40008;","",""],"",0,[],0,0,"",0,0,5550165,"",0,0,0,1,0,0,0,0,0,0,"","0","900001"],"pay_new_year_switch":0,"history":[1,0,0,6645,1,0,[0,"",0],0,0,0],"union":[0,"",1004,"","","",0,0,0,0,"",5550165,0,1],"city_card":["",0,0,0,0,0,0],"zanAndvistor":[2,0,[301,301]],"show_type":0,"history_choice":"","fashion":"1,0;2,0;3,0;4,0;5,0;6,0;"}]';
+
+function cityProgressPushes(char) {
+  const tables = schema99991.tableIndex(char);
+  const changes = [];
+  for (const name of ['Tb_build_effect_city', 'Tb_user_city']) {
+    const row = tables[name] && tables[name][0];
+    if (row) changes.push(schema99991.updateRow(name, row));
+  }
+  for (const row of tables.Tb_user_card_extract || []) {
+    changes.push([3, 'Tb_user_card_extract', Number(row[0])], [1, 'Tb_user_card_extract', row]);
+  }
+  for (const row of tables.Tb_army || []) {
+    changes.push([3, 'Tb_army', Number(row[0])], [1, 'Tb_army', row]);
+  }
+  return [[90005, changes, 35]];
+}
+
+function gameHandlers(conn) {
+  // 注意：这个闭包在连接建立时就求值，那时 99991 还没到、conn.sdkuid 可能为空；
+  // 不能在闭包外锁死默认号，聊天广播等取身份一律走 resolveUid(conn) 动态解析。
+  const sdkuidOf = () => resolveUid(conn) || store.defaultSdkuid;
+  // 原服登录初始化时，5091→4968×2→871→2529 是**同一 tick 一起下发**的。
+  // 客户端没走完这批就不关 MapLoadingLayer，于是每帧重发 4968。
+  // 这里在 4968 第一次被问到时把 871/2529 一并补推（每连接一次），凑齐原服那批。
+  let initBatchPushed = false;
+
+  return {
+    /* 心跳 */
+    90006: (p) => ({ reply: [90006, [18000]] }),
+
+    /* ---------- client telemetry / low-state commands ----------
+     * These commands are frequent but do not change gameplay state. Giving
+     * them explicit handlers prevents the generic empty `[]` fallback, which
+     * can be mistaken for a missing UI model or keep retry loops alive.
+     */
+    24: () => ({ reply: [24, null], note: 'FPS 日志已接收' }),
+    875: () => ({ reply: [875, []], note: '关闭 UI 埋点已接收' }),
+    888: () => ({ reply: [888, true], note: '音乐开关埋点已接收' }),
+    191: () => ({ reply: [191, true], note: '客户端安全信息已接收' }),
+    5091: (p) => {
+      const c = world.getCharacter(resolveUid(conn), resolveServerId(conn));
+      const record = Array.isArray(p) ? p[0] : p;
+      if (c && typeof record === 'string' && record.length <= 131072) {
+        // Each native help-guide entry is id + six state values.
+        const entries = record.split(';').filter(Boolean);
+        if (entries.every(entry => /^\d+(?:,-?\d+){6}$/.test(entry))) {
+          c.helpGuideRecord = record;
+          world.saveChars();
+          const row = schema99991.tableIndex(c).Tb_user_stuff_one?.[0];
+          return { reply: [5091, 200], pushes: row ? [[90005, [schema99991.updateRow('Tb_user_stuff_one', row)], 0]] : [], note: '操作引导记录已持久化' };
+        }
+      }
+      return { reply: [5091, 200], note: '引导记录无有效变更' };
+    },
+    2311: () => ({ reply: [2311, true], note: '渠道认证状态已接收' }),
+    3928: () => ({ reply: [3928, ['', '']], note: '文件选择器未启用' }),
+
+    /* ---------- empty-state queries ---------- */
+    714: () => ({ reply: [714, []], note: '黑名单为空' }),
+    727: () => ({ reply: [727, []], note: '诏贤消息为空' }),
+    2529: () => ({ reply: [2529, [0, 0, []]], note: '直播关注列表为空' }),
+    3787: () => ({ reply: [3787, [[0, 0], []]], note: '举报概览为空' }),
+    4966: () => ({ reply: [4966, []], note: '日报日志已接收' }),
+    6037: () => ({ reply: [6037, []], note: '暂无首占状态消息' }),
+    6053: () => ({ reply: [6053, {}], note: '同盟计划聊天历史为空' }),
+    6219: () => ({ reply: [6219, {}], note: '无可补推的驻守部队' }),
+    6375: () => ({ reply: [6375, []], note: '暂无推荐战法列表' }),
+    1677: () => ({ reply: [1677, []], note: '部队外观保持默认' }),
+    5210: (p) => ({
+      reply: [5210, [Number(p && p[0]) || 0]],
+      note: '武将推荐回显当前武将',
+    }),
+
+    /* ---------- fire-and-forget commands observed with no reply ---------- */
+    171: () => ({ note: '切换角色查询已接收，当前服务端单角色返回空列表' }),
+    748: () => ({ note: '好友增量数据已接收' }),
+    1243: () => ({ reply: [1243, null], note: '武将红点已读' }),
+    3903: () => ({ note: '家族推荐查询已接收，暂无推荐' }),
+    4130: () => ({ note: '家族推荐数据查询已接收，暂无推荐' }),
+    4150: () => ({ note: '分包下载奖励查询已接收' }),
+    4979: () => ({ note: '个人聊天查询已接收，当前为空' }),
+    5069: () => ({ note: '引导提示日志已接收' }),
+    6377: () => ({ note: '推荐部队应用次数查询已接收' }),
+    7041: () => ({ reply: [7041, null], note: '战报红点全部已读' }),
+    7046: () => ({ reply: [7046, null], note: '前置解锁动画状态已接收' }),
+
+    /* 对时：25读取秒时间戳，不能用空数组应答。 */
+    25: () => ({ reply: [25, [Math.floor(Date.now() / 1000)]] }),
+    694: () => ({ reply: [694, [Date.now()]] }),
+
+    /* ★ 打地 / 出征 */
+    /* ★ 任务领奖：400 [任务id] → 下一个任务 id，真发资源 */
+    /* ★ 任务领奖：以前不看任务状态直接发 2000×4 资源（等于无限刷）。
+       现在必须 data/tasks.json 有配置 + char.tasks[id].state=2 且未领，否则一律拒绝、不发货。
+       原服回包是「新解锁的任务 id」（实抓 103 个样本：101972 → 230010102）。 */
+    400: (p) => {
+      const taskId = Number(p[0]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [400, taskId], note: '任务领奖失败：未登录' };
+      const r = world.awardTask(userid, serverId, taskId);
+      if (!r.ok) {
+        return { reply: [400, world.taskCfg().native ? 0 : taskId], note: `任务 ${taskId} 领奖被拒：${r.error}（未发货）` };
+      }
+      const ar = applyRewards(userid, serverId, r.items);
+      if (r.nativeRewards) {
+        const rows = schema99991.tableIndex(r.char);
+        const updates = ['Tb_user','Tb_user_res','Tb_user_stuff_ex'].filter(name=>rows[name]?.[0]).map(name=>schema99991.updateRow(name,rows[name][0]));
+        ar.pushes.push([90005,updates,0]);
+      }
+      // 原服 400：send (task_id_u) → recv task_id（不是下一个任务 id）
+      return {
+        reply: [400, r.taskId || taskId],
+        pushFirst: true,
+        pushes: ar.pushes.concat(r.pushes ? [[90005, r.pushes, 0]] : []),
+        note: `任务 ${taskId} 领奖：${ar.got.join('、') || '无奖励配置'}${r.nextTaskId ? `，解锁 ${r.nextTaskId}` : ''}`,
+      };
+    },
+
+    /* 5070 日报详情：保留分类/战报 ID，只清洗展示字符串并回填请求日期 */
+    5070: (p) => {
+      const timestamp = Number(p && p[0]) || Math.floor(Date.now() / 1000);
+      const payload = dailyReport.detail(timestamp);
+      return {
+        reply: [5070, payload],
+        note: `日报详情 ${timestamp}：${Array.isArray(payload[0]) ? payload[0].length : 0} 条`,
+      };
+    },
+
+    /* ★ 战法转化：74 [[heroUid, ...], costType] → 同左（原服回执即请求体）
+       实际效果：删武将卡 + 加战法经验（Tb_user_res.skill_value_cur），全部走 90005 落地。
+       没有这条处理时客户端点「转化」只会拿到空应答，经验永远是 0。 */
+    74: (p) => {
+      const uids = Array.isArray(p[0]) ? p[0] : (Array.isArray(p) ? p : []);
+      const costType = Number(p[1]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const r = world.transformHeroes(userid, serverId, uids);
+      const pushes = [];
+      if (r.ok) {
+        // 先删卡再刷资源：客户端先移除卡，再按新经验值刷新战法页
+        for (const x of r.removed) pushes.push([90005, [[3, 'Tb_hero', x.uid]], 0]);
+        try {
+          const row = schema99991.resRow(r.char);
+          if (row) pushes.push([90005, [schema99991.updateRow('Tb_user_res', row)], 0]);
+        } catch (e) {
+          logger.system(`战法转化资源推送失败：${e.message}`, { level: 'error' });
+        }
+      }
+      // ★ 原服 74 回执逐卡 6 列：[武将uid, 0, 经验, 暴击标记, 暴击加成, 0]，
+      //   不是「同左」[[uids],costType]。客户端按逐卡解析，回执结构错了就会
+      //   表现为「点了转化没反应 / 经验没加」。
+      //   硬证据：8.3.8 日志 13:17:01 RECV 74
+      //   [[210861,0,48,0,0,0],[210658,0,96,1,48,0],...]（含 4★/5★，统一 48）
+      const replyRows = r.ok
+        ? r.removed.map((x) => [x.uid, 0, x.gain, 0, 0, 0])
+        : [];
+      return {
+        reply: [74, replyRows],
+        pushes,
+        note: r.ok
+          ? `战法转化 ${r.removed.length} 张：${r.removed.map((x) => `${x.heroId}(${x.star}星+${x.gain})`).join(', ')} 共+${r.exp}，余${r.skill}`
+          : `战法转化失败：${r.error}（uid ${uids.slice(0, 6).join(',')}）`,
+      };
+    },
+
+    /* ============ 战法：学习 71 / 强化 70 / 遗忘 72 / 觉醒 73 ============
+     * 原服实抓：71 [heroUid, skillId, slot] → Tb_hero 列22='id,level;' + Tb_user_res 列91
+     *           70 [heroUid, skillId]      → 列22 该战法+1，扣战法经验
+     *           72 [heroUid, skillId]      → 移除战法
+     *           73 [heroUid,[skillId,...]] → 列24 awake_state=1
+     * 四者 recv 都是 null，全部靠 90005 落地。
+     */
+    71: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroUid = Number(p[0]) || 0;
+      const skillId = Number(p[1]) || 0;
+      const slot = Number(p[2]) || 0;
+      const r = world.learnSkill(uid, serverId, heroUid, skillId, slot);
+      return {
+        reply: [71, null],
+        pushes: skillPushes(r),
+        note: r.ok
+          ? `学习战法 ${world.skillName(skillId)}(${skillId}) 到武将 ${heroUid} 槽${r.slot}，扣经验${r.cost}，余${r.skillExp}：${r.skillString}`
+          : `学习战法失败：${r.error}（hero ${heroUid} skill ${skillId}）`,
+      };
+    },
+    70: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroUid = Number(p[0]) || 0;
+      const skillId = Number(p[1]) || 0;
+      const r = world.reinforceSkill(uid, serverId, heroUid, skillId);
+      return {
+        reply: [70, null],
+        pushes: skillPushes(r),
+        note: r.ok
+          ? `强化战法 ${world.skillName(skillId)} → Lv${r.level}，扣经验${r.cost}，余${r.skillExp}：${r.skillString}`
+          : `强化战法失败：${r.error}（hero ${heroUid} skill ${skillId}）`,
+      };
+    },
+    72: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroUid = Number(p[0]) || 0;
+      const skillId = Number(p[1]) || 0;
+      const r = world.forgetSkill(uid, serverId, heroUid, skillId);
+      return {
+        reply: [72, null],
+        pushes: skillPushes(r),
+        note: r.ok
+          ? `遗忘战法 ${world.skillName(skillId)}，退经验${r.refund}，余${r.skillExp}：${r.skillString || '(空)'}`
+          : `遗忘战法失败：${r.error}（hero ${heroUid} skill ${skillId}）`,
+      };
+    },
+    73: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroUid = Number(p[0]) || 0;
+      const ids = Array.isArray(p[1]) ? p[1] : (p.slice(1) || []);
+      const r = world.awakeSkill(uid, serverId, heroUid, ids);
+      return {
+        reply: [73, null],
+        pushes: skillPushes(r),
+        note: r.ok
+          ? `觉醒战法 [${r.skillIds.join(',')}]，扣经验${r.cost}，余${r.skillExp}，awake_state=1`
+          : `觉醒战法失败：${r.error}（hero ${heroUid}）`,
+      };
+    },
+
+    /* ============ 战法研究 75 / 战法进阶 76 / 战法效果 84 86 ============
+     * 原服 8.3.8 抓包：
+     *   75 SKILL_RESEARCH [heroUid,skillId,false] → recv null + 90005
+     *        插 Tb_user_skill 行(researched_num=1,progress=10,type=1,state=1)
+     *        删 Tb_hero / Tb_hero_temp（贡献的卡）
+     *   76 SKILL_IMPROVE [skillId,[cardUids...]] → recv <progress> + 90005
+     *        更新 Tb_user_skill 列6 research_progress，删材料卡
+     *   84 HERO_SHOW_SECOND_SKILL_EFFECT / 86 HERO_SHOW_HERO_TYPE_EFFECT → recv null
+     * 之前这四个协议没实现，客户端点主战法/研习时拿不到正确回执与表更新，表现为「无反应」。
+     */
+    75: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroUid = Number(p[0]) || 0;
+      const skillId = Number(p[1]) || 0;
+      const r = world.researchSkill(uid, serverId, heroUid, skillId);
+      const pushes = [];
+      if (r.ok) {
+        for (const x of r.removed) {
+          pushes.push([90005, [[3, 'Tb_hero', x.uid], [3, 'Tb_hero_temp', x.uid]], 0]);
+        }
+        const sidU = world.researchedSkillUid(skillId);
+        const row = [sidU, skillId, uid, '', 0, r.num, r.progress, 1, 1, 0, 0, 0, 0];
+        pushes.push([90005, [[1, 'Tb_user_skill', row]], 0]);
+      }
+      return {
+        reply: [75, null],
+        pushes,
+        note: r.ok
+          ? `战法研究 ${world.skillName(skillId)}：删卡${r.removed.map((x) => x.uid).join(',')}，research_num=${r.num} progress=${r.progress}`
+          : `战法研究失败：${r.error}（hero ${heroUid} skill ${skillId}）`,
+      };
+    },
+    76: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const skillId = Number(p[0]) || 0;
+      const cards = Array.isArray(p[1]) ? p[1] : (p.slice(1) || []);
+      const r = world.improveSkill(uid, serverId, skillId, cards);
+      const pushes = [];
+      if (r.ok) {
+        for (const x of r.removed) {
+          pushes.push([90005, [[3, 'Tb_hero', x.uid], [3, 'Tb_hero_temp', x.uid]], 0]);
+        }
+        pushes.push([90005, [[2, 'Tb_user_skill', [0, world.researchedSkillUid(skillId), 6, r.progress]]], 0]);
+      }
+      return {
+        reply: [76, r.ok ? r.progress : 0],
+        pushes,
+        note: r.ok
+          ? `战法进阶 ${world.skillName(skillId)}：消耗${r.removed.length}张卡，progress=${r.progress}`
+          : `战法进阶失败：${r.error}（skill ${skillId}）`,
+      };
+    },
+    84: () => ({ reply: [84, null] }),  // HERO_SHOW_SECOND_SKILL_EFFECT
+    86: () => ({ reply: [86, null] }),  // HERO_SHOW_HERO_TYPE_EFFECT
+
+    /* ============ 1240 CHECK_HERO_RETURN 武将卡消耗预校验 ============
+     * 客户端凡是「要吃掉武将卡」的操作，都先发 1240 做一次预校验，拿到回执才发真正的协议。
+     * 原服 8.3.8 抓包时序（log_old_2 08:42:41，拆解战法 200724）：
+     *   SEND 1240 [75, [1318687, 200724, false, 1]]
+     *   RECV 1240 [75, []]                       ← 空数组 = 全部通过
+     *   4ms 后 SEND 75 [1318687, 200724, false]
+     *    RECV 75 null + 90005：[3,'Tb_hero',1318687] + [1,'Tb_user_skill',…]
+     * 其余子协议实测：
+     *   76 进阶：SEND [76,[skillId,[cardUids],1]] → RECV [76,[[uid,0,0,0],…]]（逐卡一行）
+     *   73 觉醒：SEND [73,[heroUid,[cardUids],1]] → RECV [73,[]]
+     *   611     ：SEND [611,[a,b,[cardUid],1]]     → RECV [611,[[uid,0,0,0]]]
+     *
+     * ★ 之前没有这个 handler，走了 cmd_samples 的静态样本，恒回
+     *   [76, [[520143,0,0,0], [289017,0,0,0]]] —— 子协议号错成 76，还带两张原服别人的卡。
+     *   客户端据此认为材料不可用 / 回调里取错分支，**根本不会发 75**，
+     *   表现就是「点拆解没反应」，即用户报的「武将没办法拆解战法」。
+     */
+    1240: (p) => {
+      const payload = heroReturnPayload(p);
+      return {
+        reply: [1240, payload],
+        note: `武将卡校验 ${payload[0]}：${payload[1].length ? `${payload[1].length} 张` : '通过'}`,
+      };
+    },
+
+    /* ============ 武将属性点 / 洗点 / 进阶 ============
+     * 原服实抓：80 HERO_CONFIG_POINTS send [heroid_u,p1,p2,p3,p4] → recv None
+     *           83 HERO_ADVANCE       send [armyId,[heroUid]]       → recv None
+     *           85 HERO_RESET         send [heroUid]                → recv None
+     * 三者都靠 90005 推 Tb_hero / Tb_hero_temp，回包本身不带数据。
+     */
+    80: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroidU = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const adds = (Array.isArray(p) ? p.slice(1, 5) : []);
+      const r = world.configHeroPoints(uid, serverId, heroidU, adds);
+      return {
+        reply: [80, null],
+        pushes: r.ok ? [[90005, r.pushes, r.note]] : [],
+        note: r.ok ? r.note : `属性点分配失败：${r.reason}`,
+      };
+    },
+
+    85: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const heroidU = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const r = world.resetHeroPoints(uid, serverId, heroidU);
+      return {
+        reply: [85, null],
+        pushes: r.ok ? [[90005, r.pushes, r.note]] : [],
+        note: r.ok ? r.note : `洗点失败：${r.reason}`,
+      };
+    },
+
+    /* ★ 进阶前置：原服 log_old_2 08:04:13 SEND HERO_ADVANCE_READ_TIME(1242) [目标卡uid] → RECV null。
+       不实现时走 cmd_samples 静态样本，界面可能拿不到可进阶状态。 */
+    1242: () => ({ reply: [1242, null] }),
+
+    83: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      // 原服：[目标卡uid, [材料卡uid,...]] —— p[0] 才是被进阶的卡（已由 log_old_2 08:04:14 证实）
+      const heroidU = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const materials = Array.isArray(p) && Array.isArray(p[1]) ? p[1] : [];
+      const r = world.advanceHero(uid, serverId, heroidU, materials);
+      return {
+        reply: [83, null],
+        pushes: r.ok ? [[90005, r.pushes, r.note]] : [],
+        note: r.ok ? r.note : `进阶失败：${r.reason}`,
+      };
+    },
+
+    /* ★ 赛季进度领奖：872 */
+    /* ★ 进度领奖：以前同样无条件发 3000×4。现在必须 data/tasks.json 的 progress
+       里有该 id、且 char.progress[id].value ≥ need、且未领过。
+       原服回包 [id, value]（实抓 13 种：92→100、101→500）。 */
+    872: (p) => {
+      const id = Number(p[0]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [872, [id, 0]], note: '进度领奖失败：未登录' };
+      const r = world.claimProgress(userid, serverId, id);
+      if (!r.ok) {
+        return { reply: [872, [id, 0]], note: `进度 ${id} 领奖被拒：${r.error}（未发货）` };
+      }
+      const ar = applyRewards(userid, serverId, r.items);
+      return {
+        reply: [872, [id, r.value]],
+        pushes: ar.pushes,
+        note: `进度 ${id} 领奖：${ar.got.join('、') || '无奖励配置'}`,
+      };
+    },
+
+    /* ★ 使用道具：6059 */
+    /* ★ 使用道具：以前不看背包直接发木/粮各 5000（等于无限刷）。
+       现在只做真实消耗（不持有/数量不足一律拒绝），并推 Tb_user_item 让界面同步。
+       原服回包是 [itemId, [获得的道具 id,cnt, …]]（实抓：开箱类会带回 2~3 个 id）。
+       我们目前没有道具效果表，奖励列表固定回空，宁可"用了没产出"也不虚报产出。 */
+    6059: (p) => {
+      const itemId = Number(p[0]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [6059, [itemId, []]], note: '使用道具失败：未登录' };
+      const r = world.consumeItem(userid, serverId, itemId, 1);
+      if (!r.ok) {
+        return { reply: [6059, [itemId, []]], note: `使用道具 ${itemId} 被拒：${r.error}（未扣减、未发货）` };
+      }
+      const pushes = [];
+      if (r.removed) {
+        // 用完即删行：90005 操作码 3 = 删除，按主键定位
+        pushes.push([90005, [[3, 'Tb_user_item', Number(r.item.id)]], 60]);
+      } else {
+        pushes.push([90005, [[2, 'Tb_user_item', [0, Number(r.item.id), 4, Number(r.left)]]], 60]);
+      }
+      return {
+        reply: [6059, [itemId, []]],
+        pushes,
+        note: `使用道具 ${itemId}：扣 1，剩 ${r.left}（该道具效果未实现，不产出）`,
+      };
+    },
+
+    /* ★ 地块详情：21 [x, y] → 60 列地块信息（地形/等级/资源类型来自资源地规则） */
+    21: (p) => {
+      const x = Number(p[0]) || 0;
+      const y = Number(p[1]) || 0;
+      const wid = x * 10000 + y;
+      const { row, info, land, level } = world.landInfoRow(wid);
+      // 归属：地块有主才填名字（原服 [1]=归属玩家名、[2]=同盟名）
+      if (land && land.owner) {
+        const owner = world.getCharacter(land.owner, resolveServerId(conn));
+        row[1] = (owner && owner.name) || '';
+        const u = unionSys.unionOfChar(owner);
+        row[2] = u ? u.name : '';
+      }
+      return {
+        reply: [21, row],
+        note: `地块 (${x},${y}) ${info.terrain} Lv.${level} ${info.resType}` +
+          (row[1] ? ` 归属 ${row[1]}` : '') + (info.terrain === '水域' ? '（水域不可占领）' : ''),
+      };
+    },
+
+    /* ★ 地块守军：4331 [wid] → null 表示无守军（已占领） */
+    4331: (p) => {
+      const wid = Number(p[0]);
+      const land = world.getLand(wid);
+      if (land && Number(land.owner) === Number(resolveUid(conn))) {
+        return { reply: [4331, null], note: `地块 ${wid} 已归我方，无守军` };
+      }
+      return { reply: [4331, null], note: `地块 ${wid} 无守军（简化处理，可直接占领）` };
+    },
+
+    /* ───────────────── 以下 6 个是 2026-12-04 补的高频空协议 ───────────────── */
+
+    /* 211 邮件全部已读：原服 send [2] → recv 2（回显参数，不是数组）。
+       只改 read 列（col3），不动 award（col4），不影响「可领取」判定。 */
+    211: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const arg = Array.isArray(p) ? p[0] : p;
+      if (!userid) return { reply: [211, arg], note: '邮件全读失败：未登录' };
+      const ids = mail.markAllRead(userid, serverId);
+      const pushes = ids.map((id) => [90005, [2, 'Tb_mail_receive', [0, Number(id), 3, 1]], 20]);
+      return { reply: [211, arg], pushes, note: `邮件全部已读：${ids.length} 封` };
+    },
+
+    /* 64 部队立即返回：原服 send [armyId, 0, 0] → recv [armyId, 主城wid]
+       （实抓 12 帧：38704723 → [38704723, 3870472]）。
+       和 63 的区别只是客户端入口不同，落地逻辑复用 callBackArmy。 */
+    64: (p) => {
+      const armyId = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const r = world.finishReturn(resolveUid(conn), resolveServerId(conn), armyId);
+      if (!r.ok) return { reply: [64, [armyId, 0]], note: '立即返回失败：' + r.error };
+      const target = Number(r.march.targetWid);
+      const updates = [
+        [3, 'Tb_real_march', Number(r.march.id)],
+        [3, 'Tb_real_march_path', Number(r.march.pathId)],
+        schema99991.updateRow('Tb_army', schema99991.armyRow(r.char, r.army)),
+        schema99991.updateRow('Tb_user', schema99991.tableIndex(r.char).Tb_user[0]),
+      ];
+      const extras = { noLand: true, marchCleared: [armyId] };
+      if (r.result.outside) extras.stayArmies = [{ army: r.army, char: r.char }];
+      return { reply: [64, [armyId, target]], pushFirst: true,
+        pushes: [[90005, updates, 0], ...heroRowsPush(r.char, r.changed, 0),
+          [5028, world.sceneChange(target, 0, 1, extras), 0]],
+        note: `部队 ${armyId} 立即返回 ${target}，扣虎符 ${r.cost}` };
+    },
+
+    /* 61 驻守：原服 send [地块wid, 部队id, 0,0,0,0,0] → recv None
+       （实抓 4 帧：[4990647, 38704723, ...] → None）。 */
+    61: (p) => {
+      const wid = Number(p[0]) || 0;
+      const armyId = Number(p[1]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [61, null], note: '驻守失败：未登录' };
+      const r = world.stayArmy(userid, serverId, armyId, wid);
+      if (!r.ok) return { reply: [61, null], note: `驻守失败：${r.error}（地块 ${wid} 部队 ${armyId}）` };
+      const pushes = [];
+      try {
+        const ar = schema99991.armyRow(r.char, r.army);
+        if (ar) pushes.push([90005, [schema99991.updateRow('Tb_army', ar)], 40]);
+        // ★ 驻守到位要把静止部队行推进段6，否则地图上看不到这支部队
+        pushes.push([5028, world.sceneChange(wid, 0, world.landLevel(wid), {
+          stayArmies: [{ army: r.army, char: r.char }],
+          noLand: true,
+        }), 60]);
+      } catch (e) {
+        logger.system(`驻守推送失败：${e.message}`, { level: 'error' });
+      }
+      return { reply: [61, null], pushes, note: `部队 ${armyId} 驻守地块 ${wid}（原 ${r.from}）` };
+    },
+
+    /* 5193 查地块归属玩家：原服 send [wid, armyId] → recv None（实抓 2 帧）。
+       客户端拿 None 表示"该地无主/无玩家"，我们如实按存档判断后回同样的 None。 */
+    5193: (p) => {
+      const wid = Number(p[0]) || 0;
+      const land = world.getLand(wid);
+      if (!land || !land.owner) return { reply: [5193, null], note: `地块 ${wid} 无主` };
+      const owner = world.getCharacter(land.owner, resolveServerId(conn));
+      return {
+        reply: [5193, null],
+        note: `地块 ${wid} 归属 ${land.owner}（${(owner && owner.name) || '?'}），按原服口径回 None`,
+      };
+    },
+
+    /* 514 批量取头像：原服 send [uid, uid, …] →
+       recv [uid, [头像id, '0,0', 0, ''], uid, [...], …]（扁平成对，实抓 6 帧）。 */
+    514: (p) => {
+      const list = Array.isArray(p) ? p : [];
+      const serverId = resolveServerId(conn);
+      const out = [];
+      for (const raw of list) {
+        const uid = Number(raw) || 0;
+        if (!uid) continue;
+        const c = world.getCharacter(uid, serverId);
+        // 没有头像字段时用原服最常见的默认值 301，避免客户端拿到 0 渲染空白
+        const icon = Number(c && (c.headIcon || c.head_icon)) || 301;
+        out.push(uid, [icon, '0,0', 0, '']);
+      }
+      return { reply: [514, out], note: `头像批量查询 ${list.length} 人` };
+    },
+
+    /* ★ 3686 玩家主页（GET_HOMEPAGE_INFO）：主界面左上角点头像就走这条。
+       原服 send [来源类型, '目标uid'] → recv [200, {server, log, personal, union, history, …}]。
+
+       以前没有 handler，走 cmd_samples 静态样本兜底，而样本经过 origin-sanitize 清洗：
+         uid 被映射到 9000xx、名字被清成空串、role_id 还是原服的 15344。
+       客户端的 _responseData 会拿回包里的 real_role_name / role_id 与请求的 uid 比对，
+       比对不上就弹 NO_LOGIN_TIPS —— 也就是界面上看到的「该玩家近期未登录」。
+       （UserMainView._responseData → NO_LOGIN_TIPS，见客户端 script_15988）
+
+       这里按请求 uid 回真实存档角色，名字/uid/坐标/势力值全部对齐，客户端就能正常打开主页。 */
+    3686: (p) => {
+      const serverId = resolveServerId(conn);
+      const selfUid = Number(resolveUid(conn)) || 0;
+      const asked = (Array.isArray(p) ? p : [])
+        .map((x) => Number(x))
+        .filter((n) => Number.isFinite(n) && n > 1000);
+      const uid = asked[0] || selfUid;
+      const c = uid ? world.getCharacter(uid, serverId) : null;
+      if (!c) {
+        return { reply: [3686, [200, null]], note: `主页查询 ${uid || '?'}：本服无此角色` };
+      }
+      let out;
+      try {
+        out = JSON.parse(HOMEPAGE_3686_TPL);
+      } catch (e) {
+        out = null;
+      }
+      if (!Array.isArray(out) || !out[1] || typeof out[1] !== 'object') {
+        return { reply: [3686, [200, null]], note: `主页 ${uid}：模板不可用` };
+      }
+      const body = out[1];
+      const now = Math.floor(Date.now() / 1000);
+      const displayName = `${c.name}#${c.userid}`;
+      const power = world.powerValue(c.userid);
+
+      // 顶部/日志区：名字、role_id、区服、同盟
+      if (body.log && typeof body.log === 'object') {
+        body.log.role_name = displayName;
+        body.log.role_id = String(c.userid);
+        body.log.server = serverId;
+        body.log.alliance_id = Number(c.unionId) || 0;
+      }
+
+      // personal 数组：0 名字 / 1 real_role_name（客户端校验用）/ 4 help_id / 5 头像
+      // 14 势力值 / 19 role_id 串 / 26 userid / 39 主城 wid / 53 role_id 串
+      if (Array.isArray(body.personal)) {
+        const per = body.personal;
+        const put = (i, v) => { if (i < per.length) per[i] = v; };
+        put(0, displayName);
+        put(1, displayName);
+        put(4, `${c.userid}@ad.netease.win.163.com`);
+        put(5, Number(c.headIcon || c.head_icon) || 301);
+        put(13, displayName);
+        put(14, power);
+        put(19, String(c.userid));
+        put(26, Number(c.userid));
+        put(39, Number(c.cityWid) || 0);
+        put(53, String(c.userid));
+      }
+
+      if (Array.isArray(body.union)) {
+        const u = unionSys.unionOfChar(c);
+        body.union[2] = u ? Number(u.id) : 0;
+        body.union[3] = u ? u.name : '';
+      }
+      if (Array.isArray(body.history)) body.history[3] = power;
+      if (Array.isArray(body.zanAndvistor)) body.zanAndvistor = [0, 0, [301, 301]];
+      if (Array.isArray(body.server)) body.server = [`${serverId}区`, 1, serverId, 0];
+
+      return {
+        reply: [3686, out],
+        note: `主页 ${displayName}（uid ${c.userid}，势力 ${power}，取数于 ${now}）`,
+      };
+    },
+
+    /* 250 新建世界标记：原服 send [wid, isUnion, 文字, 颜色]，且**不回包**
+       （实抓 10 帧全是 SEND，没有任何 RECV）→ 这里 reply 置 null，只落存档。 */
+    250: (p) => {
+      const wid = Number(p[0]) || 0;
+      const isUnion = !!p[1];
+      const text = p[2];
+      const color = Number(p[3]) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: null, note: '新建标记失败：未登录（原服此协议不回包）' };
+      const r = world.addMark(userid, serverId, wid, isUnion, text, color);
+      if (!r.ok) return { reply: null, note: `新建标记失败：${r.error}` };
+      return { reply: null, note: `世界标记 ${wid}「${r.mark.text}」isUnion=${isUnion ? 1 : 0}` };
+    },
+
+    /* 出征计划：【停】通过独立5058保存，不在6号出征参数中。 */
+    5058: (p) => {
+      if (Number(p[1]) !== 2) return { reply: [5058, p], note: '其他部队计划沿用原回执' };
+      const r = world.setArmyStayPlan(resolveUid(conn), resolveServerId(conn), Number(p[0]), p[2]);
+      if (!r.ok) return { reply: [5058, null], note: `停留设置拒绝：${r.error}` };
+      const row = (schema99991.tableIndex(r.char).Tb_army || []).find(x => Number(x[0]) === Number(p[0]));
+      return { reply: [5058, [Number(p[0]), 2, Number(p[2])]],
+        pushes: row ? [[90005, [schema99991.updateRow('Tb_army', row)], 0]] : [],
+        note: `部队 ${p[0]} 占领后${r.army.stayAfterBattle ? '停留' : '返回出发地'}` };
+    },
+
+    /* ★ 出征：6 [地块wid, 部队id, 0,0,0,'',0,0,[],0,0] → [armyId, wid]
+     *   官服是「先上地图行军、到点才打」，不是瞬间结算。
+     *   这里只发起行军（Tb_army 变行军态 + 插 Tb_real_march/path），
+     *   到达由 tickMarches() 每秒扫描后结算并推送。
+     */
+    6: (p) => {
+      const fieldId = Number(p[0]);
+      const armyId = Number(p[1]);
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const r = world.startMarch(userid, serverId, armyId, fieldId);
+      if (!r.ok) {
+        return {
+          reply: [6, [armyId, fieldId]],
+          pushes: [[90002,[6,({energy_not_enough:'武将体力不足，请等待恢复',army_base_empty:'请先在大营位置配置武将',front_locked_by_vanguard_camp:'前锋位置尚未解锁，请调整阵容',army_recruiting:'武将正在征兵，请先完成或取消',duplicate_army_hero:'同一武将不能占用多个位置',army_busy:'部队正在执行任务',army_locked_by_drill_ground:'该部队尚未解锁',army_empty:'请先配置部队武将',road_not_occupy:'官道不可占领，请选择资源地块'}[r.error]||'出征条件不满足，请检查队伍和目标')],0]],
+          note: `出征被拒：${r.error}（地块 ${fieldId} 部队 ${armyId}）`,
+        };
+      }
+      const { char, army, march } = r;
+      const t = schema99991.tableIndex(char);
+      const armyRow = (t['Tb_army'] || []).find((row) => Number(row[0]) === Number(army.armyId));
+      const mRow = world.marchRowOf(march);
+      const pRow = world.marchPathRowOf(march);
+
+      const pushes = heroRowsPush(char, (char.heroes || []).filter(h => [army.front,army.middle,army.base].includes(h.id)), 0).map(([cmd,payload])=>[cmd,payload,0]);
+      // 帧 1：先把部队改成行军态（state=1 / target_wid / begin / end / speed）
+      if (armyRow) pushes.push([90005, [schema99991.updateRow('Tb_army', armyRow)], 0]);
+      // 帧 2（原服同序）：删掉城内那行 → 按行军态重插 → 插行军/路径行
+      const frame2 = [[3, 'Tb_army', Number(army.armyId)]];
+      if (armyRow) frame2.push([1, 'Tb_army', armyRow]);
+      frame2.push([3, 'Tb_real_march_path', Number(march.pathId)]);
+      frame2.push([1, 'Tb_real_march_path', pRow]);
+      frame2.push([3, 'Tb_real_march', Number(march.id)]);
+      frame2.push([1, 'Tb_real_march', mRow]);
+      pushes.push([90005, frame2, 40]);
+      // 场景：地图上出现这条行军队列
+      const level = world.landLevel(fieldId);
+      pushes.push([5028, world.sceneChange(fieldId, 0, level, { marches: [{ march, army }], char }), 70]);
+
+      return {
+        pushFirst: true,
+        pushes,
+        // ★ 原服硬证据（logs/stzb_20261127_093414.log 52 次）：
+        //   SEND CONQUER_FIELD_CMD(6)  [5570166, 55501651, ...]
+        //   RECV CONQUER_FIELD_CMD(6)  [55501651, 5570166]   ← 必须回 [armyId, wid]
+        //   以前成功分支只有推送、没有 reply，客户端等不到命令回执，
+        //   表现就是「出征像失败了 / 卡在出征界面」。
+        reply: [6, [armyId, fieldId]],
+        note: `出征 ${fieldId}：距离 ${march.distance} 格，速度 ${march.speed}（最慢武将），` +
+          `行军 ${r.seconds}s → ${new Date(march.endTime * 1000).toLocaleTimeString('zh-CN')} 到达` +
+          (r.refilled && r.refilled.length ? `；出征前补兵 ${r.refilled.join(',')}` : ''),
+      };
+    },
+
+    /* ★ 战报详情：10 [[已知战报id...], 0, serverId] → [serverId, [111 字段战报...], 总数]
+     *   原服语义是「按 id 批量拉详情」（logs/log_old_0.txt L3580/L3597）：
+     *     SEND 10 [[...8 个 id...], 0, 3209]  ← 8 个
+     *     RECV [3209, [8 条战报], 101]        ← 8 条，按 battle_id 降序
+     *   客户端的 id **全部来自登录下发的 Tb_battle_report_attack**，所以索引表与这里必须同一套 id。
+     */
+    10: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = world.getCharacter(userid, serverId);
+      const all = world.listBattles(userid, 500);
+      const byId = new Map(all.map((b) => [Number(b.id), b]));
+      const want = Array.isArray(p && p[0]) ? p[0].map(Number).filter((n) => Number.isFinite(n) && n > 0) : [];
+
+      const reports = [];
+      let fallback = 0;
+      if (want.length) {
+        const picked = want.map((id) => byId.get(id)).filter(Boolean)
+          .sort((a, b) => Number(b.id) - Number(a.id));
+        if (picked.length) {
+          for (const b of picked) {
+            try { reports.push(world.battleReportOf(b, char)); }
+            catch (e) { logger.system(`战报 ${b.id} 展开失败：${e.message}`, { level: 'error' }); }
+          }
+        } else if (all.length) {
+          // 客户端还拿着旧 id（本地缓存的战报索引）时的兜底：
+          // 按请求顺序把最新战报依次挂到这些 id 上，至少点开有内容，不是空白页。
+          fallback = 1;
+          const wantDesc = [...want].sort((a, b) => b - a);
+          all.slice(0, wantDesc.length).forEach((b, i) => {
+            try {
+              const r = world.battleReportOf(b, char);
+              r.battle_id = wantDesc[i];
+              reports.push(r);
+            } catch (e) { /* ignore */ }
+          });
+        }
+      } else {
+        for (const b of all.slice(0, 20)) {
+          try { reports.push(world.battleReportOf(b, char)); }
+          catch (e) { logger.system(`战报 ${b.id} 展开失败：${e.message}`, { level: 'error' }); }
+        }
+      }
+      return {
+        reply: [10, [serverId, reports, all.length]],
+        note: `战报 ${reports.length}/${want.length || '全量'} 条（serverId=${serverId}，库内共 ${all.length}${fallback ? '，旧id兜底' : ''}）`,
+      };
+    },
+
+    /* ★ 任务领奖：400 [任务id] → 下一个任务 id，真发资源 */
+    507: (p) => {
+      const name = String((Array.isArray(p) ? p[0] : p) || '').trim();
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = userid && world.getCharacter(userid, serverId);
+      if (!char || !name || Array.from(name).length > 12) {
+        return { reply: [507, 0], note: '角色命名失败：角色或名字无效' };
+      }
+      world.markCreated(userid, serverId, name);
+      conn.nickname = name;
+      const rows = schema99991.tableIndex(char);
+      const row = rows.Tb_user && rows.Tb_user[0];
+      return {
+        reply: [507, 1],
+        pushes: row ? [[90005, [schema99991.updateRow('Tb_user', row), schema99991.updateRow('Tb_user_stuff', rows.Tb_user_stuff[0]), schema99991.updateRow('Tb_user_newbie_guide', rows.Tb_user_newbie_guide[0]), schema99991.updateRow('Tb_user_stuff_temp', rows.Tb_user_stuff_temp[0]), schema99991.updateRow('Tb_world_city', rows.Tb_world_city.find(r => Number(r[0]) === Number(char.cityWid)))], 0], [5026, world.scenePayload(world.widX(char.cityWid)-10, world.widX(char.cityWid)+10, world.widY(char.cityWid)-10, world.widY(char.cityWid)+10, serverId), 50]] : [],
+        note: '角色命名成功并保存',
+      };
+    },
+
+    58: (p) => {
+      const r = world.extendCity(resolveUid(conn), resolveServerId(conn), p[0], p[1]);
+      return { reply: [58, []], pushes: r.ok ? cityProgressPushes(r.char) : [],
+        note: r.ok ? '城区扩建已保存' : '扩建拒绝：' + r.error };
+    },
+
+    56: (p) => {
+      const wid = Number(Array.isArray(p) ? p[0] : p);
+      const uid = resolveUid(conn), sid = resolveServerId(conn);
+      const r = world.abandonLand(uid, sid, wid);
+      if (!r.ok) return { reply: [56, []], note: '弃地拒绝：' + r.error };
+      const row = world.worldCityRows(r.char).find(x => Number(x[0]) === wid);
+      return {
+        reply: [56, []],
+        pushes: row ? [[90005, [schema99991.updateRow('Tb_world_city', row)], 0]] : [],
+        note: '弃地倒计时已开始 ' + wid + '，截止 ' + r.endTime,
+      };
+    },
+    671: () => {
+      const sample = cmdSamples.get(671);
+      return { reply: [671, typeof sample === 'string' ? JSON.stringify(sample) : sample] };
+    },
+
+    511: () => {
+      const xing = ['赵', '钱', '孙', '李', '周', '吴', '郑', '王', '冯', '陈'];
+      const ming = ['子龙', '伯符', '公瑾', '孟德', '玄德', '云长', '翼德', '奉孝', '文远', '汉升'];
+      const name = xing[Math.floor(Math.random() * xing.length)] + ming[Math.floor(Math.random() * ming.length)];
+      return { reply: [511, JSON.stringify(name)], note: `随机名字 → ${name}` };
+    },
+
+    /* ★ 可跳过引导：5698 → null */
+    5698: () => ({ reply: [5698, null], note: '可跳过引导' }),
+
+    /* ★ 建号：2 [州id, ?, 名字, ...] → [1, <14 组表数据>] */
+    2: (p) => {
+      const regionId = Number(p[0]) || 0;
+      const name = String(p[2] || '').trim() || '主公';
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [2, [0]], note: '建号失败：未登录' };
+      let char;
+      try { char = world.createRole(userid, serverId, name, regionId); }
+      catch (e) { return { reply: [2, [0]], note: `建号失败：${e.message}` }; }
+      conn.nickname = char.name;
+      const signIn = require('./login-rewards').claim(userid, serverId);
+      if (signIn.claimed) logger.system('建角后签到已入库：' + JSON.stringify(signIn.record));
+      let payload;
+      try {
+        payload = [1, schema99991.groups({ char, serverId })];
+      } catch (e) {
+        payload = [1, []];
+      }
+      return {
+        reply: [2, payload],
+        note: `建号成功：${name}（账号 ${userid}，大区 ${serverId}，州 ${regionId}，主城 ${char.cityWid}）`,
+        pushes: [[949, '[0,[],[]]', 30], [900, '[]', 60]],
+      };
+    },
+
+    /* ★ 建造：13 [cityWid, buildId, 0, level, 0, 0] */
+    13: (p) => {
+      const cityWid = Number(p[0]) || 0;      // ★ 必须透传：兵营/建筑按城隔离
+      const buildId = Number(p[1]);
+      const level = Number(p[3]) || 1;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [13, null], note: '建造失败：未登录' };
+      const r = world.addBuild(userid, serverId, buildId, level, cityWid);
+      if (!r.ok) return { reply: [13, null], note: `建造失败：${r.error}` };
+      const pushes13 = [[90005, [r.isNew
+        ? [1, 'Tb_user_build', world.buildRow(r.build, r.char)]
+        : schema99991.updateRow('Tb_user_build', world.buildRow(r.build, r.char))], 30]];
+      pushes13.push([90005, [schema99991.updateRow('Tb_user_res', schema99991.resRow(r.char))], 30]);
+      pushes13.push(...cityProgressPushes(r.char));
+      // 兵营落地 → 全队兵力上限立刻变
+      if (Number(buildId) === 30) pushes13.push(...barracksHpPush(r.char));
+      return {
+        reply: [13, null],
+        pushes: pushes13,
+        note: `大区 ${serverId} 建造 ${buildId}（${level} 级）`
+          + (r.cost
+            ? `，扣 木${r.cost.wood}/石${r.cost.stone}/铁${r.cost.iron}，余额木${r.resBefore.wood}→${r.res.wood}/石${r.resBefore.stone}→${r.res.stone}/铁${r.resBefore.iron}→${r.res.iron}`
+            : '（无消耗配置，未扣）')
+          + `，施工 ${r.durationSeconds}s${r.durationInferred ? '（缺失耗时兜底）' : ''}`
+          + (Number(buildId) === 30 ? `，兵营 ${world.barracksLevel(r.char, r.build.cityWid)} 级，全队兵力上限已刷新` : ''),
+      };
+    },
+
+    16: (p) => {
+      const args = Array.isArray(p) ? p : [p];
+      const cityWid = Number(args[0]) > 1000000 ? Number(args[0]) : 0;
+      const id = Number(cityWid ? args[1] : args[0]);
+      const r = world.cancelBuild(resolveUid(conn), resolveServerId(conn), id, cityWid);
+      return { reply: [16, null], pushes: r.ok ? [
+        [90005, [schema99991.updateRow('Tb_user_build', world.buildRow(r.build, r.char)), schema99991.updateRow('Tb_user_res', schema99991.resRow(r.char))], 0],
+        ...cityProgressPushes(r.char),
+      ] : [], note: r.ok ? '已取消建筑施工' : '取消施工拒绝：' + r.error };
+    },
+
+    /* ★ 立即完成：19 [buildId, 0] */
+    19: (p) => {
+      const buildId = Number(p[0]);
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [19, null], note: '立即完成失败：未登录' };
+      const r = world.finishBuild(userid, serverId, buildId);
+      if (!r.ok) return { reply: [19, null], note: `立即完成失败：${r.error}` };
+      const pushes19 = [[90005, [schema99991.updateRow('Tb_user_build', world.buildRow(r.build, r.char))], 30]];
+      pushes19.push(...cityProgressPushes(r.char));
+      if (Number(r.build.buildId) === 30) pushes19.push(...barracksHpPush(r.char));
+      return {
+        reply: [19, null],
+        pushes: pushes19,
+        note: `大区 ${serverId} 建筑 ${buildId} 立即完成`
+          + (Number(buildId) === 30 ? `，兵营 ${world.barracksLevel(r.char, r.build.cityWid)} 级，全队兵力上限已刷新` : ''),
+      };
+    },
+
+    /* 300 CARD_SWITCH_COUNT_ROTATE：原服回 {}（抽卡保底计数切换） */
+    300: (p) => ({ reply: [300, {}], note: `抽卡保底计数切换 ${JSON.stringify(p)}` }),
+
+    /* 302 CARD_SET_ALL_NOT_NEW：原服回 null；退出招募页时清掉所有卡包 is_new */
+    302: () => {
+      const r = world.setCardsNotNew(resolveUid(conn), resolveServerId(conn));
+      return { reply: [302, null], note: r.ok ? '卡包 is_new 已全部清除' : '卡包 is_new 清除失败：无角色' };
+    },
+
+    /* ★ 抽卡：301 [卡包id, 流水号, ?, ?, 抽数, 卡包id, ?, 0, 1]
+     *   回 [流水号, [[实例id|0, 武将id, 等级, 0,0,0]...], 0, 卡包id, 0]
+     *   新武将入库（实例 id 由服务端分配），重复的给已有实例
+     *
+     *   2026-12-02 对齐原服实测：
+     *   - 新武将回 [0, heroId, 24, 0,0,0]，重复回 [实例id, heroId, 0,0,0,0]
+     *   - 90005 必须先于 301 回包发出（原服早约 150ms），客户端 onCallback(301)
+     *     里会立刻读 Tb_hero，晚了就取不到刚抽的武将 → 弹错误
+     *   - 90005 里 Tb_hero 与 Tb_hero_temp 成对插入（图鉴/新武将红点要后者）
+     */
+    301: (p) => {
+      const serial = Number(p[1]) || 0;
+      const p0 = Number(p[0]) || 0;
+      const p5 = Number(p[5]) || 0;
+      // p[0] = 招募页主包（决定价格），p[5] = 当前选中的阵营/条件子池（决定池子）。
+      // 例：名将页选「东吴」时是 [801, ..., 1902, ...] —— 价格仍按 801 算 200/950，
+      // 池子取 1902（29 名吴将）。p[0] 连配置都对不上时才退回 p[5]。
+      const packId = world.cardPack(p0) ? p0 : (world.cardPack(p5) ? p5 : p0);
+      // 8.3.8 实测：五连报文 [801, 流水, 1, 2, 5, 池, 2, 0, 1]（p[3]=2 且 p[4]=5），
+      // 单抽 p[3]=0,p[4]=0。p[3]=2 时即使 p[4] 被发成 0 也兜底按五连 5 张处理。
+      // 客户端 requestSummonCard 的实际字段：p2=操作类型，p3=转化星级，
+      // p4=转化消耗类型；p4 不是抽数，p3 也不是五连标志。
+      const p3 = Number(p[3]) || 0;
+      let count = Number(p[2]) === 1 ? 5 : 1;
+      count = Math.max(1, Math.min(10, count));
+      // 重连后首帧票据可能还没匹配到 token，用「同 IP 最近登录的账号」兜底，避免白扣一次抽卡
+      const userid = resolveUid(conn);
+      if (!conn.sdkuid && userid) conn.sdkuid = userid;
+      const serverId = resolveServerId(conn);
+      // 抽卡逻辑下沉到 world.drawHeroes（可单测），返回 301 的 rows 与需推 90005 的新武将
+      // getTransferParam 返回“选中的星级减一”；消耗类型非零才表示勾选。
+      const r = world.drawHeroes(userid, serverId, count, packId, p5, { convertMaxStar: Number(p[4]) > 0 ? Math.min(3, Math.max(1, p3 + 1)) : 0 });
+      const rows = r.rows || [];
+      const newHeroes = r.newHeroes || [];
+      const pushes = [];
+
+      // 扣虎符后必须把 Tb_user.hufu_cur 推给客户端，否则界面只有本地预扣、重登就回滚
+      if (r.ok && r.cost && r.cost.num > 0 && r.char) {
+        try {
+          const t = schema99991.tableIndex(r.char);
+          const uRow = (t['Tb_user'] || [])[0];
+          if (uRow) {
+            const cols = schema99991.tableColumns('Tb_user');
+            const i = cols.indexOf('hufu_cur');
+            if (i >= 0) {
+              const fixed = uRow.slice();
+              fixed[i] = Number(r.hufu) || 0;
+              pushes.push([90005, [schema99991.updateRow('Tb_user', fixed)], 0]);
+            }
+          }
+        } catch (e) {
+          logger.system(`抽卡扣虎符推送失败：${e.message}`, { level: 'error' });
+        }
+      }
+
+      // 重复卡自动转化的战法经验要推 Tb_user_res 列91，否则战法界面不刷新
+      if (rows.some((x) => x[0] === 0) && r.char) {
+        try {
+          pushes.push([90005, [schema99991.updateRow('Tb_user_res', schema99991.resRow(r.char))], 0]);
+        } catch (e) {
+          logger.system(`抽卡战法经验推送失败：${e.message}`, { level: 'error' });
+        }
+      }
+
+      if (r.cost && r.cost.resourceKey === 'money' && r.char) {
+        pushes.push([90005, [schema99991.updateRow('Tb_user_res', schema99991.resRow(r.char))], 0]);
+      }
+      // 新武将的 DB 行：一次 build 全部取完，避免 10 连抽时反复序列化全表
+      if (newHeroes.length && r.char) {
+        let batch = [];
+        try {
+          const t = schema99991.tableIndex(r.char);
+          const heroMap = new Map((t['Tb_hero'] || []).map((row) => [Number(row[0]), row]));
+          const tempMap = new Map((t['Tb_hero_temp'] || []).map((row) => [Number(row[0]), row]));
+          for (const h of newHeroes) {
+            const hr = heroMap.get(Number(h.id));
+            if (hr) batch.push([1, 'Tb_hero', hr]);
+            const ht = tempMap.get(Number(h.id));
+            if (ht) batch.push([1, 'Tb_hero_temp', ht]);
+          }
+        } catch (e) {
+          logger.system(`抽卡 90005 组装失败：${e.message}`, { level: 'error' });
+          batch = [];
+        }
+        if (batch.length) pushes.push([90005, batch, 0]);
+      }
+
+      if (r.ok && r.char) {
+        const extractRows = schema99991.tableIndex(r.char).Tb_user_card_extract || [];
+        if (extractRows.length) pushes.push([90005, extractRows.map(row => schema99991.updateRow('Tb_user_card_extract', row)), 0]);
+      }
+      if (!r.ok) {
+        logger.system(`抽卡 301 失败：身份=${userid || '未识别'}，包${packId}${r.poolId ? '→池' + r.poolId : ''}，原因=${r.error || '未知'}`, { level: 'warn', connId: conn.id });
+      }
+      return {
+        reply: [301, [serial, rows, r.ok ? 0 : 1, r.poolId || packId, 0]],
+        pushes,
+        pushFirst: true,
+        note: `抽卡[包${packId}${r.packName ? '/' + r.packName : ''}`
+          + `${r.poolName ? '→' + r.poolName : ''}${r.poolId ? '(poolId=' + r.poolId + ')' : ''}] ${count} 次(p3=${p3},p4=${Number(p[4]) || 0})：`
+          // rows 首元素非 0 = 新卡（uid），为 0 = 重复转化经验
+          + `${rows.map((x) => `${x[1]}${x[0] ? '' : '(重复)'}`).join(', ') || '无'}`
+          + (r.cost && r.cost.num > 0
+            ? ` 扣虎符${r.cost.num}${r.cost.cur === 98 ? '(特殊档398)' : ''}(余${r.hufu})`
+            : ' 免费包')
+          + (r.fallback ? ' [兜底池:该包未绑定武将]' : '')
+          + (r.mainPool ? ' [主池:3-5星权重6/30/64]' : '')
+          + (r.pityMax ? ` [保底 ${r.pity}/${r.pityMax}${r.guaranteedCount ? ' 本批触发' : ''}]` : '')
+          + (r.ok ? '' : ` 失败：${r.error}${r.error === 'hufu_not_enough' ? `(需${r.cost.num}/有${r.hufu})` : ''}`),
+      };
+    },
+
+    /* ★ 上阵：30
+     *   原服报文形如 [cityWid, userid, heroUid, pos]，早期样本形如 [cityWid, heroUid, armyId, pos]。
+     *   不猜位置：用角色数据反查 —— 能在 Tb_hero 里找到的是 heroUid，
+     *   能在部队表里找到的是 armyId，1..3 里最后出现的是位置。
+     *   之前固定按 p[1]=heroUid/p[2]=armyId 取，一旦报文是另一种顺序就永远 hero_not_found，
+     *   表现为「城池里配置武将点了没反应」。
+     */
+    30: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = world.getCharacter(userid, serverId);
+      if (!char) return { reply: [30, [0]], note: '上阵失败：无角色' };
+      const nums = (Array.isArray(p) ? p : []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      // 原服两种形态：4 元素 [cityWid, heroUid, armyId, pos]、
+      //              5 元素 [cityWid, userid, heroUid, armyId, pos]。
+      // 不能只靠「在存档里找得到」来认 armyId —— 客户端点第 2~9 支部队时，
+      // 存档里还没有那支，旧逻辑会 fallback 到主力，界面与存档就此错位。
+      const cityBase = Number(char.cityWid || 0) * 10;
+      const heroUid = [
+        nums.find((n) => (char.heroes || []).some((h) => Number(h.id) === n)),
+        Number(p[2]) || 0, Number(p[1]) || 0, Number(p[3]) || 0,
+      ].find((n) => n > 0 && (char.heroes || []).some((h) => Number(h.id) === n)) || 0;
+      const armyId = [
+        nums.find((n) => n > cityBase && n <= cityBase + 9),
+        nums.find((n) => (char.armies || []).some((a) => Number(a.armyId) === n)),
+      ].find((n) => n > 0) || world.armyIdOf(char.cityWid || 0);
+      const pos = nums.filter((n) => n >= 1 && n <= 3).pop() || 1;
+      const r = world.setArmyHero(userid, serverId, heroUid, armyId, pos);
+      if (!r.ok) {
+        return { reply: [30, [armyId]], note: `上阵失败：${r.error}（报文 ${JSON.stringify(p)}）` };
+      }
+      const pushes = [];
+      // 换队上阵时，新旧两支部队的 Tb_army 都要刷。
+      // ★ 部队是本次新建的（客户端 Tb_army 里没有这行）必须用「插入」，
+      //   推「更新」会被客户端丢弃（日志实锤 recieve UPDATE request, but found no entry），
+      //   紧接着的 Tb_hero 更新又指向不存在的部队 → ArmyListDetail 解包 None 崩栈。
+      for (const a of (r.changedArmies || [r.army])) {
+        const ar = schema99991.armyRow(r.char, a);
+        if (!ar) continue;
+        const isNew = a === r.army && r.created;
+        pushes.push([90005, [isNew ? [1, 'Tb_army', ar] : schema99991.updateRow('Tb_army', ar)], 40]);
+      }
+      // 新上阵的 + 被换下的武将，Tb_hero 都要刷（以前只推前者，旧武将仍显示「在队」）
+      pushes.push(...heroRowsPush(r.char, [r.hero].concat(r.displaced || []), 60));
+      return {
+        reply: [30, [armyId]],
+        pushes,
+        note: `武将 ${heroUid} 上阵到部队 ${armyId} 位置 ${pos}（刷新 ${(r.changedArmies || [r.army]).length} 支部队 / ${1 + (r.displaced || []).length} 名武将）`,
+      };
+    },
+
+    /* ★ 下阵：31
+     *   原服实测 send = [cityWid, armyId, pos]，**没有 heroUid**（407031 = 城 wid*10+1）。
+     *   回包 = [[armyId], 当前兵力, 0, 兵力上限, 上限, 0]（首元素是数组，不是裸 id）。
+     *   早期样本有 [cityWid, heroUid, pos] 的形态，两条都兼容。
+     */
+    31: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = world.getCharacter(userid, serverId);
+      if (!char) return { reply: [31, [[0], 0, 0, 0, 0, 0]], note: '下阵失败：无角色' };
+      const p1 = Number(p[1]) || 0;
+      const isArmyId = (char.armies || []).some((a) => Number(a.armyId) === p1);
+      const nums = (Array.isArray(p) ? p : []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const armyId = isArmyId
+        ? p1
+        : (nums.find((n) => (char.armies || []).some((a) => Number(a.armyId) === n))
+          || world.armyIdOf(char.cityWid || 0));
+      const pos = Number(p[2]) || nums.filter((n) => n >= 1 && n <= 3).pop() || 1;
+      const r = isArmyId
+        ? world.removeArmyHeroByPos(userid, serverId, armyId, pos)
+        : world.removeArmyHero(
+          userid, serverId,
+          nums.find((n) => (char.heroes || []).some((h) => Number(h.id) === n)) || p1,
+          armyId,
+        );
+      const army = (r && r.army) || (char.armies || []).find((a) => Number(a.armyId) === Number(armyId)) || {};
+      const sumOf = (key) => ['front', 'middle', 'base'].reduce((acc, k) => {
+        const h = ((r && r.char) || char).heroes || [];
+        const one = h.find((x) => Number(x.id) === Number(army[k]));
+        return acc + (one ? Number(one[key] || 0) : 0);
+      }, 0);
+      if (!r || !r.ok) {
+        return {
+          reply: [31, [[armyId], sumOf('hp'), 0, sumOf('hpMax'), sumOf('hpMax'), 0]],
+          note: `下阵失败：${r && r.error}（报文 ${JSON.stringify(p)}）`,
+        };
+      }
+      const pushes = [];
+      const ar = schema99991.armyRow(r.char, army);
+      if (ar) pushes.push([90005, [schema99991.updateRow('Tb_army', ar)], 40]);
+      pushes.push(...heroRowsPush(r.char, r.hero ? [r.hero] : [], 60));
+      return {
+        reply: [31, [[armyId], sumOf('hp'), 0, sumOf('hpMax'), sumOf('hpMax'), 0]],
+        pushes,
+        note: `部队 ${armyId} 位置 ${pos} 下阵（武将 ${r.removedUid || '无'}）`,
+      };
+    },
+
+    /* ★ 换位：32 [cityWid, armyId, fromPos, heroUid, toPos] → [armyId] */
+    32: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = world.getCharacter(userid, serverId);
+      if (!char) return { reply: [32, [0]], note: '换位失败：无角色' };
+      const nums = (Array.isArray(p) ? p : []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const heroUid = nums.find((n) => (char.heroes || []).some((h) => Number(h.id) === n)) || 0;
+      const cityBase = Number(char.cityWid || 0) * 10;
+      const armyId = [
+        nums.find((n) => n > cityBase && n <= cityBase + 9),
+        nums.find((n) => (char.armies || []).some((a) => Number(a.armyId) === n)),
+      ].find((n) => n > 0) || world.armyIdOf(char.cityWid || 0);
+      const posList = nums.filter((n) => n >= 1 && n <= 3);
+      const toPos = posList.length ? posList[posList.length - 1] : 1;
+      // 真实报文 [cityWid, armyId, fromPos, armyId, toPos] 里没有武将 id，是按位置对调。
+      let r;
+      if (heroUid) {
+        r = world.setArmyHero(userid, serverId, heroUid, armyId, toPos);
+      } else {
+        const fromPos = posList.length > 1 ? posList[0] : toPos;
+        r = world.swapArmySlots(userid, serverId, armyId, fromPos, toPos);
+      }
+      if (!r.ok) {
+        return { reply: [32, [armyId]], note: `换位失败：${r.error}（报文 ${JSON.stringify(p)}）` };
+      }
+      const pushes = [];
+      const ar = schema99991.armyRow(r.char, r.army);
+      if (ar) pushes.push([90005, [schema99991.updateRow('Tb_army', ar)], 40]);
+      // 换位后武将的 pos 变了，Tb_hero 行也要刷，否则武将页位置显示滞后
+      const inArmy = ['front', 'middle', 'base']
+        .map((k) => (r.char.heroes || []).find((h) => Number(h.id) === Number(r.army[k])))
+        .filter(Boolean);
+      pushes.push(...heroRowsPush(r.char, inArmy, 60));
+      return {
+        reply: [32, [armyId]],
+        pushes,
+        note: `部队 ${armyId} 位置 ${posList.join('↔') || toPos} 换位`,
+      };
+    },
+
+    /* ★ 取消征兵：35 [heroUid,...] → 原服回与请求等长的数字数组（每将一项）
+     *   铁证 log_old_5.txt 21:17:40：SEND [947303, 1192611] → RECV [4281, 3365]；
+     *   21:57:04：SEND [1032390,1026800,1027747] → RECV [131,1227,3789]。
+     *   以前回 [armyId, heroUid]，长度/语义全错，客户端解析成离谱数字 → 「取消征兵没反应/报错」。
+     *   取消时结算已征兵力，退还尚未征完部分的资源。
+     */
+    35: (p) => {
+      const ids = (Array.isArray(p) ? p : [p]).map((x) => Number(x) || 0).filter((x) => x > 0);
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const r = world.cancelRecruit(userid, serverId, ids);
+      const out = buildRecruitReply(35, '取消征兵', {armyId:0}, r, userid, serverId);
+      out.reply = [35, r.refund || ids.map(()=>0)];
+      return out;
+    },
+
+    /* ★ 征兵：37 [armyId, [[heroUid, 数量], ...]] （原服实测首元素是 armyId，可能是 0）
+     *   38 立即征兵：[[[heroUid, 数量, 数量], ...], 1]
+     *   按征兵类型区分普通倒计时与消耗预备兵；回执返回所属部队 id。
+     *   ⚠️ 征到 0 兵（满兵 / 资源不够 / heroUid 对不上）以前既不留痕也不推送，
+     *     玩家看到的就是「点征兵没反应」。现在一律在 note 里写明原因，并按行推一次 Tb_hero。
+     */
+    37: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const args = parseRecruitArgs(p);
+      const r = world.recruit(userid, serverId, args.list, {type: Number(p[0]) || 0});
+      return buildRecruitReply(37, '征兵', args, r, userid, serverId);
+    },
+    38: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const args = parseRecruitArgs(p);
+      const r = world.recruit(userid, serverId, args.list, {type: Number(p[1]) || 0});
+      return buildRecruitReply(38, '立即征兵', args, r, userid, serverId);
+    },
+
+    /* ★ 部队回城：63 ARMY_CALL_BACK
+     *   原服 send = [armyId]，回包 = null（不是 []，回 [] 客户端当成还有数据）。
+     *   驻守在外地的部队召回主城：位置回主城、伤兵转兵力、补满兵。
+     *   必须推 Tb_army 更新，否则客户端部队列表还显示「在外面」。 */
+    63: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const armyId = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const r = world.callBackArmy(userid, serverId, armyId);
+      if (!r || !r.ok) return { reply: [63, null], note: `撤退失败：${r && r.error}（部队 ${armyId}）` };
+
+      const pushes = [];
+      try {
+        const t = schema99991.tableIndex(r.char);
+        const batch = [];
+        // ① 撤掉原来的行军行（在途撤退：旧目标到点不能再结算）
+        for (const old of r.cleared || []) {
+          batch.push([3, 'Tb_real_march', Number(old.id)]);
+          batch.push([3, 'Tb_real_march_path', Number(old.pathId)]);
+        }
+        // ② 部队行进/落城状态
+        const ar = (t['Tb_army'] || []).find((row) => Number(row[0]) === Number(r.army.armyId));
+        if (ar) batch.push(schema99991.updateRow('Tb_army', ar));
+        // ③ 落城时兵力/伤兵变了
+        for (const h of r.changed || []) {
+          const row = (t['Tb_hero'] || []).find((x) => Number(x[0]) === Number(h.id));
+          if (row) batch.push(schema99991.updateRow('Tb_hero', row));
+        }
+        // ④ 返程行军行：客户端靠它画返程队列 + 倒计时，没有就还是一条「没时间」的撤退
+        if (r.march) {
+          batch.push([3, 'Tb_real_march_path', Number(r.march.pathId)]);
+          batch.push([1, 'Tb_real_march_path', world.marchPathRowOf(r.march)]);
+          batch.push([3, 'Tb_real_march', Number(r.march.id)]);
+          batch.push([1, 'Tb_real_march', world.marchRowOf(r.march)]);
+        }
+        if (batch.length) pushes.push([90005, batch, 30]);
+        if (r.march) {
+          const fromWid = Number(r.march.lastWid);
+          pushes.push([5028, world.sceneChange(fromWid, 0, world.landLevel(fromWid), {
+            marches: [{ march: r.march, army: r.army }],
+            char: r.char,
+            noLand: true,     // 只画返程队列，不动地块归属
+          }), 60]);
+        }
+      } catch (e) {
+        logger.system(`撤退推送失败：${e.message}`, { level: 'error' });
+      }
+      const eta = r.march ? new Date(Number(r.march.endTime) * 1000).toLocaleTimeString('zh-CN') : '';
+      return {
+        reply: [63, null],
+        pushes,
+        note: r.home
+          ? `部队 ${armyId} 已在主城，直接落城`
+          : `部队 ${armyId} 撤回主城：返程 ${r.seconds}s（${r.distance} 格）→ ${eta} 到家`,
+      };
+    },
+
+    /* ★ 进世界地图：按视野矩形从「当前大区」的角色存档里取主城/建筑，推 5026 全量
+     * 参数顺序是 [x_min, x_max, y_min, y_max]（客户端日志里叫 net_aera）
+     */
+    5025: (p) => {
+      const [x1, x2, y1, y2] = p.map(Number);
+      const serverId = resolveServerId(conn);
+      const scene = world.scenePayload(x1, y1, x2, y2, serverId);
+      const n = Object.keys(scene[1] || {}).length;
+      return {
+        reply: null,
+        // 客户端 json_util.loads 只认 ujson，必须发合法 JSON
+        pushes: [[5026, scene, 15]],
+        note: `大区 ${serverId} 视野 x[${x1},${x2}] y[${y1},${y2}]：推送 ${n} 个主城`,
+      };
+    },
+
+    /* ★ 建筑升级：14 [cityWid, buildId, ?, level, 0, 0]，回包 null，结果走 90005 */
+    14: (p) => {
+      const cityWid = Number(p[0]);
+      const buildId = Number(p[1]);
+      const serverId = resolveServerId(conn);
+      const userid = resolveUid(conn);
+      if (!userid) {
+        return { reply: [14, null], note: '建筑升级失败：尚未登录（没有 sdkuid）' };
+      }
+      const r = world.upgradeBuild(userid, serverId, buildId, undefined, cityWid);
+      if (!r.ok) {
+        // Every rejection must resync the authoritative row. A max-level failure
+        // otherwise leaves the client on a stale level and it retries forever.
+        const pushes = [];
+        const currentChar = r.char || world.getCharacter(userid, serverId);
+        const currentBuild = r.build
+          || (currentChar && world.findBuildRow(currentChar, buildId, cityWid));
+        const changes = [];
+        try {
+          if (currentBuild && currentChar) {
+            changes.push(schema99991.updateRow('Tb_user_build', world.buildRow(currentBuild, currentChar)));
+          }
+          if (r.error === 'res_not_enough' && currentChar) {
+            changes.push(schema99991.updateRow('Tb_user_res', schema99991.resRow(currentChar)));
+          }
+        } catch (e) {
+          logger.system(`建筑升级失败回推状态出错：${e.message}`, { level: 'error' });
+        }
+        if (changes.length) pushes.push([90005, changes, 0]);
+        const resourceNames = { wood: '木材', stone: '石料', iron: '铁矿', food: '粮草' };
+        const failureMessage = r.error === 'res_not_enough'
+          ? '资源不足：' + Object.entries(r.lack || {}).map(([key, value]) =>
+            `${resourceNames[key] || key}还差 ${Math.max(0, Math.ceil(value.need - value.have))}（需要 ${value.need}，现有 ${Math.floor(value.have)}）`).join('；')
+          : ({ build_busy: '该建筑正在施工，请先完成或取消施工', max_level: '该建筑已达最高等级',
+            build_cost_missing: '建筑升级配置缺失，请联系管理员', build_not_found: '未找到该城池的建筑' }[r.error]
+            || '建筑升级失败，请重新进入城池后重试');
+        // 原生90002格式：[失败的请求命令号, 提示文本]，避免只回null造成按钮无反应。
+        pushes.push([90002, [14, failureMessage], 0]);
+        const detail = r.error === 'res_not_enough'
+          ? `资源不足 ${JSON.stringify(r.lack)}，消耗 ${JSON.stringify(r.cost)}`
+          : r.error;
+        return {
+          reply: [14, null],
+          pushes,
+          note: `建筑升级失败：${detail}（大区 ${serverId}，buildId=${buildId}，`
+            + `当前 ${currentBuild ? currentBuild.level : '?'} 级，已回推当前状态）`,
+        };
+      }
+      // 升级成功：先推建筑行，再推资源行（扣减后的真实余额）
+      const pushes = [[90005, [schema99991.updateRow('Tb_user_build', world.buildRow(r.build, r.char))], 30]];
+      if (r.cost) {
+        try {
+          pushes.push([90005, [schema99991.updateRow('Tb_user_res', schema99991.resRow(r.char))], 50]);
+        } catch (e) {
+          logger.system(`建筑升级推资源失败：${e.message}`, { level: 'error' });
+        }
+      }
+      pushes.push(...cityProgressPushes(r.char));
+      // 兵营升级 → 全队兵力上限立刻变（只推建筑行的话要重登才生效）
+      if (Number(buildId) === 30) pushes.push(...barracksHpPush(r.char));
+      return {
+        reply: [14, null],
+        pushes,
+        note: `大区 ${serverId} 建筑 ${buildId} 升到 ${r.build.level} 级`
+          + (r.cost
+            ? `，扣 木${r.cost.wood}/石${r.cost.stone}/铁${r.cost.iron}，余额木${r.resBefore.wood}→${r.res.wood}/石${r.resBefore.stone}→${r.res.stone}/铁${r.resBefore.iron}→${r.res.iron}`
+            : '（无消耗配置，未扣）')
+          + `，施工 ${r.durationSeconds}s${r.durationInferred ? '（缺失耗时兜底）' : ''}`
+          + (Number(buildId) === 30 ? `，兵营 ${world.barracksLevel(r.char, r.build.cityWid)} 级，全队兵力上限已刷新` : ''),
+      };
+    },
+
+    /* 邮件 */
+    202: () => {
+      const userid = resolveUid(conn);
+      if (!userid) return { reply: [202, []], note: '收件箱：连接身份未识别，空应答' };
+      const rows = mail.inbox(userid, resolveServerId(conn));
+      const attach = rows.filter((r) => r[6] === 1).length;
+      return {
+        reply: [202, rows],
+        note: `收件箱 ${rows.length} 封（带附件 ${attach} 封）`,
+      };
+    },
+    203: () => ({ reply: [203, mail.outbox()], note: '发件箱（空）' }),
+
+    /* 220 邮件联系人：原服回 13 列行 [[uid, sid, '名#uid', 同盟id, '', ...]] */
+    220: () => {
+      const userid = resolveUid(conn);
+      if (!userid) return { reply: [220, []], note: '邮件联系人：身份未识别' };
+      const rows = mail.contacts(userid, resolveServerId(conn), conn.nickname);
+      return { reply: [220, rows], note: `邮件联系人 ${rows.length} 人` };
+    },
+    208: (p) => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const mailId = Number(p[0]);
+      if (!userid) return { reply: [208, [mailId]], note: `领取邮件 ${mailId}：身份未识别` };
+      // 先取附件与货币补偿，再标记已领
+      const items = mail.rewardsOf(userid, serverId, mailId);
+      const grant = mail.grantOf(userid, serverId, mailId);
+      const reply = mail.claim(userid, serverId, mailId);
+
+      const a = applyRewards(userid, serverId, items);
+      const b = applyGrant(userid, serverId, grant);
+      const got = a.got.concat(b.got);
+      // 客户端的「已领取」标记在 Tb_mail_receive.award 上，必须同步推回去，
+      // 否则界面还显示可领取（或者反之，重登才生效）。
+      const mr = require('./mail-rows');
+      return {
+        reply: [208, reply],
+        pushes: a.pushes.concat(b.pushes, [[90005, mr.awardUpdate(mailId), 60]]),
+        note: `领取邮件 ${mailId}：${got.length ? got.join('、') : '无附件'}`,
+      };
+    },
+    226: () => {
+      const userid = resolveUid(conn);
+      if (!userid) return { reply: [226, [[], [], 0]], note: '一键领取预览：身份未识别' };
+      const q = mail.claimAllQuery(userid, resolveServerId(conn));
+      return { reply: [226, q], note: `一键领取预览：${q[2]} 封` };
+    },
+    204: (p) => {
+      const userid = resolveUid(conn);
+      const mailId = Number(p[0]) || 0;
+      if (!userid) {
+        return {
+          reply: [204, [mailId, '', '', '', '', '', 0, 0, 0, '', '', '[]', '', 0, 0, '']],
+          note: `读邮件 ${mailId}：身份未识别`,
+        };
+      }
+      return {
+        reply: [204, mail.info(userid, resolveServerId(conn), mailId)],
+        note: `读邮件 ${mailId}（已标记已读）`,
+      };
+    },
+    221: () => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      if (!userid) return { reply: [221, [[], [], []]], note: '一键领取：身份未识别' };
+      const grant = mail.grantAll(userid, serverId);   // 必须在 claimAll 清空之前取
+      const r = mail.claimAll(userid, serverId);   // [ids, items, []]
+      const a = applyRewards(userid, serverId, r[1] || []);
+      const b = applyGrant(userid, serverId, grant);
+      const got = a.got.concat(b.got);
+      const mr = require('./mail-rows');
+      const awardPushes = (r[0] || []).map((id) => [90005, mr.awardUpdate(id), 60]);
+      return {
+        reply: [221, r],
+        pushes: a.pushes.concat(b.pushes, awardPushes),
+        note: `一键领取 ${r[0].length} 封：${got.length ? got.join('、') : '无附件'}`,
+      };
+    },
+
+    /* ★ 通知类邮件（私聊/战报分享）：3758 → [[邮件id, 发件人名, 标题, 时间], ...]
+     *   原服就是 4 字段的行数组。之前回 [id列表, 数量]，客户端 r[2] 越界 →
+     *   邮件界面无限重刷（实测 21:07:40 一秒发 18 轮 202/203/3758）。
+     */
+    3758: () => {
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const rows = mail.notify(userid, serverId);
+      return { reply: [3758, rows], note: `通知邮件 ${rows.length} 条` };
+    },
+
+    /* ★ 城池列表：261 → [ {wid: [union_id, name, 0, 0, id, '']} ]
+     *   客户端靠这个判断「是城池还是普通地块」，缺了就会把主城当地块画
+     */
+    261: () => {
+      const serverId = resolveServerId(conn);
+      const map = {};
+
+      // 玩家城池（含自己）
+      for (const c of world.listCharacters(serverId)) {
+        if (!c.cityWid) continue;
+        map[c.cityWid] = [0, c.name || '', 0, 0, 0, ''];
+      }
+
+      // NPC 城池（按视野过滤，避免一次发 2859 个）
+      const me = world.getCharacter(conn.sdkuid, serverId);
+      const cx = me && me.cityWid ? Math.floor(me.cityWid / 10000) : 500;
+      const cy = me && me.cityWid ? me.cityWid % 10000 : 500;
+      let npc = 0;
+      for (const city of world.mapCities()) {
+        const x = city.pos[0];
+        const y = city.pos[1];
+        if (Math.abs(x - cx) > 60 || Math.abs(y - cy) > 60) continue;
+        if (map[city.wid]) continue;
+        map[city.wid] = [0, city.name || '', 0, 0, 0, ''];
+        npc += 1;
+      }
+
+      return {
+        reply: [261, [map, []]],
+        note: `城池列表：玩家 ${Object.keys(map).length - npc} 个 + NPC ${npc} 个`,
+      };
+    },
+
+    /* ============ 同盟（真实数据：data/unions.json + 角色 unionId） ============
+     * 没有真实同盟时沿用 b-class 的空态/配置；有真实同盟时优先真实数据。 */
+    100: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const want = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const real = unionSys.overviewPayload(uid, serverId, want && want !== Number((world.getCharacter(uid, serverId) || {}).unionId || 0) ? want : 0);
+      const payload = real || bClass.unionOverview({ uid, name: conn.nickname || '' });
+      const row = Array.isArray(payload[1]) ? payload[1] : null;
+      const name = row && row[4] ? (row[4].name || '') : '';
+      return {
+        reply: [100, payload],
+        note: `同盟总览：${name || '未加入同盟'}（成员 ${row ? row[21] : 0}）`,
+      };
+    },
+
+    103: () => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const u = unionSys.unionOfUser(uid, serverId);
+      const rows = (u && unionSys.memberRows(u.id)) || bClass.unionMembers({ uid, name: conn.nickname || '' });
+      return { reply: [103, rows], note: `同盟成员 ${rows.length} 人` };
+    },
+
+    106: (p) => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const want = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const r = unionSys.applyJoin(uid, serverId, want);
+      if (!r.ok) {
+        // 同盟不存在：沿用 b-class 配置（兼容旧测试/配置同盟），否则回 0
+        const cfgId = bClass.unionApply(p, { uid, name: conn.nickname || '' });
+        return { reply: [106, cfgId || 0], note: `申请同盟 ${want} 失败：${r.error}` };
+      }
+      const pushes = r.joined ? unionUserPushes(uid, serverId) : [];
+      return {
+        reply: [106, Number(r.unionId)],
+        pushes,
+        note: r.joined ? `加入同盟 ${r.unionId}「${r.union && r.union.name}」成功` : `已提交加入同盟 ${r.unionId} 的申请（需审批）`,
+      };
+    },
+
+    109: () => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const r = unionSys.quit(uid, serverId);
+      const pushes = r.ok ? unionUserPushes(uid, serverId) : [];
+      return {
+        reply: [109, {}],
+        pushes,
+        note: r.ok ? (r.action === 'dissolved' ? `退出并解散同盟「${r.name}」` : `退出同盟「${r.name}」`) : `退出同盟失败：${r.error}`,
+      };
+    },
+
+    111: () => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const real = unionSys.nearbyRows(serverId);
+      const rows = real || bClass.nearbyUnions({ uid, name: conn.nickname || '' });
+      return { reply: [111, rows], note: `附近同盟 ${rows.length} 个` };
+    },
+
+    5049: () => {
+      const serverId = resolveServerId(conn);
+      const real = unionSys.nearbyRows(serverId);
+      const rows = real || bClass.nearbyUnions({ uid: resolveUid(conn), name: conn.nickname || '' });
+      return { reply: [5049, rows], note: `其他州同盟 ${rows.length} 个` };
+    },
+
+    135: () => {
+      const payload = bClass.unionNpcCities();
+      return { reply: [135, payload], note: `同盟 NPC 城池 ${payload[0].length} 个` };
+    },
+
+    142: () => {
+      const rows = bClass.unionGroups();
+      return { reply: [142, rows], note: `同盟分组 ${rows.length} 组` };
+    },
+
+    143: () => {
+      const uid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const u = unionSys.unionOfUser(uid, serverId);
+      const rows = (u && unionSys.chatMemberRows(u.id)) || bClass.unionChatMembers({ uid, name: conn.nickname || '' });
+      return { reply: [143, rows], note: `同盟聊天成员 ${rows.length} 人` };
+    },
+
+    /* 剧情/地块记录：设置型协议，原服回 null（空数组会被当成有数据） */
+    3409: () => ({ reply: [3409, bClass.plotRecord()], note: '记录剧情/地块数据 → null' }),
+
+    /* 部队关联要塞：原服 {"33": [...], "4": [...]} */
+    4159: () => {
+      const payload = bClass.armyFort();
+      return { reply: [4159, payload], note: `部队关联要塞 ${payload[33].length} 个` };
+    },
+
+    /* 聊天历史：原服回 18 个频道的历史数组 */
+    711: () => {
+      const rows = bClass.chatHistory();
+      const total = rows.reduce((n, ch) => n + (Array.isArray(ch) ? ch.length : 0), 0);
+      return { reply: [711, rows], note: `聊天历史 ${rows.length} 频道 / ${total} 条` };
+    },
+
+    /* ★ 聊天：回执 + 广播 2100 */
+    710: (p) => {
+      const content = String(p[2] || '');
+      return {
+        reply: [710, []],
+        pushes: [[2100, samples.chatBroadcast(sdkuidOf(), conn.nickname || '玩家', content), 10]],
+        note: `频道 ${p[0]} 发送「${content}」，服务端广播 2100`,
+      };
+    },
+
+    /* 排行榜 */
+    /* 排行榜：原服 send [0, 条数, rank_type] → [rank_type, 我的名次, 我的数据, 0, [[名次,数据]…], None]
+       rank_type 51 = 武勋榜，按 killCount 降序（每场战斗结算时累加）。
+       以前这里直接吐 samples.rankList() 的原服四人榜（杨如画/张三/李四/王五）。 */
+    700: (p) => {
+      const serverId = resolveServerId(conn);
+      const userid = resolveUid(conn);
+      const type = Number(p[2]) || 51;
+      const size = Math.max(1, Math.min(100, Number(p[1]) || 20));
+      const payload = world.rankList(serverId, { selfUid: userid, limit: size, type });
+      const list = payload[4] || [];
+      return {
+        reply: [700, payload],
+        note: `武勋榜 ${list.length} 人，我的名次 ${payload[1]}（武勋 ${payload[2] && payload[2].kill_count}）`,
+      };
+    },
+
+    /* 赛季进度：客户端按对象的 progress_id 字段读取，不接收二维数组。
+       以前直接回 cmdSamples 的原服进度（begin_time 停在 2026-11-27、赛季已结束）。 */
+    871: () => {
+      const rows = bClass.seasonProgress();
+      return { reply: [871, rows], note: `赛季进度 ${rows.length} 项` };
+    },
+
+    /* 红点已读：原服回 None（不是 []）。回空数组会被客户端当成"还有数据" */
+    3400: (p) => {
+      const c = world.getCharacter(resolveUid(conn), resolveServerId(conn));
+      if (c && Array.isArray(p)) {
+        c.clientTips = c.clientTips || { season: {}, permanent: {} };
+        for (let i = 0; i + 3 < p.length; i += 4) {
+          const group = Number(p[i]) === 1 ? 'permanent' : 'season';
+          if (/^\d+$/.test(String(p[i + 1]))) c.clientTips[group][String(p[i + 1])] = String(p[i + 2]);
+        }
+        world.saveChars();
+      }
+      return { reply: [3400, null], note: '客户端展示标记已持久化' };
+    },
+
+    /* 查地块上的 NPC 部队：原服回 [请求的 wid, 0]，必须回显请求的 wid。
+       之前用样本应答写死 [5610166, 0]，客户端拿到不匹配的 wid 会报"参数有问题"。 */
+    4330: (p) => {
+      const wid = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const uid=resolveUid(conn),level=world.landLevel(wid),enemy=world.defenderOf(wid,level);
+      const row=[wid,Number(uid)||0,wid,level,enemy.armyIds.join(','),0];
+      return { reply:[4330,[wid,0]],pushFirst:true,
+        pushes:[[90005,[[1,'Tb_user_npc_army',row]],0]],
+        note:`土地 ${wid} 守军阵容 ${enemy.armyIds.join(',')}，与战斗使用同一配置` };
+    },
+
+    /* 查地块上的驻守部队（原服 4329 GET_USER_NPC_ARMY）：
+     *   原服回 [请求的 wid, "兵力字符串", 0]，如 [5570166, '101', 0]。
+     *   ★ 必须回显请求的 wid —— 之前走 samples 写死 [5610166,"301",0]，
+     *     客户端拿到不匹配的 wid 就认为这块地没有驻守部队 →
+     *     「在主城看部队在外面，去地块又找不到部队」。
+     *   第二字段给该地块驻守部队的兵力；没有驻守就回 0（原服无部队时也是 0）。 */
+    4329: (p) => {
+      const wid = Number(Array.isArray(p) ? p[0] : p) || 0;
+      const userid = resolveUid(conn);
+      const serverId = resolveServerId(conn);
+      const char = world.getCharacter(userid, serverId);
+      let power = 0;
+      if (char && wid) {
+        const stationed = (char.armies || []).filter((a) => Number(a.resideWid) === wid);
+        for (const a of stationed) {
+          for (const k of ['front', 'middle', 'base']) {
+            const h = (char.heroes || []).find((x) => Number(x.id) === Number(a[k]));
+            if (h) power += Number(h.hp) || 0;
+          }
+        }
+      }
+      return { reply: [4329, [wid, String(power), 0]],
+        note: `查地块 ${wid} 驻守部队：${power} 兵` };
+    },
+
+    /* 检查是否加了微信公众号。原服回 [False, []]，约 0.37s 后与 871/2529 同批到达。
+       注意：**不能延迟**。客户端重发间隔约 120ms 且无上限，延迟 500ms 会让它
+       在拿到回包前就滚出几十帧，回包一到又触发下一轮（实测 2s 内 212 帧）。
+       立即回 [false, []]，与原服内容一致。 */
+    4968: () => {
+      const pushes = [];
+      if (!initBatchPushed) {
+        initBatchPushed = true;
+        pushes.push([871, bClass.seasonProgress(), 20]);
+        pushes.push([2529, [0, 0, []], 30]);
+      }
+      return {
+        reply: [4968, [false, []]],
+        pushes,
+        note: pushes.length ? '检查微信关注 → [false,[]]，补推 871/2529（凑齐原服同批）' : '检查微信关注 → [false,[]]',
+      };
+    },
+
+    /* 系统心跳：原服回 None（不是 []，空数组会被当成有效数据继续解析） */
+    90003: () => ({ reply: [90003, null], note: '系统心跳 → null' }),
+
+    /* 打开界面埋点 */
+    885: (p) => ({ reply: [885, []], note: `埋点 ${serializeLoose(p)}` }),
+
+    /* 战报详情：原服回 [0, {'battle_id': id, 'report': 压缩串}]（合法 JSON 数组）。
+     *   ★ 不能直接把压缩串当 payload 下发：客户端 ujson.loads 报 Trailing data 崩溃。
+     *   report 串必须含 5p1/2/3（攻）+ 5p4/5/6（守）+ i0，缺位会让
+     *   report_profile_item._organizeArmyInfo 越界、战报详情打不开。 */
+    6231: (p) => {
+      const id = Number(p[0]);
+      const b = world.getBattle(id);
+      // ★ 原服回包定长 3 元素 [0, {battle_id, report}, 2001]（43/43 帧实证），
+      //   第三位是服务器编号（与 99991 登录帧里的 2001 同源）。旧版只回 2 个，
+      //   客户端 report_detail_data.py:453 取 msg[2] 抛 IndexError，详情整页打不开 —— 
+      //   表现就是「战报列表有、点开什么都没有」。
+      const SERVER_NO = 2001;
+      if (!b) {
+        return { reply: [6231, [0, { battle_id: id, report: samples.battleReport() }, SERVER_NO]], note: `战报 ${id} 不存在，回样本` };
+      }
+      const report = world.battleReportString(b) || samples.battleReport();
+      return {
+        reply: [6231, [0, { battle_id: id, report }, SERVER_NO]],
+        note: `战报 ${id}：${b.win ? '胜' : '败'}（我方 ${b.myPower} vs ${b.enemyPower}，串长 ${report.length}）`,
+      };
+    },
+
+    /* 表结构下发（文档：99991 一次性下发 354 张表结构） */
+    99991: (p) => {
+      // 原服下发的是完整表结构（抓包 stzb_frame.pcap 提取，见 data/table_schema_99991.txt）
+      // 结构：[1, [uid, 建号时间, 建号时间, 28800], 1, 2001, [组0...], serverId]
+      let info = {};
+      if (p && p[0] && typeof p[0] === 'object') info = p[0];
+      else {
+        try { info = JSON.parse(p[0]); } catch (e) { /* 忽略 */ }
+      }
+      if (!info || typeof info !== 'object') info = {};
+      // ★ 2026-12-15：8.3.8 客户端 99991 实际是位置参数数组：
+      //   [1, "571290@ad.netease.win.163.com", ticket, [device...], ...]
+      //   以前 JSON.parse(p[0]) 解析到的是数字 1，info.sdkuid 永远 undefined，
+      //   任何账号（老号/新注册号）都落到 store.defaultSdkuid(571286) → 进同一个角色。
+      const passportArg = (typeof p[1] === 'string' && p[1])
+        || (typeof p[2] === 'string' && p[2].includes('@') ? p[2] : '');
+      const pm = /^(\d+)@/.exec(passportArg || '');
+      const passportUid = pm ? Number(pm[1]) : 0;
+      // 身份优先级：本次 99991 上行账号 passport > 首帧票据已鉴权身份 > info.sdkuid > 内置默认
+      const credentialUid=store.sdkuidByCredential(typeof p[2]==='string'?p[2]:(info.gas_token||info.sessionid||''));
+      const sdkuid=Number(credentialUid||conn.sdkuid)||0;
+      if(!sdkuid || (passportUid&&passportUid!==sdkuid))return {reply:[90007,null],note:'登录身份无效或不一致，需重新登录'};
+      conn.resynced=true;
+      const now = Math.floor(Date.now() / 1000);
+      const serverId = resolveServerId(conn);
+
+      conn.sdkuid = sdkuid;
+      conn.serverId = serverId;
+      // 断线重连后客户端会在新连接上直接重发上一条请求（如抽卡 301），
+      // 而此时首帧票据往往匹配不到 token → sdkuid 为空 → character_not_found。
+      // 记一份「IP → 最近一次登录的 sdkuid」，游戏服处理请求时兜底用。
+      if (conn.ip) rememberUid(conn.ip, sdkuid, serverId);
+
+      // 按「账号 + 大区」取角色存档：没有就是新号（createTime=0）
+      const { char, isNew } = world.ensureCharacter(sdkuid, serverId);
+      conn.nickname = char.name;
+      if (!char.createTime) {
+        return {
+          reply: [99991, require('./role-creation').selectionPacket(sdkuid, serverId, now)],
+          note: `新角色进入九州出生选择（账号 ${sdkuid}，大区 ${serverId}）`,
+        };
+      }
+      world.ensureArmy(char); // 保证有主力部队
+      world.tickRes(char);    // 结算离线期间的建筑产出
+      world.migrateHeroes(char); // 老存档补真实战法
+      const signIn = require('./login-rewards').claim(sdkuid, serverId);
+      if (signIn.claimed) logger.system('每日签到已入库：' + JSON.stringify(signIn.record));
+
+      let payload = null;
+      try {
+        payload = schema99991.build({ char, serverId });
+      } catch (e) {
+        payload = null;
+      }
+
+      if (!payload) {
+        // 兜底：没有原文时给最小结构，保证结果是合法 JSON
+        const tables = [
+          'Tb_user,id,name,level,union_id',
+          'Tb_army,id,userid,pos,state,target,end_time',
+        ];
+        payload = JSON.stringify([1, [sdkuid, now, now, 28800], 1, 2001, [tables], serverId]);
+      }
+
+      return {
+        reply: [99991, payload],
+        note: `登录应答 + 表结构（大区 ${serverId}，账号 ${sdkuid}，${isNew ? '新号·走建角' : '老号·建号时间 ' + new Date(char.createTime * 1000).toLocaleDateString('zh-CN')}）`,
+        // 原服在表结构之后会主动推 949 和 900
+        // 另外主动推城池三表：客户端 getUserCityData() 依赖 90005 注册，光靠登录包的表结构不够
+        pushes: [
+          [949, '[0,[],[]]', 30],
+          [900, '[]', 60],
+          // 原服原文回放模式下不再叠加我们生成的城池数据，保持与抓包完全一致
+          ...(process.env.REPLAY_ORIGIN === '1' ? [] : [[90005, buildCityDbPush(char), 90]]),
+        ],
+      };
+    },
+  };
+}
+
+/**
+ * 城池三表的 90005 推送
+ *   Tb_user_city / Tb_world_city（主城 3×3）/ Tb_user_city_belong_npc_city
+ * 客户端 getUserCityData(wid) 靠这个注册，缺了主城不渲染。
+ */
+function buildCityDbPush(char) {
+  if (!char || !char.cityWid) return [];
+  // 下发 Tb_user_build 前必须校正：超限等级会让客户端设施界面直接抛异常打不开
+  world.ensureCityBuilds(char);
+  // 操作码1才是完整行；操作码2必须为 [列号,值,列号,值,...]。
+  // 登录已初始化这些行，此处使用包含主键列0的稀疏更新。
+  return [
+    schema99991.updateRow('Tb_user_city', world.userCityRow(char)),
+    ...world.worldCityRows(char).map((row) => schema99991.updateRow('Tb_world_city', row)),
+    ...(char.builds || []).map((b) => schema99991.updateRow('Tb_user_build', world.buildRow(b, char))),
+    schema99991.updateRow('Tb_user_city_belong_npc_city', world.cityBelongRow(char)),
+  ];
+}
+
+function loginHandlers(conn) {
+  const cfg = conn.cfg || {};
+  const publicHost = cfg.publicHost || cfg.host || '127.0.0.1';
+  const baseGamePort = cfg.gameTcp || 58209;
+
+  return {
+    /* 99992：登录应答。结构照抄原服务器抓包：
+     * [1, {aas_ban, code, aas_msg, realname_msg, subcode, SN, message, aid,
+     *      unisdk_login_json, username}, gas_token, sdkuid, 0, 0, 0]
+     */
+    99992: (p) => {
+      let info = {};
+      try { info = JSON.parse(p[0]); } catch (e) { /* 兼容纯文本 */ }
+      const gasToken = String(info.gas_token || info.sessionid || '');
+      // ★ 身份优先级：gas_token/sessionid 反查到的账号最可信 → 客户端上行 sdkuid（可能是本地缓存旧号）
+      //   → 连接已鉴权身份 → 内置默认。旧代码直接取 info.sdkuid，客户端缓存了 571286 就永远回老号。
+      const byCred = store.sdkuidByCredential(gasToken);
+      const sdkuid = String(byCred || conn.sdkuid || '');
+      if(!sdkuid || (byCred&&conn.sdkuid&&Number(byCred)!==Number(conn.sdkuid)))return {reply:[90007,null],note:'登录票据无效或身份冲突'};
+      conn.sdkuid=Number(sdkuid);
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + 604800;
+      const username = `${sdkuid}@ad.netease.win.163.com`;
+
+      const loginJson = samples.unisdkLoginJson({
+        aid: store.AID,
+        sdkuid,
+        token: gasToken,
+        serverTime: now,
+        expiresAt,
+      });
+
+      const message = JSON.stringify({
+        user: {
+          username,
+          is_channel_adult: false,
+          account: username,
+          realname_verify_status: 2,
+          realname_ext_info: {
+            update_time: now, idnum_area: '430', refill_times: 0, gender: 1, age: 25,
+            oversea: false, update_guide: 1, birthday: '20011029', verify_status: 2,
+            failed_times: 0,
+            id_hash: '2563baa848e39c51e76de4af68a8e786',
+            pi: '5a968foofspp26oy4pyyu2kbiyf4yr8b2jb0mc',
+          },
+          realname_status: 1,
+          ext_token: gasToken,
+          need_aas: false,
+          login_type: 1,
+          id: sdkuid,
+          login_time: now,
+        },
+      });
+
+      const payload = [
+        1,
+        {
+          aas_ban: { ban_msg: '', ban: -1 },
+          code: 200,
+          aas_msg: {
+            reason: '', need_realname_v2: false, need_role_enter: false,
+            need_realname: false, need_role_enter_v2: false, reason_v2: '',
+          },
+          realname_msg: {
+            birthday: '20011029', age_range: 3, verify_status: 2, age_range_v2: 4,
+            id_hash: 'cbb26dfcbd5d94beac2a0ed23bb23599', age: 25, oversea: false, update_guide: 1,
+          },
+          subcode: 0,
+          SN: `${now}${sdkuid}`,
+          message,
+          aid: store.AID,
+          unisdk_login_json: Buffer.from(JSON.stringify(loginJson), 'utf8').toString('base64'),
+          username,
+        },
+        gasToken,
+        Number(sdkuid) || sdkuid,
+        0, 0, 0,
+      ];
+      // ★ 登录服握手成功即把「IP → 本次登录账号」记入映射：客户端崩溃重连若不走 99991，
+      //   resolveUid 也能按新号兜底，而不是旧 IP 映射里的老号。
+      if (conn.ip) rememberUid(conn.ip, Number(sdkuid) || sdkuid, resolveServerId(conn));
+      return { reply: [99992, JSON.stringify(payload)], note: '登录应答（99992，原服结构）' };
+    },
+
+    /* 20003：区服列表（表格结构，第一行是列名） */
+    20003: () => {
+      const list = servers.list();
+      const cols = [
+        'server_id', 'entryid', 'name', 'host', 'port', 'server_port', 'run_server_id',
+        'flag_test', 'flag_new', 'flag_recommand', 'flag_maintain', 'flag_transfer',
+        'flag_waiting', 'flag_sync_community', 'cfg_db_id', 'flag_group', 'open_time',
+        'run_server_open_time', 'description', 'combine_name', 'allow_channel', 'host_agency',
+        'visible_channel', 'client_package', 'prebook_id', 's2_callback',
+        'forbid_create_role', 'only_new', 'new_comer', 'server_user_count',
+        'sync_view_group', 'app_forbid_create_role',
+      ];
+      // 每行必须和列名一一对应：32 个值
+      const rows = list.map((s, i) => [
+        s.id, s.id, s.name, publicHost, baseGamePort + i, baseGamePort + i, s.id, // 1-7
+        0, 0, i === 1 ? 1 : 0, s.status === 'maintenance' ? 1 : 0, 0, 0, 0, Number(process.env.CFG_DB_ID || 2300), 0, // 8-16
+        s.openTime, s.openTime, s.note || '', // 17-19
+        '', '', '', '', '', // 20-24
+        0, 0, 0, 0, 0, // 25-29
+        0, '', 0, // 30-32
+      ]);
+      const now = Math.floor(Date.now() / 1000);
+      const payload = [
+        0,
+        [
+          [cols, ...rows],
+          [],
+          String(list[0] ? list[0].id : 3209),
+          0, now, '', {}, 0, {}, now + 86400, [], [1], now, 0,
+        ],
+      ];
+      return {
+        reply: [20003, JSON.stringify(payload)],
+        note: `下发区服列表（${list.length} 个，20003 表格结构）`,
+      };
+    },
+
+    /* 20008：LOGIN_ENTER_SERVER —— 进服。载荷是 [客户端IP串, udid]，
+     * 原服返回 [0, 0] 表示允许
+     */
+    20008: (p) => {
+      conn.clientIp = String(p[0] || '');
+      conn.udid = String(p[1] || '');
+      return { reply: [20008, [0, 0]], note: `进服允许（udid=${conn.udid}）` };
+    },
+
+    /* 99994：登录后上报用户信息（邮箱/token/语言/时区等），原服回 [0] */
+    99994: () => ({ reply: [99994, [0]], note: '登录信息上报确认' }),
+
+    /* 90008 / 90009：传输层心跳，原服不在协议表里，空应答即可 */
+    90008: () => ({ reply: [90008, []], note: '心跳（90008）' }),
+    90009: (p) => ({ reply: [90009, p], note: '心跳回显（90009）' }),
+    90006: () => ({ reply: [90006, [18000]] }),
+  };
+}
+
+/* ============================================================
+ * 单连接
+ * ============================================================ */
+
+/**
+ * 当前连接属于哪个大区：按监听端口推算（20003 里 port = gameTcp + i）
+ */
+/**
+ * 把一批武将的 Tb_hero 行包成一条 90005 推送。
+ * 一次 build 全表拿行，避免逐条 heroRow 反复序列化全表（10 连抽/批量征兵会明显卡）。
+ * 用途：征兵（hp 列）、上阵（armyid 列）等改完武将数据后必须让客户端看到新行。
+ */
+/**
+ * 解析征兵入参，兼容客户端三种形态：
+ *   37 原服实抓 [armyId, [[heroUid, 数量], ...]]（armyId 可能是 0）
+ *   38 原服实抓 [[[heroUid, 数量, 数量], ...], 1]
+ *   兜底 [heroUid, 数量]
+ */
+function parseRecruitArgs(p) {
+  const arr = Array.isArray(p) ? p : [];
+  const isPairs = (v) => Array.isArray(v) && v.length > 0 && Array.isArray(v[0]);
+  let armyId = 0;
+  let list = [];
+  if (isPairs(arr[1])) {
+    // 第一个参数是征兵类型（0普通、1预备兵），不是部队id。
+    list = arr[1];
+  } else if (isPairs(arr[0])) {
+    list = arr[0];
+  } else if (arr.length >= 2 && !Array.isArray(arr[0])) {
+    list = [[arr[0], arr[1]]];
+  }
+  return {
+    armyId,
+    list: list.filter((x) => Array.isArray(x)).map((x) => [Number(x[0]) || 0, Number(x[1]) || 0]),
+  };
+}
+
+/** 征兵回执 + 推送（37/38 共用）；征到 0 兵时必须说明原因，否则面板和玩家都看不出发生了什么 */
+function buildRecruitReply(cmd, label, args, r, userid, serverId) {
+  const char = (r && r.char) || world.getCharacter(userid, serverId) || {};
+  const requested = (r && (r.touched || r.changed) || []).find(h => Number(h.armyId));
+  const armyId = args.armyId || (requested && Number(requested.armyId)) || world.armyIdOf(char.cityWid || 0);
+  const pushes = [];
+  if (r && r.ok) {
+    const res = schema99991.resRow(r.char);
+    if (res) pushes.push([90005, [schema99991.updateRow('Tb_user_res', res)], 40]);
+    // 满兵/资源不足也要推：客户端本地缓存的行可能停在旧值，不推就一直是旧数字
+    const rows = (r.touched && r.touched.length) ? r.touched : (r.changed || []);
+    pushes.push(...heroRowsPush(r.char, rows, 60));
+    const cityRow = world.userCityRow(r.char);
+    pushes.push([90005, [schema99991.updateRow('Tb_user_city', cityRow)], 0]);
+    if (r.total === 0 && cmd !== 35) {
+      const descriptions={full:'武将已满兵',no_res:'木材、铁矿或粮草不足',no_reserve:'预备兵不足',busy:'武将正在征兵，请先完成或取消',not_in_city:'部队需在城内待命才能征兵'};
+      const reason=(r.reasons||[]).find(x=>descriptions[x[1]]);
+      if(reason)pushes.push([90002,[cmd,descriptions[reason[1]]],0]);
+    }
+  }
+  const detail = r && r.detail ? r.detail.join(', ') : '';
+  const reasons = (r && r.reasons) || [];
+  const cnt = (k) => reasons.filter((x) => x[1] === k).length;
+  let why = '';
+  if (r && r.ok && r.total <= 0 && reasons.length) {
+    const parts = [];
+    if (cnt('full')) parts.push(`${cnt('full')} 将已满兵`);
+    if (cnt('no_res')) parts.push(`${cnt('no_res')} 将木/铁/粮不足`);
+    if (cnt('not_found')) parts.push(`${cnt('not_found')} 将不在存档`);
+    why = `，未征到兵：${parts.join('、')}`;
+  }
+  return {
+    reply: [cmd, armyId],
+    pushes,
+    note: r && r.ok ? `${label} ${r.total} 兵（${detail}）${why}` : `${label}失败：${r && r.error}`,
+  };
+}
+
+/**
+ * 1240 CHECK_HERO_RETURN 的回包体：[子协议号, 校验结果]
+ * 原服实测（8.3.8 抓包）：
+ *   75 拆解/研习  send [75, [heroUid, skillId, false, 1]] → recv [75, []]
+ *   73 觉醒       send [73, [heroUid, [cardUids], 1]]   → recv [73, []]
+ *   76 战法进阶    send [76, [skillId, [cardUids], 1]]   → recv [76, [[uid,0,0,0],…]]
+ *   611           send [611, [a, b, [cardUid], 1]]       → recv [611, [[uid,0,0,0]]]
+ * 空数组 = 校验通过，客户端才会继续发真正的协议（如拆解的 75）。
+ */
+function heroReturnPayload(p) {
+  const arr = Array.isArray(p) ? p : [];
+  const sub = Number(arr[0]) || 0;
+  const args = Array.isArray(arr[1]) ? arr[1] : arr.slice(1);
+  const rows = [];
+  if (sub === 76 || sub === 611) {
+    const cards = args.find((x) => Array.isArray(x)) || [];
+    for (const u of cards) rows.push([Number(u) || 0, 0, 0, 0]);
+  }
+  return [sub, rows];
+}
+
+function heroRowsPush(char, heroes, delay) {
+  if (!char || !Array.isArray(heroes) || !heroes.length) return [];
+  try {
+    const t = schema99991.tableIndex(char);
+    const map = new Map((t['Tb_hero'] || []).map((row) => [Number(row[0]), row]));
+    const batch = [];
+    for (const h of heroes) {
+      const row = map.get(Number(h.id));
+      if (row) batch.push(schema99991.updateRow('Tb_hero', row));
+    }
+    return batch.length ? [[90005, batch, delay || 60]] : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * 兵营（buildId 30）建成/升级后，把 Tb_hero 的 hp_max 立刻重推给客户端。
+ *
+ * ★ 为什么必须推：兵力上限 = 等级×100 + 兵营加成，兵营一升级所有武将的上限都变。
+ *   只推建筑行的话，客户端面板还停在旧上限，玩家要重登才看到「兵营升级有用」。
+ *   只推 [0, heroid_u, hp_max列, 值] 的最小更新 —— 一个角色 200+ 张卡，
+ *   推整行会到上百 KB。
+ */
+function barracksHpPush(char) {
+  if (!char) return [];
+  try {
+    world.syncBarracksLv(char);
+    const cols = schema99991.tableColumns('Tb_hero');
+    const hpCol = cols.indexOf('hp');
+    const maxCol = cols.indexOf('hp_max');
+    if (maxCol < 0) return [];
+    const ops = [];
+    for (const h of char.heroes || []) {
+      const max = world.heroHpMax(h, char);
+      const over = (Number(h.hp) || 0) > max;
+      if (Number(h.hpMax) === max && !over) continue;
+      const pair = [0, Number(h.id), maxCol, max];
+      h.hpMax = max;
+      if (hpCol >= 0 && over) { h.hp = max; pair.push(hpCol, max); }
+      ops.push([2, 'Tb_hero', pair]);
+    }
+    if (!ops.length) return [];
+    world.saveChars();
+    return [[90005, ops, 30]];
+  } catch (e) {
+    return [];
+  }
+}
+
+function resolveServerId(conn) {
+  const list = servers.list();
+  const base = (conn.cfg && conn.cfg.gameTcp) || 58209;
+  const idx = (conn.localPort || base) - base;
+  return (list[idx] && list[idx].id) || (list[0] && list[0].id) || 1;
+}
+
+function handleConnection(socket, kind, cfg) {
+  const id = ++connSeq;
+  const remote = `${socket.remoteAddress || '?'}:${socket.remotePort || 0}`;
+  const seqBase = Math.floor(Math.random() * 100000) + 1000;
+  const conn = {
+    id,
+    kind,
+    cfg,
+    localPort: socket.localPort,
+    remote,
+    ip: socket.remoteAddress || '',
+    seqBase,
+    outSeq: seqBase,
+    sdkuid: null,
+    nickname: null,
+    authed: false,
+    framesIn: 0,
+    framesOut: 0,
+    openedAt: Date.now(),
+  };
+
+  socket.setNoDelay(true);
+  socket.setKeepAlive(true, 30000);
+
+  logger.system(`TCP #${id} 已连接 ${kind === 'login' ? '登录服' : '游戏服'} ${remote}`, {
+    level: 'success',
+    connId: id,
+    port: socket.localPort,
+  });
+
+  const parser = new FrameParser('up');
+  const handlers = kind === 'login' ? loginHandlers(conn) : gameHandlers(conn);
+
+  const send = (cmd, payload, note) => {
+    // 客户端用 ujson.loads 解析所有回包，必须是合法 JSON（双引号、字符串键）
+    let plainText;
+    let frame;
+    if (cmd === 98888) {
+      // 98888 是原服二进制握手帧：[seq=0][session_id][seq_base][token:32][session_id]。
+      const sessionId = crypto.randomBytes(4).readUInt32BE(0) || 1;
+      const token = crypto.randomBytes(16).toString('hex');
+      const payload = Buffer.alloc(48);
+      payload.writeUInt32BE(0, 0);
+      payload.writeUInt32BE(sessionId, 4);
+      payload.writeUInt32BE(conn.seqBase >>> 0, 8);
+      Buffer.from(token, 'ascii').copy(payload, 12);
+      payload.writeUInt32BE(sessionId, 44);
+      const header = Buffer.alloc(8);
+      header.writeUInt32BE(4 + payload.length, 0);
+      header.writeUInt32BE(cmd, 4);
+      frame = Buffer.concat([header, payload]);
+      conn.sessionId = sessionId;
+      conn.sessionToken = token;
+      plainText = '<98888 binary greeting>';
+    } else {
+      if (typeof payload === 'string') plainText = payload;
+      else if (Buffer.isBuffer(payload)) plainText = payload;
+      else plainText = JSON.stringify(payload);
+      const plain = Buffer.isBuffer(plainText) ? plainText : Buffer.from(plainText, 'utf8');
+      frame = encodeDown(cmd, 0, plain);
+    }
+    if(conn.sdkuid){try{
+      if(cmd===90005)sessionState.remember(conn.sdkuid,resolveServerId(conn),payload);
+      if(cmd===99991){const packet=typeof payload==='string'?JSON.parse(payload):payload;
+        const operations=[];
+        for(const group of Array.isArray(packet&&packet[4])?packet[4]:[])if(Array.isArray(group))for(const entry of group.slice(1))if(Array.isArray(entry)&&typeof entry[0]==='string'&&Array.isArray(entry[1]))for(const row of entry[1])operations.push([1,entry[0],row]);
+        sessionState.remember(conn.sdkuid,resolveServerId(conn),operations);
+      }
+    }catch(e){logger.system('重连行历史保存失败：'+e.message,{level:'error'});}}
+    const seq = ++conn.outSeq; // 仅用于日志排序，不进帧
+    try {
+      socket.write(frame);
+    } catch (e) {
+      logger.system(`TCP #${id} 写失败：${e.message}`, { level: 'error', connId: id });
+      return;
+    }
+    conn.framesOut++;
+    logger.tcp({
+      direction: 'out',
+      connId: id,
+      port: socket.localPort,
+      remote,
+      cmd,
+      cmdName: cmdName(cmd),
+      seq,
+      payload: plainText.length > 4000 ? plainText.slice(0, 4000) + '…' : plainText,
+      bytes: frame.length,
+      hex: hexDump(frame),
+      note,
+    });
+  };
+
+  // 游戏服连接登记到在线表：行军到点要按 userid 找回来主动推包
+  if (kind === 'game') LIVE.set(id, { conn, send });
+
+  socket.on('data', (chunk) => {
+    let frames;
+    try {
+      frames = parser.push(chunk);
+    } catch (e) {
+      logger.system(`TCP #${id} 拆帧失败：${e.message}，断开连接`, { level: 'error', connId: id });
+      socket.destroy();
+      return;
+    }
+
+    for (const f of frames) {
+      conn.framesIn++;
+      const parsed = tryParse(f.plainText);
+      const authInfo = describeAuth(f, conn);
+
+      logger.tcp({
+        direction: 'in',
+        connId: id,
+        port: socket.localPort,
+        remote,
+        cmd: f.cmd,
+        cmdName: cmdName(f.cmd),
+        seq: f.seq,
+        serverId: kind === 'login' ? f.serverId : f.serverId,
+        payload: f.plainText.length > 4000 ? f.plainText.slice(0, 4000) + '…' : f.plainText,
+        parsed: parsed.ok ? parsed.value : undefined,
+        parseError: parsed.ok ? undefined : parsed.error,
+        bytes: f.total,
+        hex: hexDump(f.raw),
+        auth: authInfo,
+        note: parsed.ok ? undefined : '明文不是标准紧凑序列化，仅展示原文',
+      });
+
+      // 按实抓时序：客户端先发 99992，服务端再依次回 98888 与登录结果 99992。
+      if (kind === 'login' && f.cmd === 99992 && !conn.loginGreetingSent) {
+        conn.loginGreetingSent = true;
+        send(98888, null, `序号协商（seq_base=${conn.seqBase}）`);
+      }
+
+      if(conn.identityConflict || (kind==='game'&&!conn.sdkuid&&![99991,99992].includes(f.cmd))){
+        if(!conn.invalidNotified){send(90007,null,'会话失效，请重新登录');conn.invalidNotified=true;}
+        continue;
+      }
+      const h = handlers[f.cmd];
+      if (!h) {
+        // 没专门实现：用真实会话里抓到的报文样本兜底（空数组会让客户端 IndexError）
+        const sample = cmdSamples.get(f.cmd, { uid: conn.sdkuid, name: conn.nickname });
+        if (sample !== null) {
+          send(f.cmd, sample, `样本应答（${cmdName(f.cmd)}）`);
+        } else {
+          logger.system(`TCP #${id} 未实现的消息号 ${f.cmd}（${cmdName(f.cmd)}），无样本，空应答`, {
+            level: 'warn',
+            connId: id,
+          });
+          send(f.cmd, [], '未实现的消息号，空应答');
+        }
+        continue;
+      }
+
+      let res;
+      try {
+        res = h(parsed.ok ? parsed.value : []);
+      } catch (e) {
+        logger.system(`TCP #${id} 处理 ${f.cmd} 出错：${e.message}`, { level: 'error', connId: id });
+        send(f.cmd, [], '处理异常');
+        continue;
+      }
+      if (!res) continue;
+      if(res.reply&&res.reply[0]===90007){send(90007,null,res.note);continue;}
+      bindSession(conn);
+      if(kind==='game'&&conn.sdkuid&&!conn.resynced){
+        const sync=()=>{
+          conn.resyncTimer=null;
+          if(conn.resynced||socket.destroyed)return;
+          try{for(const [cmd,payload,note] of reconnectFrames(conn))send(cmd,payload,note);conn.resynced=true;}
+          catch(e){logger.system('重连补同步失败：'+e.message,{level:'error',connId:conn.id});}
+        };
+        // 新登录很快会发99991；给其优先完成原生初始化，纯心跳重连再补缓存。
+        if([694,90006,25].includes(f.cmd)){if(!conn.resyncTimer)conn.resyncTimer=setTimeout(sync,500);}
+        else sync();
+      }
+      if (kind === 'game' && [6,13,14,16,19,30,31,35,37,38,70,71,72,73,75,76,80,85,400].includes(f.cmd) && world.taskCfg().native) {
+        const char = world.getCharacter(resolveUid(conn), resolveServerId(conn));
+        if (char) res.pushes = (res.pushes || []).concat(taskProgressPushes(char).map(([cmd,payload])=>[cmd,payload,0]));
+      }
+
+      const sendPushes = () => {
+        for (const [pcmd, ppayload, delay] of res.pushes) {
+          const fire = () => {
+            if (!socket.destroyed) send(pcmd, ppayload, `推送（由 ${f.cmd} 触发）`);
+          };
+          delay ? setTimeout(fire, delay) : fire();
+        }
+      };
+      // 原服部分包是「先推 DB 变更、再回执」（如抽卡 301：90005 早约 150ms）。
+      // 客户端在 onCallback 里会立刻读表，顺序反了就取不到刚写入的数据。
+      if (res.pushFirst && res.pushes) sendPushes();
+      if (res.reply) {
+        const [rcmd, rpayload] = res.reply;
+        send(rcmd, rpayload, res.note);
+      }
+      if (!res.pushFirst && res.pushes) sendPushes();
+    }
+  });
+
+  socket.on('error', (e) => {
+    logger.system(`TCP #${id} 连接错误：${e.message}`, { level: 'error', connId: id });
+  });
+
+  socket.on('close', () => {
+    LIVE.delete(id);
+    const secs = ((Date.now() - conn.openedAt) / 1000).toFixed(1);
+    logger.system(
+      `TCP #${id} 断开 ${remote}（收 ${conn.framesIn} 帧 / 发 ${conn.framesOut} 帧 / 存活 ${secs}s）`,
+      { connId: id }
+    );
+  });
+
+  return conn;
+}
+
+/** 解析 36 字节身份证明 */
+function describeAuth(frame,conn) {
+  const auth=frame.auth,candidates=[auth.subarray(4,36),auth.subarray(8,36)].map(b=>b.toString('utf8').replace(/\0/g,'').trim()).filter(t=>/^[\x20-\x7e]{16,}$/.test(t));
+  const first=auth.readUInt32BE(0)===0;
+  conn.headerToken=candidates[0]||null;
+  const rec=candidates.map(ticket=>store.findTokenByPrefix(ticket)||sessionState.find(ticket,resolveServerId(conn))).find(Boolean);
+  if(rec&&Number(rec.sdkuid||rec.uid)){
+    const uid=Number(rec.sdkuid||rec.uid);
+    if(conn.sdkuid&&Number(conn.sdkuid)!==uid){conn.identityConflict=true;return {mode:'conflict',verdict:'会话身份冲突'};}
+    conn.sdkuid=uid;
+  }
+  return {mode:first?'first-frame':'session',verdict:conn.sdkuid?'有效票据/绑定会话身份已确认':'会话未知，需重新登录'};
+}
+
+/* ============================================================
+ * 启动
+ * ============================================================ */
+
+function startTcpServers(cfg) {
+  // 行军到点结算（每秒扫一次；服务重启后也能补结算已过期的行军）
+  const marchTimer = setInterval(tickMarches, 1000);
+  if (marchTimer.unref) marchTimer.unref();
+
+  const make = (kind, port, label) => {
+    const server = net.createServer((s) => handleConnection(s, kind, cfg));
+    server.on('error', (e) => {
+      logger.system(`TCP ${label}(${port}) 启动失败：${e.message}`, { level: 'error' });
+      console.error(`[!] TCP ${label} ${port} 启动失败: ${e.message}`);
+    });
+    server.listen(port, cfg.host, () => {
+      logger.system(`TCP ${label} 已监听 ${cfg.host}:${port}`, { level: 'success' });
+    });
+    return server;
+  };
+
+  // 每个大区一个游戏端口：gameTcp + i（20003 下发的 port 就是这么算的）
+  const count = Math.max(Number(process.env.GAME_TCP_COUNT || 8), 1);
+  const games = [];
+  for (let i = 0; i < count; i++) {
+    games.push(make('game', cfg.gameTcp + i, i === 0 ? '游戏服' : `游戏服#${i + 1}`));
+  }
+
+  return {
+    login: make('login', cfg.loginTcp, '登录服'),
+    games,
+  };
+}
+
+/**
+ * GM 发钱后主动刷客户端顶栏：把 Tb_user 整行推 90005。
+ * 客户端离线时返回 0，值已落存档，下次 99991 同步依旧生效。
+ */
+function pushUserRow(userid, serverId, char) {
+  let row;
+  try {
+    row = world.userRow(char);
+  } catch (e) {
+    logger.system(`GM 推送 Tb_user 失败：${e.message}`, { level: 'error' });
+    return 0;
+  }
+  return pushFramesTo(userid, serverId, [[90005, [schema99991.updateRow('Tb_user', row)], 'GM 发放货币']]);
+}
+
+/** GM 发战法经验后主动刷客户端 Tb_user_res（列91） */
+function pushResRow(userid, serverId, char) {
+  let row;
+  try {
+    row = schema99991.resRow(char);
+  } catch (e) {
+    logger.system(`GM 推送 Tb_user_res 失败：${e.message}`, { level: 'error' });
+    return 0;
+  }
+  if (!row) return 0;
+  return pushFramesTo(userid, serverId, [
+    [90005, [schema99991.updateRow('Tb_user_res', row)], 'GM 发放战法经验'],
+  ]);
+}
+
+module.exports = { startTcpServers, pushFramesTo, pushUserRow, pushResRow, heroReturnPayload, barracksHpPush };

@@ -1,0 +1,2155 @@
+{
+  "source": "cfg/client_dump/cfg_dump/tb_cfg_build.json",
+  "generatedAt": "2026-12-14T02:36:41.976Z",
+  "byCityType": {
+    "1": {
+      "10": 8,
+      "13": 20,
+      "20": 20,
+      "21": 20,
+      "22": 20,
+      "23": 20,
+      "24": 20,
+      "25": 1,
+      "30": 20,
+      "31": 10,
+      "32": 10,
+      "33": 10,
+      "34": 10,
+      "35": 10,
+      "36": 20,
+      "37": 10,
+      "40": 5,
+      "42": 5,
+      "43": 30,
+      "44": 3,
+      "51": 10,
+      "52": 10,
+      "53": 10,
+      "54": 10,
+      "61": 5,
+      "62": 6,
+      "63": 5,
+      "64": 5,
+      "65": 5,
+      "66": 10,
+      "67": 3,
+      "160": 10
+    },
+    "3": {
+      "12": 5,
+      "13": 10,
+      "20": 10,
+      "21": 10,
+      "22": 10,
+      "23": 10,
+      "24": 10,
+      "25": 1,
+      "37": 5,
+      "40": 3,
+      "42": 3,
+      "61": 5,
+      "62": 6,
+      "63": 5,
+      "66": 5,
+      "67": 3,
+      "81": 5,
+      "82": 5
+    },
+    "4": {
+      "11": 5
+    },
+    "8": {
+      "90": 1,
+      "95": 1,
+      "96": 1,
+      "97": 1,
+      "98": 1,
+      "99": 1,
+      "193": 1
+    },
+    "11": {
+      "46": 1
+    },
+    "14": {
+      "70": 1
+    },
+    "19": {
+      "10": 8,
+      "13": 20,
+      "20": 20,
+      "21": 20,
+      "22": 20,
+      "23": 20,
+      "24": 20,
+      "25": 1,
+      "30": 20,
+      "31": 10,
+      "32": 10,
+      "33": 10,
+      "34": 10,
+      "35": 10,
+      "36": 20,
+      "37": 10,
+      "40": 5,
+      "42": 5,
+      "43": 30,
+      "44": 3,
+      "51": 10,
+      "52": 10,
+      "53": 10,
+      "54": 10,
+      "61": 5,
+      "62": 6,
+      "63": 5,
+      "64": 5,
+      "65": 5,
+      "66": 10,
+      "67": 3,
+      "160": 10
+    },
+    "29": {
+      "30": 20,
+      "31": 10,
+      "32": 10,
+      "33": 10,
+      "34": 10,
+      "35": 10,
+      "36": 10,
+      "37": 10,
+      "40": 5,
+      "42": 5,
+      "44": 3,
+      "51": 10,
+      "52": 10,
+      "53": 10,
+      "54": 10,
+      "83": 3,
+      "84": 5,
+      "100": 5,
+      "160": 10
+    },
+    "57": {
+      "10": 8,
+      "13": 20,
+      "20": 30,
+      "21": 20,
+      "22": 20,
+      "23": 20,
+      "24": 20,
+      "25": 1,
+      "30": 20,
+      "31": 10,
+      "32": 10,
+      "33": 10,
+      "34": 10,
+      "35": 10,
+      "36": 20,
+      "37": 10,
+      "40": 5,
+      "42": 5,
+      "43": 30,
+      "44": 3,
+      "51": 10,
+      "52": 10,
+      "53": 10,
+      "54": 10,
+      "64": 5,
+      "65": 5,
+      "160": 10
+    },
+    "75": {
+      "201": 1
+    },
+    "76": {
+      "202": 1,
+      "203": 1,
+      "204": 1,
+      "205": 1
+    }
+  },
+  "records": {
+    "1": {
+      "id": 1,
+      "buildId": 10,
+      "cityType": 1,
+      "name": "城主府",
+      "maxLevel": 8,
+      "preCondition": []
+    },
+    "2": {
+      "id": 2,
+      "buildId": 11,
+      "cityType": 4,
+      "name": "要塞",
+      "maxLevel": 5,
+      "preCondition": []
+    },
+    "3": {
+      "id": 3,
+      "buildId": 12,
+      "cityType": 3,
+      "name": "都督府",
+      "maxLevel": 5,
+      "preCondition": []
+    },
+    "4": {
+      "id": 4,
+      "buildId": 13,
+      "cityType": 1,
+      "name": "民居",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "5": {
+      "id": 5,
+      "buildId": 20,
+      "cityType": 1,
+      "name": "仓库",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          13,
+          1
+        ]
+      ]
+    },
+    "6": {
+      "id": 6,
+      "buildId": 21,
+      "cityType": 1,
+      "name": "伐木场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "7": {
+      "id": 7,
+      "buildId": 22,
+      "cityType": 1,
+      "name": "采石场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "8": {
+      "id": 8,
+      "buildId": 23,
+      "cityType": 1,
+      "name": "炼铁场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "9": {
+      "id": 9,
+      "buildId": 24,
+      "cityType": 1,
+      "name": "磨坊",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "10": {
+      "id": 10,
+      "buildId": 25,
+      "cityType": 1,
+      "name": "集市",
+      "maxLevel": 1,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "11": {
+      "id": 11,
+      "buildId": 30,
+      "cityType": 1,
+      "name": "兵营",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "12": {
+      "id": 12,
+      "buildId": 31,
+      "cityType": 1,
+      "name": "点将台(汉)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          4
+        ]
+      ]
+    },
+    "13": {
+      "id": 13,
+      "buildId": 32,
+      "cityType": 1,
+      "name": "点将台(魏)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "14": {
+      "id": 14,
+      "buildId": 33,
+      "cityType": 1,
+      "name": "点将台(蜀)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "15": {
+      "id": 15,
+      "buildId": 34,
+      "cityType": 1,
+      "name": "点将台(吴)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "16": {
+      "id": 16,
+      "buildId": 35,
+      "cityType": 1,
+      "name": "点将台(群)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          32,
+          1
+        ],
+        [
+          33,
+          1
+        ],
+        [
+          34,
+          1
+        ]
+      ]
+    },
+    "17": {
+      "id": 17,
+      "buildId": 37,
+      "cityType": 1,
+      "name": "募兵所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "18": {
+      "id": 18,
+      "buildId": 40,
+      "cityType": 1,
+      "name": "校场",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "19": {
+      "id": 19,
+      "buildId": 42,
+      "cityType": 1,
+      "name": "前锋营",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          4
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "20": {
+      "id": 20,
+      "buildId": 43,
+      "cityType": 1,
+      "name": "社稷坛",
+      "maxLevel": 30,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          64,
+          4
+        ],
+        [
+          65,
+          4
+        ]
+      ]
+    },
+    "21": {
+      "id": 21,
+      "buildId": 44,
+      "cityType": 1,
+      "name": "封禅台",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          30,
+          10
+        ]
+      ]
+    },
+    "22": {
+      "id": 22,
+      "buildId": 51,
+      "cityType": 1,
+      "name": "尚武营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "23": {
+      "id": 23,
+      "buildId": 52,
+      "cityType": 1,
+      "name": "铁壁营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "24": {
+      "id": 24,
+      "buildId": 53,
+      "cityType": 1,
+      "name": "军机营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "25": {
+      "id": 25,
+      "buildId": 54,
+      "cityType": 1,
+      "name": "疾风营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "26": {
+      "id": 26,
+      "buildId": 61,
+      "cityType": 1,
+      "name": "城墙",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "27": {
+      "id": 27,
+      "buildId": 62,
+      "cityType": 1,
+      "name": "女墙",
+      "maxLevel": 6,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          61,
+          5
+        ]
+      ]
+    },
+    "28": {
+      "id": 28,
+      "buildId": 66,
+      "cityType": 1,
+      "name": "警戒所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          61,
+          2
+        ]
+      ]
+    },
+    "29": {
+      "id": 29,
+      "buildId": 67,
+      "cityType": 1,
+      "name": "守将府",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          66,
+          5
+        ]
+      ]
+    },
+    "30": {
+      "id": 30,
+      "buildId": 63,
+      "cityType": 1,
+      "name": "烽火台",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          66,
+          3
+        ]
+      ]
+    },
+    "31": {
+      "id": 31,
+      "buildId": 64,
+      "cityType": 1,
+      "name": "武神巨像",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "32": {
+      "id": 32,
+      "buildId": 65,
+      "cityType": 1,
+      "name": "沙盘阵图",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "33": {
+      "id": 33,
+      "buildId": 36,
+      "cityType": 1,
+      "name": "预备役所",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "34": {
+      "id": 34,
+      "buildId": 95,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "35": {
+      "id": 35,
+      "buildId": 96,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "36": {
+      "id": 36,
+      "buildId": 97,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "37": {
+      "id": 37,
+      "buildId": 98,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "38": {
+      "id": 38,
+      "buildId": 99,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "39": {
+      "id": 39,
+      "buildId": 90,
+      "cityType": 8,
+      "name": "太守府",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "40": {
+      "id": 40,
+      "buildId": 13,
+      "cityType": 3,
+      "name": "民居",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          1
+        ]
+      ]
+    },
+    "41": {
+      "id": 41,
+      "buildId": 20,
+      "cityType": 3,
+      "name": "仓库",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "42": {
+      "id": 42,
+      "buildId": 21,
+      "cityType": 3,
+      "name": "伐木场",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "43": {
+      "id": 43,
+      "buildId": 22,
+      "cityType": 3,
+      "name": "采石场",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          3
+        ]
+      ]
+    },
+    "44": {
+      "id": 44,
+      "buildId": 23,
+      "cityType": 3,
+      "name": "炼铁场",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "45": {
+      "id": 45,
+      "buildId": 24,
+      "cityType": 3,
+      "name": "磨坊",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          12,
+          3
+        ]
+      ]
+    },
+    "46": {
+      "id": 46,
+      "buildId": 25,
+      "cityType": 3,
+      "name": "集市",
+      "maxLevel": 1,
+      "preCondition": [
+        [
+          12,
+          5
+        ]
+      ]
+    },
+    "47": {
+      "id": 47,
+      "buildId": 37,
+      "cityType": 3,
+      "name": "募兵所",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "48": {
+      "id": 48,
+      "buildId": 40,
+      "cityType": 3,
+      "name": "校场",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          12,
+          1
+        ]
+      ]
+    },
+    "49": {
+      "id": 49,
+      "buildId": 42,
+      "cityType": 3,
+      "name": "前锋营",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          12,
+          3
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "50": {
+      "id": 50,
+      "buildId": 61,
+      "cityType": 3,
+      "name": "城墙",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          2
+        ]
+      ]
+    },
+    "51": {
+      "id": 51,
+      "buildId": 62,
+      "cityType": 3,
+      "name": "女墙",
+      "maxLevel": 6,
+      "preCondition": [
+        [
+          12,
+          3
+        ],
+        [
+          61,
+          5
+        ]
+      ]
+    },
+    "52": {
+      "id": 52,
+      "buildId": 66,
+      "cityType": 3,
+      "name": "警戒所",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          3
+        ],
+        [
+          61,
+          2
+        ]
+      ]
+    },
+    "53": {
+      "id": 53,
+      "buildId": 67,
+      "cityType": 3,
+      "name": "守将府",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          12,
+          4
+        ],
+        [
+          66,
+          5
+        ]
+      ]
+    },
+    "54": {
+      "id": 54,
+      "buildId": 63,
+      "cityType": 3,
+      "name": "烽火台",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          4
+        ],
+        [
+          66,
+          3
+        ]
+      ]
+    },
+    "55": {
+      "id": 55,
+      "buildId": 82,
+      "cityType": 3,
+      "name": "技工所",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          4
+        ]
+      ]
+    },
+    "56": {
+      "id": 56,
+      "buildId": 81,
+      "cityType": 3,
+      "name": "钱庄",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          12,
+          4
+        ]
+      ]
+    },
+    "57": {
+      "id": 57,
+      "buildId": 100,
+      "cityType": 29,
+      "name": "将军府",
+      "maxLevel": 5,
+      "preCondition": []
+    },
+    "58": {
+      "id": 58,
+      "buildId": 40,
+      "cityType": 29,
+      "name": "校场",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          100,
+          1
+        ]
+      ]
+    },
+    "59": {
+      "id": 59,
+      "buildId": 42,
+      "cityType": 29,
+      "name": "前锋营",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          100,
+          3
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "60": {
+      "id": 60,
+      "buildId": 37,
+      "cityType": 29,
+      "name": "募兵所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "62": {
+      "id": 62,
+      "buildId": 83,
+      "cityType": 29,
+      "name": "塔楼",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          100,
+          3
+        ]
+      ]
+    },
+    "63": {
+      "id": 63,
+      "buildId": 84,
+      "cityType": 29,
+      "name": "酒馆",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          100,
+          3
+        ]
+      ]
+    },
+    "64": {
+      "id": 64,
+      "buildId": 51,
+      "cityType": 29,
+      "name": "尚武营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          2
+        ]
+      ]
+    },
+    "65": {
+      "id": 65,
+      "buildId": 52,
+      "cityType": 29,
+      "name": "铁壁营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          1
+        ]
+      ]
+    },
+    "66": {
+      "id": 66,
+      "buildId": 53,
+      "cityType": 29,
+      "name": "军机营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          2
+        ]
+      ]
+    },
+    "67": {
+      "id": 67,
+      "buildId": 54,
+      "cityType": 29,
+      "name": "疾风营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          1
+        ]
+      ]
+    },
+    "68": {
+      "id": 68,
+      "buildId": 30,
+      "cityType": 29,
+      "name": "兵营",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          100,
+          5
+        ]
+      ]
+    },
+    "69": {
+      "id": 69,
+      "buildId": 36,
+      "cityType": 29,
+      "name": "预备役所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "70": {
+      "id": 70,
+      "buildId": 10,
+      "cityType": 19,
+      "name": "城主府",
+      "maxLevel": 8,
+      "preCondition": []
+    },
+    "71": {
+      "id": 71,
+      "buildId": 13,
+      "cityType": 19,
+      "name": "民居",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "72": {
+      "id": 72,
+      "buildId": 20,
+      "cityType": 19,
+      "name": "仓库",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          13,
+          1
+        ]
+      ]
+    },
+    "73": {
+      "id": 73,
+      "buildId": 21,
+      "cityType": 19,
+      "name": "伐木场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "74": {
+      "id": 74,
+      "buildId": 22,
+      "cityType": 19,
+      "name": "采石场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "75": {
+      "id": 75,
+      "buildId": 23,
+      "cityType": 19,
+      "name": "炼铁场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "76": {
+      "id": 76,
+      "buildId": 24,
+      "cityType": 19,
+      "name": "磨坊",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "77": {
+      "id": 77,
+      "buildId": 25,
+      "cityType": 19,
+      "name": "集市",
+      "maxLevel": 1,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "78": {
+      "id": 78,
+      "buildId": 30,
+      "cityType": 19,
+      "name": "兵营",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "79": {
+      "id": 79,
+      "buildId": 31,
+      "cityType": 19,
+      "name": "点将台(汉)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          4
+        ]
+      ]
+    },
+    "80": {
+      "id": 80,
+      "buildId": 32,
+      "cityType": 19,
+      "name": "点将台(魏)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "81": {
+      "id": 81,
+      "buildId": 33,
+      "cityType": 19,
+      "name": "点将台(蜀)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "82": {
+      "id": 82,
+      "buildId": 34,
+      "cityType": 19,
+      "name": "点将台(吴)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "83": {
+      "id": 83,
+      "buildId": 35,
+      "cityType": 19,
+      "name": "点将台(群)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          32,
+          1
+        ],
+        [
+          33,
+          1
+        ],
+        [
+          34,
+          1
+        ]
+      ]
+    },
+    "84": {
+      "id": 84,
+      "buildId": 37,
+      "cityType": 19,
+      "name": "募兵所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "85": {
+      "id": 85,
+      "buildId": 40,
+      "cityType": 19,
+      "name": "校场",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "86": {
+      "id": 86,
+      "buildId": 42,
+      "cityType": 19,
+      "name": "前锋营",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          4
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "87": {
+      "id": 87,
+      "buildId": 43,
+      "cityType": 19,
+      "name": "社稷坛",
+      "maxLevel": 30,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          64,
+          4
+        ],
+        [
+          65,
+          4
+        ]
+      ]
+    },
+    "88": {
+      "id": 88,
+      "buildId": 44,
+      "cityType": 19,
+      "name": "封禅台",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          30,
+          10
+        ]
+      ]
+    },
+    "89": {
+      "id": 89,
+      "buildId": 51,
+      "cityType": 19,
+      "name": "尚武营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "90": {
+      "id": 90,
+      "buildId": 52,
+      "cityType": 19,
+      "name": "铁壁营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "91": {
+      "id": 91,
+      "buildId": 53,
+      "cityType": 19,
+      "name": "军机营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "92": {
+      "id": 92,
+      "buildId": 54,
+      "cityType": 19,
+      "name": "疾风营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "93": {
+      "id": 93,
+      "buildId": 61,
+      "cityType": 19,
+      "name": "城墙",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          4
+        ]
+      ]
+    },
+    "94": {
+      "id": 94,
+      "buildId": 62,
+      "cityType": 19,
+      "name": "女墙",
+      "maxLevel": 6,
+      "preCondition": [
+        [
+          10,
+          5
+        ],
+        [
+          61,
+          5
+        ]
+      ]
+    },
+    "95": {
+      "id": 95,
+      "buildId": 66,
+      "cityType": 19,
+      "name": "警戒所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ],
+        [
+          61,
+          2
+        ]
+      ]
+    },
+    "96": {
+      "id": 96,
+      "buildId": 67,
+      "cityType": 19,
+      "name": "守将府",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          66,
+          5
+        ]
+      ]
+    },
+    "97": {
+      "id": 97,
+      "buildId": 63,
+      "cityType": 19,
+      "name": "烽火台",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          66,
+          3
+        ]
+      ]
+    },
+    "98": {
+      "id": 98,
+      "buildId": 64,
+      "cityType": 19,
+      "name": "武神巨像",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "99": {
+      "id": 99,
+      "buildId": 65,
+      "cityType": 19,
+      "name": "沙盘阵图",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "100": {
+      "id": 100,
+      "buildId": 36,
+      "cityType": 19,
+      "name": "预备役所",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "101": {
+      "id": 101,
+      "buildId": 70,
+      "cityType": 14,
+      "name": "瞭望塔",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "103": {
+      "id": 103,
+      "buildId": 46,
+      "cityType": 11,
+      "name": "斥候营地",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "200": {
+      "id": 200,
+      "buildId": 44,
+      "cityType": 29,
+      "name": "封禅台",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          100,
+          5
+        ],
+        [
+          30,
+          10
+        ]
+      ]
+    },
+    "202": {
+      "id": 202,
+      "buildId": 160,
+      "cityType": 1,
+      "name": "点将台(晋)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "204": {
+      "id": 204,
+      "buildId": 160,
+      "cityType": 19,
+      "name": "点将台(晋)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "210": {
+      "id": 210,
+      "buildId": 193,
+      "cityType": 8,
+      "name": "县署",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "211": {
+      "id": 211,
+      "buildId": 202,
+      "cityType": 76,
+      "name": "采垦场",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "212": {
+      "id": 212,
+      "buildId": 203,
+      "cityType": 76,
+      "name": "采垦场",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "213": {
+      "id": 213,
+      "buildId": 204,
+      "cityType": 76,
+      "name": "采垦场",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "214": {
+      "id": 214,
+      "buildId": 205,
+      "cityType": 76,
+      "name": "采垦场",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "215": {
+      "id": 215,
+      "buildId": 201,
+      "cityType": 75,
+      "name": "景台",
+      "maxLevel": 1,
+      "preCondition": []
+    },
+    "216": {
+      "id": 216,
+      "buildId": 37,
+      "cityType": 19,
+      "name": "募兵所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "217": {
+      "id": 217,
+      "buildId": 40,
+      "cityType": 19,
+      "name": "校场",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "218": {
+      "id": 218,
+      "buildId": 42,
+      "cityType": 19,
+      "name": "前锋营",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          4
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "301": {
+      "id": 301,
+      "buildId": 10,
+      "cityType": 57,
+      "name": "城主府",
+      "maxLevel": 8,
+      "preCondition": []
+    },
+    "302": {
+      "id": 302,
+      "buildId": 13,
+      "cityType": 57,
+      "name": "民居",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "303": {
+      "id": 303,
+      "buildId": 20,
+      "cityType": 57,
+      "name": "仓库",
+      "maxLevel": 30,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          13,
+          1
+        ]
+      ]
+    },
+    "304": {
+      "id": 304,
+      "buildId": 21,
+      "cityType": 57,
+      "name": "伐木场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "305": {
+      "id": 305,
+      "buildId": 22,
+      "cityType": 57,
+      "name": "采石场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "306": {
+      "id": 306,
+      "buildId": 23,
+      "cityType": 57,
+      "name": "炼铁场",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "307": {
+      "id": 307,
+      "buildId": 24,
+      "cityType": 57,
+      "name": "磨坊",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "308": {
+      "id": 308,
+      "buildId": 25,
+      "cityType": 57,
+      "name": "集市",
+      "maxLevel": 1,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "309": {
+      "id": 309,
+      "buildId": 30,
+      "cityType": 57,
+      "name": "兵营",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "310": {
+      "id": 310,
+      "buildId": 31,
+      "cityType": 57,
+      "name": "点将台(汉)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          4
+        ]
+      ]
+    },
+    "311": {
+      "id": 311,
+      "buildId": 32,
+      "cityType": 57,
+      "name": "点将台(魏)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "312": {
+      "id": 312,
+      "buildId": 33,
+      "cityType": 57,
+      "name": "点将台(蜀)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "313": {
+      "id": 313,
+      "buildId": 34,
+      "cityType": 57,
+      "name": "点将台(吴)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          5
+        ]
+      ]
+    },
+    "314": {
+      "id": 314,
+      "buildId": 35,
+      "cityType": 57,
+      "name": "点将台(群)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ],
+        [
+          32,
+          1
+        ],
+        [
+          33,
+          1
+        ],
+        [
+          34,
+          1
+        ]
+      ]
+    },
+    "315": {
+      "id": 315,
+      "buildId": 37,
+      "cityType": 57,
+      "name": "募兵所",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ],
+        [
+          40,
+          2
+        ]
+      ]
+    },
+    "316": {
+      "id": 316,
+      "buildId": 40,
+      "cityType": 57,
+      "name": "校场",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    "317": {
+      "id": 317,
+      "buildId": 42,
+      "cityType": 57,
+      "name": "前锋营",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          4
+        ],
+        [
+          37,
+          5
+        ]
+      ]
+    },
+    "318": {
+      "id": 318,
+      "buildId": 43,
+      "cityType": 57,
+      "name": "社稷坛",
+      "maxLevel": 30,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          64,
+          4
+        ],
+        [
+          65,
+          4
+        ]
+      ]
+    },
+    "319": {
+      "id": 319,
+      "buildId": 44,
+      "cityType": 57,
+      "name": "封禅台",
+      "maxLevel": 3,
+      "preCondition": [
+        [
+          10,
+          8
+        ],
+        [
+          30,
+          10
+        ]
+      ]
+    },
+    "320": {
+      "id": 320,
+      "buildId": 51,
+      "cityType": 57,
+      "name": "尚武营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "321": {
+      "id": 321,
+      "buildId": 52,
+      "cityType": 57,
+      "name": "铁壁营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "322": {
+      "id": 322,
+      "buildId": 53,
+      "cityType": 57,
+      "name": "军机营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "323": {
+      "id": 323,
+      "buildId": 54,
+      "cityType": 57,
+      "name": "疾风营",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "324": {
+      "id": 324,
+      "buildId": 64,
+      "cityType": 57,
+      "name": "武神巨像",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "325": {
+      "id": 325,
+      "buildId": 65,
+      "cityType": 57,
+      "name": "沙盘阵图",
+      "maxLevel": 5,
+      "preCondition": [
+        [
+          10,
+          7
+        ]
+      ]
+    },
+    "326": {
+      "id": 326,
+      "buildId": 36,
+      "cityType": 57,
+      "name": "预备役所",
+      "maxLevel": 20,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "327": {
+      "id": 327,
+      "buildId": 160,
+      "cityType": 57,
+      "name": "点将台(晋)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          10,
+          6
+        ]
+      ]
+    },
+    "328": {
+      "id": 328,
+      "buildId": 31,
+      "cityType": 29,
+      "name": "点将台(汉)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "329": {
+      "id": 329,
+      "buildId": 32,
+      "cityType": 29,
+      "name": "点将台(魏)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "330": {
+      "id": 330,
+      "buildId": 33,
+      "cityType": 29,
+      "name": "点将台(蜀)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "331": {
+      "id": 331,
+      "buildId": 34,
+      "cityType": 29,
+      "name": "点将台(吴)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "332": {
+      "id": 332,
+      "buildId": 35,
+      "cityType": 29,
+      "name": "点将台(群)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          4
+        ]
+      ]
+    },
+    "333": {
+      "id": 333,
+      "buildId": 160,
+      "cityType": 29,
+      "name": "点将台(晋)",
+      "maxLevel": 10,
+      "preCondition": [
+        [
+          100,
+          5
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,62 @@
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert/strict');
+const root = path.resolve(__dirname, '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stzb-troop-'));
+try {
+  fs.cpSync(path.join(root, 'lib'), path.join(tmp, 'lib'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'data'));
+  for (const e of fs.readdirSync(path.join(root, 'data'), { withFileTypes: true }))
+    if (e.isFile() && e.name.endsWith('.json'))
+      fs.copyFileSync(path.join(root, 'data', e.name), path.join(tmp, 'data', e.name));
+  fs.cpSync(path.join(root, 'data/map'), path.join(tmp, 'data/map'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'data/characters.json'), '{}');
+  const world = require(path.join(tmp, 'lib/world'));
+  const t = require(path.join(tmp, 'lib/hero-type'));
+  const troop = require(path.join(tmp, 'lib/hero-troop-features'));
+  const battle = require(path.join(tmp, 'lib/battle'));
+  const uid = 998877662, sid = 9993;
+  const { char } = world.ensureCharacter(uid, sid, '兵种测试');
+  char.heroes = []; char.armies = [];
+  const add = id => world.addHero(uid, sid, id, { level: 30, deferSave: true }).hero;
+  const cfg = require(path.join(tmp, 'data/hero_cfg.json'));
+  const findId = (quality, type) => Number(Object.keys(cfg).find(id =>
+    Number(cfg[id].f4) === quality && Number(cfg[id].f6) === type && world.isRealHero(id)));
+  const h = add(findId(4, 3));
+  const mats = Array.from({length: 10}, () => add(findId(3, 3)).id);
+  world.ensureRes(char).skill = 5000;
+  h.level = 29;
+  assert.equal(t.unlock(uid, sid, h.id, 1342, mats).ok, false);
+  h.level = 30;
+  assert.equal(t.unlock(uid, sid, h.id, 1342, mats).ok, true);
+  assert.equal(t.change(uid, sid, h.id, 13).ok, true);
+  assert.equal(world.ensureRes(char).skill, 4200);
+  assert.equal(t.learn(uid, sid, h.id, 13, 0, 3101).ok, false);
+  assert.equal(t.learn(uid, sid, h.id, 13, 0, 3303).ok, true);
+  assert.equal(world.ensureRes(char).skill, 3800);
+  assert.equal(t.learn(uid, sid, h.id, 13, 1, 3304).ok, false);
+  assert.deepEqual(troop.activeIds(h, 13), [1313, 3303]);
+  assert.deepEqual(troop.activeIds(h, 3), []);
+  assert(battle.heroStats(h).skills.some(s => s.id === 296303 && s.type === 'passive'));
+  const five = [add(findId(4, 3)).id, add(findId(4, 3)).id];
+  assert.equal(t.advance(uid, sid, h.id, [five[0], five[0]]).ok, false);
+  assert.equal(t.advance(uid, sid, h.id, five).ok, true);
+  assert.equal(h.heroTypeAdvance, 1);
+  assert.equal(t.learn(uid, sid, h.id, 13, 1, 3304).ok, true);
+  assert.equal(t.learn(uid, sid, h.id, 13, 1, 3303).ok, false);
+  assert.deepEqual(troop.activeIds(h, 13), [1313, 3303, 3304]);
+  assert.equal(t.forget(uid, sid, h.id, 13, 0).ok, true);
+  assert.deepEqual(troop.activeIds(h, 13), [1313, 3304]);
+  assert.deepEqual(troop.slots(h.heroTypeFeatures).get(13), [0, 3304]);
+  assert.equal(t.learn(uid, sid, h.id, 13, 1, 3303).ok, false);
+  assert.equal(t.learn(uid, sid, h.id, 13, 0, 3303).ok, true);
+  assert.deepEqual(troop.slots(h.heroTypeFeatures).get(13), [3303, 3304]);
+  assert.equal(t.forget(uid, sid, h.id, 13, 0).ok, true);
+  assert.equal(t.change(uid, sid, h.id, 3).ok, true);
+  assert.deepEqual(troop.activeIds(h, 3), []);
+  assert(!battle.heroStats(h).skills.some(s => s.id === 296304));
+  assert.equal(t.change(uid, sid, h.id, 13).ok, true);
+  assert(battle.heroStats(h).skills.some(s => s.id === 296304));
+  const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'data/characters.json'), 'utf8'));
+  assert(JSON.stringify(saved).includes('13,0,3304;'));
+  console.log('Troop unlock, switch, feature slots, advancement, persistence and combat passed');
+} finally { fs.rmSync(tmp, { recursive: true, force: true }); }

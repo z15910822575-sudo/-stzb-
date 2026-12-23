@@ -1,0 +1,10 @@
+{
+  "source": "client Tb_cfg_build_cost 1101–1105, effects 101 and 112",
+  "levels": {
+    "1": { "durability": 100, "capacity": 1 },
+    "2": { "durability": 150, "capacity": 2 },
+    "3": { "durability": 225, "capacity": 3 },
+    "4": { "durability": 300, "capacity": 4 },
+    "5": { "durability": 500, "capacity": 5 }
+  }
+}

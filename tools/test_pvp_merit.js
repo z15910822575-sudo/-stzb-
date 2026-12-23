@@ -1,0 +1,16 @@
+'use strict';
+const assert = require('assert/strict');
+const m = require('../lib/pvp-merit');
+const team = (level, troops, skills = 1) => [{ level, troops, skills: Array.from({length:skills}, (_, i) => ({id:i+1})) }];
+const equal = team(30, 10000);
+assert.equal(m.multiplier(equal, equal), 1);
+assert.equal(m.rawMerit(9694, equal, equal), 1938.8);
+assert.equal(m.wholeMerit(m.rawMerit(9694, equal, equal)), 1938);
+const strong = team(50, 30000, 3), weak = team(10, 3000);
+assert(m.multiplier(strong, weak) < 1);
+assert.equal(m.multiplier(weak, strong), 1);
+assert(m.multiplier(team(40, 10000, 3), team(10, 10000)) < 1);
+assert.equal(m.multiplier([], weak), 0);
+assert.equal(m.rawMerit(-100, equal, equal), 0);
+assert.equal(m.wholeMerit(0.6 + 0.6), 1);
+console.log('PASS 武勋实力差距、战法数量、双方方向、取整与空队伍');

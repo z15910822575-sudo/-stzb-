@@ -1,0 +1,20 @@
+{
+  "minHallLevel": 8,
+  "conquestCapitals": 5,
+  "alliance": [
+    {"min": 0, "reward": []},
+    {"min": 1, "reward": [[98, 200]]},
+    {"min": 3, "reward": [[98, 400]]},
+    {"min": 5, "reward": [[98, 600]]},
+    {"min": 9, "reward": [[98, 800]]},
+    {"min": 13, "reward": [[98, 1000]]}
+  ],
+  "personal": [
+    {"min": 0, "reward": []},
+    {"min": 1, "reward": [[98, 100]]},
+    {"min": 4, "reward": [[98, 200]]},
+    {"min": 7, "reward": [[98, 300]]},
+    {"min": 10, "reward": [[98, 400]]},
+    {"min": 15, "reward": [[98, 500]]}
+  ]
+}

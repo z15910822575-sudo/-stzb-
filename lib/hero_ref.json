@@ -1,0 +1,992 @@
+{
+"100003": {
+"attack_add": 2070,
+"defence_add": 1701,
+"destroy_add": 234,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 270,
+"level_ref": 10,
+"speed_add": 1818
+},
+"100005": {
+"attack_add": 1116,
+"defence_add": 963,
+"destroy_add": 648,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1440,
+"level_ref": 10,
+"speed_add": 963
+},
+"100008": {
+"attack_add": 261,
+"defence_add": 828,
+"destroy_add": 225,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1935,
+"level_ref": 10,
+"speed_add": 1413
+},
+"100013": {
+"attack_add": 14842,
+"defence_add": 7176,
+"destroy_add": 1599,
+"hero_type": 23,
+"hp_max": 9000,
+"intel_add": 2028,
+"level_ref": 40,
+"speed_add": 6006
+},
+"100015": {
+"attack_add": 1179,
+"defence_add": 1161,
+"destroy_add": 846,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 792,
+"level_ref": 10,
+"speed_add": 765
+},
+"100016": {
+"attack_add": 1386,
+"defence_add": 1647,
+"destroy_add": 1557,
+"hero_type": 2,
+"hp_max": 5400,
+"intel_add": 1152,
+"level_ref": 10,
+"speed_add": 828
+},
+"100017": {
+"attack_add": 711,
+"defence_add": 1503,
+"destroy_add": 1809,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 2574,
+"level_ref": 10,
+"speed_add": 351
+},
+"100019": {
+"attack_add": 1404,
+"defence_add": 1026,
+"destroy_add": 216,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 513,
+"level_ref": 10,
+"speed_add": 1278
+},
+"100020": {
+"attack_add": 477,
+"defence_add": 1017,
+"destroy_add": 1629,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1710,
+"level_ref": 10,
+"speed_add": 423
+},
+"100021": {
+"attack_add": 2043,
+"defence_add": 2007,
+"destroy_add": 1242,
+"hero_type": 2,
+"hp_max": 5100,
+"intel_add": 1008,
+"level_ref": 10,
+"speed_add": 1026
+},
+"100023": {
+"attack_add": 4992,
+"defence_add": 11505,
+"destroy_add": 1560,
+"hero_type": 13,
+"hp_max": 9000,
+"intel_add": 11201,
+"level_ref": 40,
+"speed_add": 4914
+},
+"100024": {
+"attack_add": 1925,
+"defence_add": 5460,
+"destroy_add": 1540,
+"hero_type": 3,
+"hp_max": 8600,
+"intel_add": 17875,
+"level_ref": 36,
+"speed_add": 5215
+},
+"100025": {
+"attack_add": 1305,
+"defence_add": 1134,
+"destroy_add": 873,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1305,
+"level_ref": 10,
+"speed_add": 711
+},
+"100026": {
+"attack_add": 2160,
+"defence_add": 1593,
+"destroy_add": 243,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 558,
+"level_ref": 10,
+"speed_add": 1179
+},
+"100027": {
+"attack_add": 8619,
+"defence_add": 8853,
+"destroy_add": 1131,
+"hero_type": 23,
+"hp_max": 9000,
+"intel_add": 4095,
+"level_ref": 40,
+"speed_add": 15608
+},
+"100029": {
+"attack_add": 1116,
+"defence_add": 675,
+"destroy_add": 918,
+"hero_type": 1,
+"hp_max": 3000,
+"intel_add": 3895,
+"level_ref": 10,
+"speed_add": 936
+},
+"100030": {
+"attack_add": 4758,
+"defence_add": 9992,
+"destroy_add": 4407,
+"hero_type": 31,
+"hp_max": 9000,
+"intel_add": 6318,
+"level_ref": 40,
+"speed_add": 4329
+},
+"100031": {
+"attack_add": 1107,
+"defence_add": 1206,
+"destroy_add": 945,
+"hero_type": 1,
+"hp_max": 3000,
+"intel_add": 6570,
+"level_ref": 10,
+"speed_add": 837
+},
+"100032": {
+"attack_add": 324,
+"defence_add": 846,
+"destroy_add": 864,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1548,
+"level_ref": 10,
+"speed_add": 450
+},
+"100033": {
+"attack_add": 1701,
+"defence_add": 1881,
+"destroy_add": 1899,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 720,
+"level_ref": 10,
+"speed_add": 513
+},
+"100034": {
+"attack_add": 19229,
+"defence_add": 7488,
+"destroy_add": 5265,
+"hero_type": 22,
+"hp_max": 9000,
+"intel_add": 3042,
+"level_ref": 40,
+"speed_add": 2613
+},
+"100035": {
+"attack_add": 5810,
+"defence_add": 7805,
+"destroy_add": 3045,
+"hero_type": 1,
+"hp_max": 8600,
+"intel_add": 9740,
+"level_ref": 36,
+"speed_add": 3045
+},
+"100036": {
+"attack_add": 1530,
+"defence_add": 1215,
+"destroy_add": 648,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 513,
+"level_ref": 10,
+"speed_add": 711
+},
+"100040": {
+"attack_add": 864,
+"defence_add": 810,
+"destroy_add": 630,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 585,
+"level_ref": 10,
+"speed_add": 468
+},
+"100041": {
+"attack_add": 702,
+"defence_add": 711,
+"destroy_add": 972,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 873,
+"level_ref": 10,
+"speed_add": 270
+},
+"100043": {
+"attack_add": 428,
+"defence_add": 356,
+"destroy_add": 124,
+"hero_type": 3,
+"hp_max": 500,
+"intel_add": 188,
+"level_ref": 5,
+"speed_add": 400
+},
+"100068": {
+"attack_add": 1404,
+"defence_add": 918,
+"destroy_add": 1080,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 288,
+"level_ref": 10,
+"speed_add": 297
+},
+"100072": {
+"attack_add": 1368,
+"defence_add": 1665,
+"destroy_add": 1053,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 567,
+"level_ref": 10,
+"speed_add": 387
+},
+"100086": {
+"attack_add": 819,
+"defence_add": 1503,
+"destroy_add": 954,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 495,
+"level_ref": 10,
+"speed_add": 297
+},
+"100090": {
+"attack_add": 6732,
+"defence_add": 6120,
+"destroy_add": 1938,
+"hero_type": 21,
+"hp_max": 5400,
+"intel_add": 2108,
+"level_ref": 35,
+"speed_add": 3570
+},
+"100101": {
+"attack_add": 1332,
+"defence_add": 1665,
+"destroy_add": 1008,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1431,
+"level_ref": 10,
+"speed_add": 846
+},
+"100156": {
+"attack_add": 891,
+"defence_add": 819,
+"destroy_add": 711,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 711,
+"level_ref": 10,
+"speed_add": 450
+},
+"100162": {
+"attack_add": 891,
+"defence_add": 1062,
+"destroy_add": 414,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 666,
+"level_ref": 10,
+"speed_add": 774
+},
+"100310": {
+"attack_add": 6525,
+"defence_add": 3825,
+"destroy_add": 4700,
+"hero_type": 2,
+"hp_max": 7000,
+"intel_add": 2875,
+"level_ref": 26,
+"speed_add": 5175
+},
+"100329": {
+"attack_add": 513,
+"defence_add": 855,
+"destroy_add": 972,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 819,
+"level_ref": 10,
+"speed_add": 306
+},
+"100337": {
+"attack_add": 1143,
+"defence_add": 1197,
+"destroy_add": 1557,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1467,
+"level_ref": 10,
+"speed_add": 639
+},
+"100398": {
+"attack_add": 1341,
+"defence_add": 1206,
+"destroy_add": 1611,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 558,
+"level_ref": 10,
+"speed_add": 324
+},
+"100421": {
+"attack_add": 1107,
+"defence_add": 999,
+"destroy_add": 207,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 477,
+"level_ref": 10,
+"speed_add": 810
+},
+"100435": {
+"attack_add": 1800,
+"defence_add": 1665,
+"destroy_add": 621,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 684,
+"level_ref": 10,
+"speed_add": 1836
+},
+"100449": {
+"attack_add": 1854,
+"defence_add": 2070,
+"destroy_add": 216,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 603,
+"level_ref": 10,
+"speed_add": 1422
+},
+"100450": {
+"attack_add": 2025,
+"defence_add": 1575,
+"destroy_add": 477,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 747,
+"level_ref": 10,
+"speed_add": 1296
+},
+"100451": {
+"attack_add": 3302,
+"defence_add": 2054,
+"destroy_add": 572,
+"hero_type": 3,
+"hp_max": 6400,
+"intel_add": 1404,
+"level_ref": 14,
+"speed_add": 2353
+},
+"100452": {
+"attack_add": 1620,
+"defence_add": 1674,
+"destroy_add": 1296,
+"hero_type": 3,
+"hp_max": 2800,
+"intel_add": 1638,
+"level_ref": 10,
+"speed_add": 1476
+},
+"100472": {
+"attack_add": 1504,
+"defence_add": 2960,
+"destroy_add": 2256,
+"hero_type": 2,
+"hp_max": 1700,
+"intel_add": 3680,
+"level_ref": 17,
+"speed_add": 6624
+},
+"100474": {
+"attack_add": 1672,
+"defence_add": 3230,
+"destroy_add": 2394,
+"hero_type": 2,
+"hp_max": 6100,
+"intel_add": 4522,
+"level_ref": 20,
+"speed_add": 6349
+},
+"100475": {
+"attack_add": 1422,
+"defence_add": 2061,
+"destroy_add": 1053,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1071,
+"level_ref": 10,
+"speed_add": 279
+},
+"100489": {
+"attack_add": 1017,
+"defence_add": 936,
+"destroy_add": 180,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 441,
+"level_ref": 10,
+"speed_add": 774
+},
+"100490": {
+"attack_add": 1107,
+"defence_add": 909,
+"destroy_add": 594,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 639,
+"level_ref": 10,
+"speed_add": 351
+},
+"100491": {
+"attack_add": 1170,
+"defence_add": 963,
+"destroy_add": 801,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 342,
+"level_ref": 10,
+"speed_add": 378
+},
+"100494": {
+"attack_add": 1719,
+"defence_add": 1116,
+"destroy_add": 225,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 288,
+"level_ref": 10,
+"speed_add": 909
+},
+"100522": {
+"attack_add": 918,
+"defence_add": 1746,
+"destroy_add": 783,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1539,
+"level_ref": 10,
+"speed_add": 657
+},
+"100524": {
+"attack_add": 2349,
+"defence_add": 1701,
+"destroy_add": 702,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 360,
+"level_ref": 10,
+"speed_add": 1233
+},
+"100526": {
+"attack_add": 1053,
+"defence_add": 1611,
+"destroy_add": 765,
+"hero_type": 1,
+"hp_max": 6000,
+"intel_add": 2467,
+"level_ref": 10,
+"speed_add": 783
+},
+"100553": {
+"attack_add": 1593,
+"defence_add": 1575,
+"destroy_add": 765,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 999,
+"level_ref": 10,
+"speed_add": 675
+},
+"100557": {
+"attack_add": 3363,
+"defence_add": 3800,
+"destroy_add": 2109,
+"hero_type": 2,
+"hp_max": 6100,
+"intel_add": 1387,
+"level_ref": 20,
+"speed_add": 4026
+},
+"100574": {
+"attack_add": 963,
+"defence_add": 1593,
+"destroy_add": 1260,
+"hero_type": 2,
+"hp_max": 2800,
+"intel_add": 2845,
+"level_ref": 10,
+"speed_add": 504
+},
+"100582": {
+"attack_add": 702,
+"defence_add": 1224,
+"destroy_add": 288,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1962,
+"level_ref": 10,
+"speed_add": 1314
+},
+"100585": {
+"attack_add": 1629,
+"defence_add": 2034,
+"destroy_add": 918,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 666,
+"level_ref": 10,
+"speed_add": 747
+},
+"100586": {
+"attack_add": 1998,
+"defence_add": 1827,
+"destroy_add": 216,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 621,
+"level_ref": 10,
+"speed_add": 1215
+},
+"100589": {
+"attack_add": 1539,
+"defence_add": 2025,
+"destroy_add": 1179,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 549,
+"level_ref": 10,
+"speed_add": 459
+},
+"100592": {
+"attack_add": 459,
+"defence_add": 1260,
+"destroy_add": 999,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1431,
+"level_ref": 10,
+"speed_add": 684
+},
+"100603": {
+"attack_add": 396,
+"defence_add": 873,
+"destroy_add": 270,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1269,
+"level_ref": 10,
+"speed_add": 981
+},
+"100615": {
+"attack_add": 3639,
+"defence_add": 2301,
+"destroy_add": 611,
+"hero_type": 3,
+"hp_max": 6400,
+"intel_add": 1222,
+"level_ref": 14,
+"speed_add": 1833
+},
+"100616": {
+"attack_add": 1575,
+"defence_add": 1863,
+"destroy_add": 945,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 819,
+"level_ref": 10,
+"speed_add": 810
+},
+"100618": {
+"attack_add": 693,
+"defence_add": 1593,
+"destroy_add": 945,
+"hero_type": 1,
+"hp_max": 5400,
+"intel_add": 5142,
+"level_ref": 10,
+"speed_add": 630
+},
+"100619": {
+"attack_add": 944,
+"defence_add": 2976,
+"destroy_add": 2624,
+"hero_type": 2,
+"hp_max": 6700,
+"intel_add": 3200,
+"level_ref": 17,
+"speed_add": 4588
+},
+"100620": {
+"attack_add": 5769,
+"defence_add": 2236,
+"destroy_add": 299,
+"hero_type": 3,
+"hp_max": 6400,
+"intel_add": 1027,
+"level_ref": 14,
+"speed_add": 1846
+},
+"100634": {
+"attack_add": 3534,
+"defence_add": 2831,
+"destroy_add": 2299,
+"hero_type": 2,
+"hp_max": 6100,
+"intel_add": 1121,
+"level_ref": 20,
+"speed_add": 9007
+},
+"100638": {
+"attack_add": 1116,
+"defence_add": 1089,
+"destroy_add": 135,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 306,
+"level_ref": 10,
+"speed_add": 855
+},
+"100639": {
+"attack_add": 981,
+"defence_add": 936,
+"destroy_add": 675,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 603,
+"level_ref": 10,
+"speed_add": 297
+},
+"100640": {
+"attack_add": 666,
+"defence_add": 612,
+"destroy_add": 387,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 936,
+"level_ref": 10,
+"speed_add": 531
+},
+"100654": {
+"attack_add": 918,
+"defence_add": 1296,
+"destroy_add": 630,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1377,
+"level_ref": 10,
+"speed_add": 981
+},
+"100655": {
+"attack_add": 585,
+"defence_add": 1215,
+"destroy_add": 774,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1449,
+"level_ref": 10,
+"speed_add": 864
+},
+"100670": {
+"attack_add": 1611,
+"defence_add": 1035,
+"destroy_add": 873,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1377,
+"level_ref": 10,
+"speed_add": 1107
+},
+"100671": {
+"attack_add": 1647,
+"defence_add": 1521,
+"destroy_add": 567,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 864,
+"level_ref": 10,
+"speed_add": 999
+},
+"100672": {
+"attack_add": 495,
+"defence_add": 1359,
+"destroy_add": 342,
+"hero_type": 43,
+"hp_max": 1000,
+"intel_add": 1827,
+"level_ref": 10,
+"speed_add": 1008
+},
+"100677": {
+"attack_add": 11580,
+"defence_add": 7254,
+"destroy_add": 1053,
+"hero_type": 23,
+"hp_max": 9000,
+"intel_add": 2691,
+"level_ref": 40,
+"speed_add": 8878
+},
+"100685": {
+"attack_add": 1917,
+"defence_add": 1755,
+"destroy_add": 1089,
+"hero_type": 32,
+"hp_max": 3000,
+"intel_add": 657,
+"level_ref": 10,
+"speed_add": 576
+},
+"100687": {
+"attack_add": 657,
+"defence_add": 1089,
+"destroy_add": 630,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1476,
+"level_ref": 10,
+"speed_add": 603
+},
+"100689": {
+"attack_add": 621,
+"defence_add": 1359,
+"destroy_add": 1125,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1161,
+"level_ref": 10,
+"speed_add": 504
+},
+"100693": {
+"attack_add": 819,
+"defence_add": 1197,
+"destroy_add": 648,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1773,
+"level_ref": 10,
+"speed_add": 738
+},
+"100701": {
+"attack_add": 1053,
+"defence_add": 1494,
+"destroy_add": 405,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1998,
+"level_ref": 10,
+"speed_add": 1278
+},
+"100702": {
+"attack_add": 1107,
+"defence_add": 1512,
+"destroy_add": 405,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1791,
+"level_ref": 10,
+"speed_add": 1386
+},
+"100703": {
+"attack_add": 3939,
+"defence_add": 7722,
+"destroy_add": 5109,
+"hero_type": 32,
+"hp_max": 9000,
+"intel_add": 14268,
+"level_ref": 40,
+"speed_add": 3354
+},
+"100706": {
+"attack_add": 756,
+"defence_add": 927,
+"destroy_add": 1008,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1485,
+"level_ref": 10,
+"speed_add": 819
+},
+"100707": {
+"attack_add": 1458,
+"defence_add": 1395,
+"destroy_add": 1215,
+"hero_type": 2,
+"hp_max": 3000,
+"intel_add": 1413,
+"level_ref": 10,
+"speed_add": 702
+},
+"100711": {
+"attack_add": 297,
+"defence_add": 567,
+"destroy_add": 1341,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1224,
+"level_ref": 10,
+"speed_add": 468
+},
+"100713": {
+"attack_add": 729,
+"defence_add": 837,
+"destroy_add": 567,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1242,
+"level_ref": 10,
+"speed_add": 450
+},
+"100717": {
+"attack_add": 540,
+"defence_add": 711,
+"destroy_add": 657,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 1305,
+"level_ref": 10,
+"speed_add": 540
+},
+"100741": {
+"attack_add": 1648,
+"defence_add": 2816,
+"destroy_add": 2720,
+"hero_type": 2,
+"hp_max": 6100,
+"intel_add": 11344,
+"level_ref": 17,
+"speed_add": 848
+},
+"100771": {
+"attack_add": 2626,
+"defence_add": 4160,
+"destroy_add": 3614,
+"hero_type": 2,
+"hp_max": 2700,
+"intel_add": 8058,
+"level_ref": 27,
+"speed_add": 1144
+},
+"100783": {
+"attack_add": 1620,
+"defence_add": 1944,
+"destroy_add": 1071,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1341,
+"level_ref": 10,
+"speed_add": 549
+},
+"100785": {
+"attack_add": 1710,
+"defence_add": 1620,
+"destroy_add": 360,
+"hero_type": 3,
+"hp_max": 5400,
+"intel_add": 648,
+"level_ref": 10,
+"speed_add": 1404
+},
+"100790": {
+"attack_add": 1215,
+"defence_add": 1908,
+"destroy_add": 1278,
+"hero_type": 2,
+"hp_max": 5400,
+"intel_add": 603,
+"level_ref": 10,
+"speed_add": 792
+},
+"100803": {
+"attack_add": 1188,
+"defence_add": 1368,
+"destroy_add": 1332,
+"hero_type": 2,
+"hp_max": 1000,
+"intel_add": 1062,
+"level_ref": 10,
+"speed_add": 747
+},
+"100804": {
+"attack_add": 1332,
+"defence_add": 2088,
+"destroy_add": 297,
+"hero_type": 3,
+"hp_max": 1000,
+"intel_add": 1242,
+"level_ref": 10,
+"speed_add": 1044
+},
+"100805": {
+"attack_add": 1548,
+"defence_add": 1647,
+"destroy_add": 1242,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 648,
+"level_ref": 10,
+"speed_add": 1062
+},
+"110411": {
+"attack_add": 81,
+"defence_add": 81,
+"destroy_add": 81,
+"hero_type": 1,
+"hp_max": 1000,
+"intel_add": 81,
+"level_ref": 10,
+"speed_add": 81
+},
+"110441": {
+"attack_add": 306,
+"defence_add": 306,
+"destroy_add": 306,
+"hero_type": 1,
+"hp_max": 3500,
+"intel_add": 306,
+"level_ref": 35,
+"speed_add": 306
+}
+}

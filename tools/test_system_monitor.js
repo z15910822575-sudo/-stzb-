@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('assert');
+const {SystemMonitor,parseNet,parseTcp,rate}=require('../lib/system-monitor');
+const counters=(rx,tx)=>[rx,0,0,0,0,0,0,0,tx,0,0,0,0,0,0,0].join(' ');
+assert.deepStrictEqual(parseNet('header\n lo: '+counters(1,2)+'\n eth0: '+counters(30,40)),{eth0:{rx:30,tx:40}});
+assert.strictEqual(parseNet(null),null);
+assert.strictEqual(rate(100,150,5),10);
+assert.strictEqual(rate(150,100,5),null);
+assert.strictEqual(rate(null,100,5),null);
+assert.strictEqual(rate(100,150,0),null);
+const tcp={};
+parseTcp('header\n 0: 00000000:2328 00000000:0000 0A\n 1: 00000000:2328 00000000:ABCD 01\n 2: 00000000:2328 00000000:ABCD 01',tcp);
+assert.deepStrictEqual(tcp[9000],{listening:true,established:2});
+parseTcp('header\n 0: 00000000000000000000000000000000:2328 00000000:ABCD 01',tcp);
+assert.strictEqual(tcp[9000].established,3);
+(async()=>{
+  const monitor=new SystemMonitor();
+  await monitor.sample();
+  const snap=monitor.snapshot({admin:9000});
+  assert(snap.current && snap.current.memory.total>0);
+  assert.strictEqual(snap.history.length,1);
+  assert.strictEqual(snap.services[0].port,9000);
+  await monitor.sample();
+  assert.strictEqual(monitor.snapshot().history.length,2);
+  monitor.stop();
+  console.log('system monitor tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});

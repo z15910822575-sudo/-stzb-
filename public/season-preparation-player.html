@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>备战区</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;background:#15191f;color:#e5eaf1;margin:0}main{max-width:720px;margin:auto;padding:20px}section{padding:16px;background:#222832;margin:14px 0;border-radius:10px}input,select,button{font:inherit;color:inherit;background:#303a48;border:1px solid #58667a;border-radius:6px;padding:8px;margin:4px}button{cursor:pointer}p{color:#b3bfce}#msg{color:#a9d3ff}</style></head><body><main>
+<h1>备战区</h1><p>选择下赛季批次，个人报名或由盟主、副盟主为同盟报名。</p><div id="msg" role="status"></div>
+<section id="login"><h2>账号登录</h2><form id="form"><input id="user" placeholder="账号" autocomplete="username" required><input id="pass" type="password" placeholder="密码" autocomplete="current-password" required><button>登录</button></form></section>
+<section id="content" hidden><div id="list"></div><button id="refresh">刷新</button><button id="logout">退出</button></section>
+</main><script>
+let token='',data={players:[],batches:[]};
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(s){$('msg').textContent=s;}
+async function request(url,body){
+ const r=await fetch(url,{method:body?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),
+ ...(body?{'Content-Type':'application/json','X-Agent-Request':'1'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const j=await r.json();if(!r.ok || j.ok===false || (j.code && j.code!==200))throw Error(j.error||j.msg||'请求失败');return j;
+}
+async function load(){
+ data=await request('/api/season-preparation/me');
+ $('login').hidden=true;$('content').hidden=false;
+ $('list').innerHTML=data.players.map((p,i)=>{
+ const choices=data.batches.filter(b=>({s1:'s2'})[p.season]===b.season);
+ return `<article><h2>${esc(p.name)}</h2><p>${esc(p.teamName||'无同盟')} · ${esc(({ready:'待报名',enrolled:'已报名',locked:'已锁定',transferred:'已转入'})[p.state])}</p>
+ ${p.state==='ready'?`<select id="b-${i}">${choices.map(b=>`<option value="${esc(b.id)}">${esc(b.name)} · ${esc(b.season)}</option>`).join('')}</select>
+ ${choices.length?`<button data-i="${i}" data-mode="solo">个人报名</button>${p.team && [p.leaderUid,p.viceUid].includes(p.uid)?`<button data-i="${i}" data-mode="team">同盟报名</button>`:''}`:'暂无可报名批次'}`:
+ p.state==='enrolled' && (!p.registrationGroup || [p.leaderUid,p.viceUid].includes(p.uid))?`<button data-cancel="${i}">取消报名</button>` : ''}</article>`;
+ }).join('')||'当前账号暂无备战角色。';msg('已加载');
+}
+$('form').onsubmit=async e=>{e.preventDefault();try{
+ const j=await request('/api/auth/login',{username:$('user').value,password:$('pass').value,device_id:globalThis.crypto?.randomUUID?.() || 'prep-web-'+Date.now()});
+ token=j.sessionid;$('pass').value='';await load();
+ }catch(e){msg(e.message);}};
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ try{
+ if(b.dataset.i!==undefined){const i=Number(b.dataset.i),p=data.players[i],batchId=$('b-'+i).value;
+ if(!confirm('确认报名此批次？'))return;
+ await request('/api/season-preparation/me/enroll',{key:p.key,batchId,mode:b.dataset.mode});await load();}
+ if(b.dataset.cancel!==undefined){const p=data.players[Number(b.dataset.cancel)];
+ await request('/api/season-preparation/me/cancel',{key:p.key,batchId:p.batchId,mode:p.registrationGroup?'team':'solo'});await load();}
+ }catch(e){msg(e.message);}
+});
+$('refresh').onclick=()=>load().catch(e=>msg(e.message));
+$('logout').onclick=()=>{token='';data={players:[],batches:[]};$('content').hidden=true;$('login').hidden=false;msg('已退出');};
+</script></body></html>

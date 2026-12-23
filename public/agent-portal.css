@@ -1,0 +1,18 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101112;--panel:#1b1b1a;--line:#40382b;--text:#f2ede2;--muted:#c0b8a9;--gold:#e5c278}
+body{margin:0;background:radial-gradient(ellipse at 85% 0%,#302619,var(--bg) 48%);color:var(--text);font:15px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif}
+main{max-width:1100px;margin:auto;padding:24px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+header span{color:var(--gold);letter-spacing:2px;font-size:12px}
+h1,h2,p{margin:0 0 12px}h1{font:700 32px "Songti SC","Noto Serif CJK SC",Georgia,serif;color:#f5dfab}h2{font-size:20px;color:#efd395}
+.card{background:linear-gradient(145deg,#24211b,var(--panel) 65%);border:1px solid var(--line);border-radius:15px;padding:20px;margin:16px 0;box-shadow:0 5px 16px #0003}
+form{max-width:420px}label{display:grid;gap:5px;margin:12px 0;color:var(--muted)}
+input,button{font:inherit;border:1px solid #514634;border-radius:8px;padding:9px 13px;background:#151616;color:var(--text)}
+button{cursor:pointer;background:#30291d;color:var(--gold)}button:hover{border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+strong{color:var(--gold)}.muted,small{color:var(--muted)}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.heading h2{margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}
+.stats div{background:#191917;border:1px solid var(--line);padding:12px;border-radius:9px}.stats strong{display:block;font-size:21px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;margin:12px 0}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px}th{color:var(--gold);background:#28241c}
+#notice{color:var(--gold)}[hidden]{display:none!important}
