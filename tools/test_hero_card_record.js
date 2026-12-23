@@ -1,0 +1,17 @@
+'use strict';
+const assert = require('assert/strict');
+const record = require('../lib/hero-card-record');
+const a = { heroes: [] }, b = { heroes: [{ heroId: 100016 }, { heroId: 100016 }] };
+assert.equal(record.text(a), '');
+assert.equal(record.text(b), '100016,1;');
+assert.equal(record.seed(b), true);
+assert.equal(record.seed(b), false);
+assert.equal(record.remember(b, 100023), true);
+assert.equal(record.remember(b, 100023), false);
+b.heroes = [];
+assert.equal(record.text(b), '100016,1;100023,1;');
+assert.equal(record.text(a), '');
+assert.equal(record.remember(a, -1), false);
+assert.equal(record.remember(a, 'bad'), false);
+assert.equal(record.text({ heroes: [{ heroId: 100028 }] }), '100028,1;');
+console.log('Hero card record tests passed');
