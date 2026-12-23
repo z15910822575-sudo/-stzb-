@@ -32,6 +32,10 @@
 !/data/fort_levels.json
 !/data/fort_native.json
 !/data/game_asset_catalog.json
+!/data/summon_intro_assets.json
+!/data/summon_intro/
+/data/summon_intro/*
+!/data/summon_intro/zhaomu_shuai.mp4
 !/data/game_config.json
 !/data/garrison_city_cfg.json
 !/data/gear_config.json
