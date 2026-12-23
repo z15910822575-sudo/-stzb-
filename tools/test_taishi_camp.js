@@ -66,13 +66,24 @@ try{
  assert(hit.captured);
  assert.equal(camp.advance(1).level,2);
  assert.equal(world.npcCityRow(city,1)[11],48);
- const cp=siege.prepare(camp.CAMP,1);
+ let cp=siege.prepare(camp.CAMP,1);const initialDurability=cp.state.durability;
+ const cleared=p=>({...p.enemy,waves:[],lineups:[],armyIds:[],heroes:[],soldiers:0});
+ const partial=siege.apply(camp.CAMP,1,123,0,cp,
+   {win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:cleared(cp),defenderStates:[]},40);
+ assert.equal(partial.captured,false);assert.equal(partial.durability,initialDurability-40);
+ assert(world.npcCityAt(camp.CAMP.wid,1));
+ cp=siege.prepare(camp.CAMP,1);
  const taken=siege.apply(camp.CAMP,1,123,0,cp,
-   {win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:{...empty,level:2},defenderStates:[]},1e9);
+   {win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:cleared(cp),defenderStates:[]},1e9);
  assert(taken.captured);
  assert.equal(camp.active(1),false);
- assert.equal(world.npcCityRow(camp.CAMP,1)[6],123);
+ assert(taken.destroyed);
+ assert.equal(world.npcCityAt(camp.CAMP.wid,1),null);
+ assert.equal(siege.view(camp.CAMP,1).durability,0);
+ assert.equal(camp.near([498,498,498,498],1).some(c=>c.wid===camp.CAMP.wid),false);
+ assert.equal(world.sceneChange(camp.CAMP.wid,0,1,{serverId:1})[14][camp.CAMP.wid][0][0],2);
+ assert.equal(camp.at(camp.CAMP.wid,2),null);
  const rows=world.worldCityRows({userid:123,serverId:1,cityWid:2000200});
- assert.equal(rows.filter(r=>r[0]===camp.CAMP.wid).length,1);
+ assert.equal(rows.filter(r=>r[0]===camp.CAMP.wid).length,0);
  console.log('PASS 单格营地、五队时间轴、地图恢复、赛季隔离和占领保护');
 }finally{cleanup();fs.rmSync(tmp,{recursive:true,force:true});}
