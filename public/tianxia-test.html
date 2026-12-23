@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天下大势测试进度</title>
+<style>
+body{margin:0;background:#17191a;color:#eee8db;font:16px system-ui,sans-serif}main{max-width:720px;margin:40px auto;padding:24px}section{background:#222526;border:1px solid #49453d;border-radius:14px;padding:24px}label{display:block;margin:18px 0}select,input,button{font:inherit;padding:9px;border:1px solid #645c4e;border-radius:7px;background:#17191a;color:inherit}button{background:#e1ba70;color:#21190e;cursor:pointer}p{line-height:1.6;color:#c5bbaa}a{color:#e1ba70}#msg{min-height:1.5em}
+</style>
+<main><a href="/">返回管理后台</a><h1>天下大势测试进度</h1><section>
+<p>启用后，每经过一个阶段间隔完成一个阶段。即使条件提前满足也会等待间隔结束。已完成阶段及其功能解锁会保留，关闭测试模式后不会回退。</p>
+<label>选择 S1 区服 <select id="server"></select></label>
+<label><input id="enabled" type="checkbox"> 启用测试加速</label>
+<label>每阶段间隔（小时） <input id="seconds" type="number" min="1" max="168" value="24"></label>
+<button id="save">保存设置</button><p id="msg" role="status"></p>
+</section></main>
+<script>
+const el=id=>document.getElementById(id);let servers=[];
+function show(){const s=servers.find(x=>String(x.id)===el('server').value);if(!s)return;el('enabled').checked=s.mode.enabled;el('seconds').value=s.mode.seconds/3600;}
+async function refresh(){const r=await fetch('/api/tianxia-test',{cache:'no-store'});const d=await r.json();if(!d.ok)throw Error(d.error||'读取失败');servers=d.servers;el('server').replaceChildren(...servers.map(s=>new Option(s.name+' · '+s.id,s.id)));show();if(!servers.length){el('save').disabled=true;el('msg').textContent='暂无 S1 区服';}}
+el('server').onchange=show;
+el('save').onclick=async()=>{try{const id=el('server').value,hours=Number(el('seconds').value),seconds=hours*3600;if(!id||!Number.isInteger(hours)||hours<1||hours>168)throw Error('请输入 1 至 168 小时');const r=await fetch('/api/tianxia-test/'+id,{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Request':'1'},body:JSON.stringify({enabled:el('enabled').checked,seconds})});const d=await r.json();if(!d.ok)throw Error(d.error||'保存失败');servers.find(s=>String(s.id)===id).mode=d.mode;el('msg').textContent='设置已保存';}catch(e){el('msg').textContent=e.message;}};
+refresh().catch(e=>el('msg').textContent=e.message);
+</script></html>

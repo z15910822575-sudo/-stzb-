@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir()
 try{
  for(const d of ['lib','config'])fs.cpSync(path.join(root,d),path.join(tmp,d),{recursive:true});
  fs.mkdirSync(path.join(tmp,'data'));
+ fs.writeFileSync(path.join(tmp,'data/tianxia_test_defaults.json'),'[]');
  for(const f of ['tianxia_cfg.json','b_class.json'])
   fs.copyFileSync(path.join(root,'data',f),path.join(tmp,'data',f));
  fs.writeFileSync(path.join(tmp,'data/servers.json'),JSON.stringify([{id:3,name:'测试',season:'s1',openTime:1797985839}]));

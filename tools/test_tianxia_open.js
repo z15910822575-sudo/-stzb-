@@ -6,6 +6,7 @@ try {
     recursive:true,filter:p=>!p.includes('portrait_updates')});
   for(const f of ['tianxia_progress.json','npc_sieges.json','nations.json','unions.json','lands.json'])
     fs.rmSync(path.join(tmp,'data',f),{force:true});
+  fs.writeFileSync(path.join(tmp,'data/tianxia_test_defaults.json'),'[]');
   fs.writeFileSync(path.join(tmp,'data/characters.json'),'{}');
   const load=n=>require(path.join(tmp,'lib',n));
   const b=load('b-class'), progress=load('tianxia-progress'), gates=load('tianxia-state');

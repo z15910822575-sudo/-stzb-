@@ -77,6 +77,7 @@
 !/data/tasks.json
 !/data/tasks_native.json
 !/data/tianxia_cfg.json
+!/data/tianxia_test_defaults.json
 !/data/tpl5026.json
 !/data/tpl_gl40_5026.json
 !/data/world_event_tags.json
