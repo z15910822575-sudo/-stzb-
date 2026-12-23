@@ -2,7 +2,7 @@
 # Keep the original report row unchanged for the report list and details.
 def _stzb_install_map_capture_result(attempt=0):
     import importlib
-    installed = False
+    missing = False
     for module_name in (
         'map_option_3d_2.options.map_army_ex.map_personal_army',
         'map_option_3d_2.options.map_march_v2.map_march_controller',
@@ -12,7 +12,6 @@ def _stzb_install_map_capture_result(attempt=0):
             cls = getattr(module, 'MapPersonalArmy')
             original = cls.onDBReportAttackAdd
             if getattr(original, '_stzb_capture_result', False):
-                installed = True
                 continue
             def wrap(method):
                 class MapReportView(object):
@@ -32,10 +31,9 @@ def _stzb_install_map_capture_result(attempt=0):
                 on_report._stzb_capture_result = True
                 return on_report
             cls.onDBReportAttackAdd = wrap(original)
-            installed = True
         except (ImportError, AttributeError):
-            pass
-    if not installed and attempt < 30:
+            missing = True
+    if missing and attempt < 30:
         try:
             import game3d
             game3d.delay_exec(2.0, lambda: _stzb_install_map_capture_result(attempt + 1))
