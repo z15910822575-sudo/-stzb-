@@ -92,8 +92,20 @@ async function main() {
   for await (const step of world.dueMarchWorkerSteps(now)) assert.equal(step.result.ok,true);
   assert(world.listBattles(e.userid,1,3).length, 'Worker failure falls back to synchronous calculation');
 
+  // Retention still removes complete old groups after the per-user limit.
+  const reportIds = [];
+  for (let i = 0; i < 310; i++)
+    reportIds.push(world.saveBattle(9000999,123,{win:true,result:'win'},{serverId:3,deferSave:true}));
+  assert.equal(world.listBattles(9000999, 400, 3).length, 300);
+  assert.equal(new Set(reportIds).size, reportIds.length);
+  assert.equal(world.getBattle(reportIds[0]), null);
+  const lastReport = world.getBattle(reportIds[309]);
+  assert.equal(world.battleDisplayJoinId(lastReport), lastReport.id);
+
   console.log('PASS ordered city settlement, reports, worker application and stale-input fallback', pool.stats());
 }
-main().then(() => { fs.rmSync(tmp,{recursive:true,force:true}); }, e => {
-  console.error(e); fs.rmSync(tmp,{recursive:true,force:true}); process.exitCode=1;
-});
+function cleanup() {
+  try { require(path.join(tmp, 'lib/npc-siege')).flush(); }
+  finally { fs.rmSync(tmp,{recursive:true,force:true}); }
+}
+main().then(cleanup, e => { console.error(e); cleanup(); process.exitCode=1; });
