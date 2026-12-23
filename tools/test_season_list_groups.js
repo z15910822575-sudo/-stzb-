@@ -1,0 +1,14 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {classicListGroupName, visible, entryError} = require('../lib/season-entry');
+const s1 = {id: 1, name: '第一服', season: 's1'};
+const s2a = {id: 2, name: '第二服', season: 's2', status: 'maintenance'};
+const s2b = {id: 3, name: '第三服', season: 's2'};
+assert.equal(classicListGroupName(s1), '');
+assert.match(classicListGroupName(s2a), /^S2 /);
+assert.match(classicListGroupName(s2b), /^S2 /);
+assert.notEqual(classicListGroupName(s2a), classicListGroupName(s2b));
+assert.equal(visible(s2a, null), false);
+assert.equal(visible(s2a, {createTime: 1}), true);
+assert.match(entryError(s2a), /维护/);
+console.log('season list groups OK');
