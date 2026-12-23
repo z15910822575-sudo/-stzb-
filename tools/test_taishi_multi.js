@@ -1,8 +1,10 @@
 'use strict';
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'taishi-multi-'));
+let cleanup=()=>{};
 try{
  fs.cpSync(path.join(root,'lib'),path.join(tmp,'lib'),{recursive:true});
+ fs.cpSync(path.join(root,'config'),path.join(tmp,'config'),{recursive:true});
  if(process.env.TAISHI_TEST_OVERLAY)fs.cpSync(path.join(process.env.TAISHI_TEST_OVERLAY,'lib'),path.join(tmp,'lib'),{recursive:true,force:true});
  fs.mkdirSync(path.join(tmp,'data'));
  const skip=new Set(['servers.json','characters.json','lands.json','npc_sieges.json','taishi_runtime.json','taishi_multi_runtime.json']);
@@ -12,6 +14,7 @@ try{
  const w=require(path.join(tmp,'lib/world')),c=require(path.join(tmp,'lib/taishi-camp')),
   r=require(path.join(tmp,'lib/taishi-multi-runtime')),s=require(path.join(tmp,'lib/npc-siege')),
   layers=require(path.join(tmp,'lib/map-layers'));
+ cleanup=()=>s.flush();
  const camps=c.all(1);assert.equal(camps.length,1800);assert.equal(c.all(2).length,0);
  assert.equal(new Set(camps.map(x=>x.uid)).size,1800);assert.equal(new Set(camps.map(x=>x.wid)).size,1800);
  const layout=require(path.join(tmp,'data/taishi_camps_s1.json'));
@@ -73,6 +76,7 @@ try{
  assert(s.apply(city,1,home.uid,home.unionId,p,{win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:empty,defenderStates:[]},1e9,{taishiAiId:home.aiId}).captured);
  assert.equal(c.advance(1,other).level,1);assert.equal(c.advance(1,home).level,2);
  // 旧版仅 NPC 误攻的初始城可校正，玩家参与的战斗必须保留。
+ s.flush();
  const state=JSON.parse(fs.readFileSync(s.FILE,'utf8')),initial=cfg.unions[0].init_city.split(',').map(Number);
  for(const [wid,uid] of [[initial[1],c.CAMP.uid],[initial[2],123]]){
   state.states['1:'+wid]={wid,serverId:1,ownerUid:0,unionId:0,revision:1,
@@ -83,4 +87,4 @@ try{
  assert.equal(s.ownerAt({wid:initial[2]},1).unionId,0);
  assert.equal(s.view(w.npcCityAt(initial[2],1),1).revision,1);
  console.log('PASS 九军团各200营地、资源州、视野、五队、出征、独立成长；耗时',Date.now()-start,'ms，平均空转',tickMs.toFixed(1),'ms');
-}finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}finally{cleanup();fs.rmSync(tmp,{recursive:true,force:true});}

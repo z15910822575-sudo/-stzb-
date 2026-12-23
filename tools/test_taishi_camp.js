@@ -1,8 +1,10 @@
 'use strict';
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'taishi-camp-'));
+let cleanup=()=>{};
 try{
  fs.cpSync(path.join(root,'lib'),path.join(tmp,'lib'),{recursive:true});
+ fs.cpSync(path.join(root,'config'),path.join(tmp,'config'),{recursive:true});
  if(process.env.TAISHI_TEST_OVERLAY)
    fs.cpSync(path.join(process.env.TAISHI_TEST_OVERLAY,'lib'),path.join(tmp,'lib'),{recursive:true,force:true});
  fs.mkdirSync(path.join(tmp,'data'));
@@ -16,6 +18,7 @@ try{
  fs.writeFileSync(path.join(tmp,'data/lands.json'),'{}');
  const world=require(path.join(tmp,'lib/world')),camp=require(path.join(tmp,'lib/taishi-camp'));
  const siege=require(path.join(tmp,'lib/npc-siege'));
+ cleanup=()=>siege.flush();
  assert.equal(world.npcCityAt(camp.CAMP.wid,1).taishiCamp,true);
  assert.equal(world.npcCityAt(camp.CAMP.wid,2),null);
  assert.equal(siege.allowed(camp.CAMP,1,123,0).ok,true);
@@ -72,4 +75,4 @@ try{
  const rows=world.worldCityRows({userid:123,serverId:1,cityWid:2000200});
  assert.equal(rows.filter(r=>r[0]===camp.CAMP.wid).length,1);
  console.log('PASS 单格营地、五队时间轴、地图恢复、赛季隔离和占领保护');
-}finally{fs.rmSync(tmp,{recursive:true,force:true});}
+}finally{cleanup();fs.rmSync(tmp,{recursive:true,force:true});}
