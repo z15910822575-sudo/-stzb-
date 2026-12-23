@@ -9,10 +9,12 @@ const a = {armyId:city*10+1,base:11,state:w.ARMY_STATE.STAY,
 c.armies=[a];
 const cols=s.tableColumns('Tb_army'), row=s.armyRow(c,a);
 assert(row);
-assert.equal(row[cols.indexOf('state')],24,'客户端 ArmyState.STAY');
+assert.equal(row[cols.indexOf('state')],25,'客户端 ArmyState.STAY');
 assert.equal(row[cols.indexOf('stay_wid')],wid);
 assert.equal(row[cols.indexOf('last_reside_wid')],city);
-assert.equal(w.staySceneRow(c,a,wid)[0],24,'地图停留状态');
+assert.equal(w.staySceneRow(c,a,wid)[0],25,'地图普通停留状态');
+assert.notEqual(row[cols.indexOf('state')],24,'24 是溃堤，不可用于普通停留');
+assert.notEqual(w.staySceneRow(c,a,wid)[0],26,'26 是集结停留');
 assert(w.canUseCityReserve(c,a),'补给范围内允许预备兵');
 a.resideWid=a.stayWid=a.targetWid=5150822;
 assert(!w.canUseCityReserve(c,a),'补给范围外禁止');
