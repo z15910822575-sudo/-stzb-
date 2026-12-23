@@ -1,0 +1,11 @@
+'use strict';
+const assert = require('assert');
+const entry = require('../lib/season-entry');
+assert.strictEqual(entry.entryError({season:'s1',status:'smooth'}), '');
+assert.strictEqual(entry.entryError({season:'s2',status:'busy'}), '');
+assert.match(entry.entryError({season:'s1',status:'maintenance'}), /维护/);
+assert.match(entry.entryError({season:'s2',status:'maintenance'}), /维护/);
+assert.match(entry.entryError(null), /不存在/);
+assert.strictEqual(entry.visible({season:'s2',status:'maintenance'}, {createTime:1}), true);
+assert.strictEqual(entry.visible({season:'s2',status:'maintenance'}, null), false);
+console.log('Server entry status tests passed');
