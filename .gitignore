@@ -23,7 +23,6 @@
 !/data/build_res.json
 !/data/card_pack.json
 !/data/card_pack_active.json
-!/data/city-first-rewards.json
 !/data/city_siege_config.json
 !/data/city_skins.json
 !/data/client_item_cfg.json
@@ -59,7 +58,6 @@
 !/data/march_rules.json
 !/data/market_settings.json
 !/data/nation_strategy_config.json
-!/data/npc_sieges.json
 !/data/orig_scrub_rules.json
 !/data/policy_cfg.json
 !/data/power_value.json
