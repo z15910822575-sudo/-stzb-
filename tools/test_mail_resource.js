@@ -57,10 +57,10 @@ try {
   assert(rewardStr.includes('2,5000000;'), '石料附件应为 2,5000000');
   assert(rewardStr.includes('3,5000000;'), '铁矿附件应为 3,5000000');
   assert(rewardStr.includes('4,5000000;'), '粮草附件应为 4,5000000');
-  // 正文标签也带 resource 串，客户端据此判断"有附件可领"
+  // 附件元数据保留在服务端，正文不显示协议标签。
   const bodyStr = mail.info(990002, 1, id)[1];
-  assert(bodyStr.includes('<grant_mail_attachments>'), '正文需有附件标签');
-  assert(bodyStr.includes('resource,1,5000000;'), '正文标签应含木材');
+  assert(!bodyStr.includes('grant_mail_attachments'), '正文不能显示附件标签');
+  assert(mail.list(990002, 1).find(m => m.id === id).body.includes('resource,1,5000000;'));
   // raiseCap 已把上限提到 当前值+发放量
   assert.equal(res().woodMax, 100000 + 5000000, 'woodMax 应提升');
   assert.equal(res().foodMax, 400000 + 5000000, 'foodMax 应提升');
