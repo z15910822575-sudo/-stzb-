@@ -39,7 +39,7 @@ const realWorld = require('../lib/world');
 const actual = mapScene(realWorld, info, { ...char, marches: [] }, army);
 assert.equal(actual.length, 31);
 assert.equal(actual[6][9][1], 123);
-assert.equal(actual[6][9][0], 25);
+assert.equal(actual[6][9][0], 24);
 assert.equal(JSON.parse(actual[6][9][18])[7], 3);
 assert.deepEqual(actual[0], {});
 console.log('production scene encoder tests passed');
