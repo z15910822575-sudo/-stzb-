@@ -41,6 +41,9 @@ try {
   assert.equal(w.claimProgress(char.userid,sid,106).error,'progress_not_reached');
   assert.equal(w.claimProgress(char.userid,sid,92).ok,true);
   assert.equal(w.claimProgress(char.userid,sid,92).error,'already_awarded');
+  assert.equal(load('tianxia-reward').rewardState(char),'1,1;');
+  const stuffCols=schema.tableColumns('Tb_user_stuff');
+  assert.equal(schema.userStuffRow(char)[stuffCols.indexOf('progress_reward_state')],'1,1;');
   const ent=load('season-entitlements').store();
   ent.windows=()=>({791:{start:1,end:9999999999},792:{start:1,end:9999999999}});
   char.res.hufu=20000;
