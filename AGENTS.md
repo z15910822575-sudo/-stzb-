@@ -23,3 +23,11 @@
 - 放弃本次未暂存改动时，先核对并备份相关差异，再使用 `git checkout -- <本次文件>`。该命令恢复到暂存区版本，会丢弃文件的未暂存修改。已有他人改动的文件不得整文件恢复，应保留并仅撤销自己的改动。
 - 保留已验证的修复应提交，不执行恢复来撤销修复。玩家存档、密钥、日志和备份不纳入 Git。
 - 参考 [Git 初始化](https://git-scm.com/docs/git-init)、[差异检查](https://git-scm.com/docs/git-diff) 和 [checkout](https://git-scm.com/docs/git-checkout)。
+
+## 每次修复自动备份到 GitHub
+
+- 每次完成修复和相关测试后，按本次改动暂存并提交到服务器 main。提交后由 `.githooks/post-commit` 自动推送到 GitHub 的 origin/main。
+- 提交前仍须检查历史和差异，禁止提交玩家数据、凭据、日志和备份。不要自动暂存整个工作区。
+- 检查提交输出及 `git status --short --branch`。推送失败时保留本地提交，检查 `.git/auto-push.log`，处理远端变化后重试。禁止强制推送或覆盖他人提交。
+- 本服务器已启用 `core.hooksPath=.githooks`。其他克隆需自行启用该路径并配置有权限的 GitHub 认证。
+- 参考 [Git hooks](https://git-scm.com/docs/githooks) 和 [GitHub 部署密钥](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)。

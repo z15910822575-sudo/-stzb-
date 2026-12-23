@@ -100,3 +100,11 @@ node_modules/
 /deploy/bk*/
 /deploy/*backup*/
 /docs/PROJECT_MEMORY.md
+
+# Versioned Git automation
+!/.githooks/
+!/.githooks/post-commit
+*.pem
+*.key
+*.p12
+*.pfx

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+
+"""Push reviewed main commits without force. Never stage or commit work here."""
+import fcntl
+import os
+import subprocess
+import sys
+import datetime
+from pathlib import Path
+
+def git(*args, data=None):
+    return subprocess.run(["git", *args], input=data, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, check=False)
+
+def output(*args):
+    result = git(*args)
+    if result.returncode:
+        raise RuntimeError("Git 检查失败：" + " ".join(args[:2]))
+    return result.stdout
+
+def main():
+    if output("branch", "--show-current").strip() != b"main":
+        return
+    expected = b"git@github.com:z15910822575-sudo/-stzb-.git"
+    if output("remote", "get-url", "origin").strip() != expected:
+        raise RuntimeError("origin 地址不匹配，已停止推送")
+    gitdir = Path(os.fsdecode(output("rev-parse", "--absolute-git-dir").strip()))
+    with (gitdir / "auto-push.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        pending = output("rev-list", "origin/main..refs/heads/main").splitlines()
+        if not pending:
+            return
+        for commit in pending:
+            paths = output("diff-tree", "--root", "-m", "--no-commit-id", "--name-only",
+                           "--no-renames", "--diff-filter=ACMRT", "-r", "-z", os.fsdecode(commit))
+            if paths:
+                ignored = git("check-ignore", "--no-index", "--stdin", "-z", data=paths)
+                if ignored.returncode not in (0, 1):
+                    raise RuntimeError("忽略规则检查失败，已停止推送")
+                if ignored.stdout:
+                    raise RuntimeError("提交包含被忽略的文件，已停止推送")
+        if "--check" in sys.argv:
+            print("自动推送检查通过")
+            return
+        result = subprocess.run(["git", "push", "--no-follow-tags", "origin",
+                                 "refs/heads/main:refs/heads/main"],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                timeout=120, check=False)
+        with (gitdir / "auto-push.log").open("a") as log:
+            log.write(datetime.datetime.now(datetime.timezone.utc).isoformat() + " "
+                      + ("成功" if result.returncode == 0 else "失败") + "\n")
+            log.write(result.stdout.decode(errors="replace") + "\n")
+        if result.returncode:
+            raise RuntimeError("GitHub 推送失败，请查看 .git/auto-push.log")
+        print("已自动推送到 GitHub main", file=sys.stderr)
+
+try:
+    main()
+except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+    print("自动推送未完成：" + str(exc), file=sys.stderr)
+    sys.exit(1)
