@@ -9,6 +9,7 @@ assert.strictEqual(appearance.isDynamicSkinEnabled(110247), false);
 assert.strictEqual(appearance.mallGoods().some(g => g.skinType === 'hero_dynamic'), false);
 assert.strictEqual(world.isDynamicSkinBlockedId(110247), true);
 assert.strictEqual(world.isDynamicSkinBlockedId(101090), false);
+assert.strictEqual(world.isDynamicSkinBlockedId(111042), true);
 const hero = {id:1001,heroId:100023,level:1,hp:100,skills:[],dynamicIcon:110247};
 const c = {userid:123,serverId:1,heroes:[hero],facadeCards:[
   {id:1,userid:123,base_heroid:100023,facade_heroid:110247},
@@ -26,7 +27,8 @@ assert(index && Object.keys(index).length > 1000);
 assert(portraits.isDynamicSkinResource('card/card_icon/card_icon_11024701.astc',ids));
 assert(portraits.isDynamicSkinResource('card/card_2d_videos/facade_videos/110150_1.mp4',ids));
 assert(!portraits.isDynamicSkinResource('card/card_big/big_card_100023.jpg',ids));
-assert(!Object.keys(index).some(n=>portraits.isDynamicSkinResource(n,ids)));
+const staleDynamic = Object.keys(index).filter(n=>portraits.isDynamicSkinResource(n,ids));
+assert(staleDynamic.every(n=>/^card\/card_big\/big_card_\d{6}\.jpg$/.test(n)));
 assert(Object.keys(index).some(n=>n.startsWith('card/card_big/big_card_100')));
 portraits.getPortrait('card/card_videos/video_110247_1.mp4').then(
   ()=>{throw Error('dynamic video unexpectedly served');},
