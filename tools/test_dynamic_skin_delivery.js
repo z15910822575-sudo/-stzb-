@@ -27,8 +27,9 @@ assert(index && Object.keys(index).length > 1000);
 assert(portraits.isDynamicSkinResource('card/card_icon/card_icon_11024701.astc',ids));
 assert(portraits.isDynamicSkinResource('card/card_2d_videos/facade_videos/110150_1.mp4',ids));
 assert(!portraits.isDynamicSkinResource('card/card_big/big_card_100023.jpg',ids));
-const staleDynamic = Object.keys(index).filter(n=>portraits.isDynamicSkinResource(n,ids));
-assert(staleDynamic.every(n=>/^card\/card_big\/big_card_\d{6}\.jpg$/.test(n)));
+assert(!Object.keys(index).some(n=>portraits.isDynamicSkinResource(n,ids)));
+assert(portraits.getResourceInfo('card/card_big/big_card_110031.jpg'));
+assert.strictEqual(portraits.getResourceInfo('card/card_videos/video_110247_1.mp4'), null);
 assert(Object.keys(index).some(n=>n.startsWith('card/card_big/big_card_100')));
 portraits.getPortrait('card/card_videos/video_110247_1.mp4').then(
   ()=>{throw Error('dynamic video unexpectedly served');},
