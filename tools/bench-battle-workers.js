@@ -27,8 +27,9 @@ if(process.argv[3]==='server'){
  const live=tcp.startTcpServers({host:'127.0.0.1',gameTcp:38173,loginTcp:38174});
  Promise.all([live.login,...live.games].map(s=>s.listening?Promise.resolve():new Promise(r=>s.once('listening',r)))).then(()=>process.send({ready:true}));
  process.on('message',m=>{
-  if(m.reset){delay.reset();process.send({id:m.id,reset:true});return;}
-  if(m.stats){process.send({id:m.id,loopP95:delay.percentile(95)/1e6,loopMax:delay.max/1e6,rss:process.memoryUsage().rss,cpu:process.cpuUsage(),pool:L('battle-worker-pool').stats()});return;}
+  if(m.reset){delay.reset();L('battle-profile').snapshot(true);process.send({id:m.id,reset:true});return;}
+  if(m.live){let count=0;for(let i=0;i<m.live;i++)if(tcp.isSeasonCharacterOnline(uid(i),3))count++;process.send({id:m.id,live:count});return;}
+  if(m.stats){process.send({id:m.id,loopP95:delay.percentile(95)/1e6,loopMax:delay.max/1e6,rss:process.memoryUsage().rss,cpu:process.cpuUsage(),pool:L('battle-worker-pool').stats(),profile:L('battle-profile').snapshot()});return;}
 
   if(m.burst){
    const start=performance.now(),siege=L('npc-siege');
@@ -66,12 +67,13 @@ if(process.argv[3]==='server'){
    },50);
   }
  });}else{
+ const fullLogin=process.env.FULL_LOGIN!=='0';
  const levels=[Number(process.env.LOAD_N||50)],proto=require(path.join(root,'lib/protocol'));
- const child=fork(__filename,[root,'server'],{env:{...process.env,GAME_TCP_COUNT:'1'},stdio:['ignore','ignore','ignore','ipc'],execArgv:['--max-old-space-size=768']});
+ const child=fork(__filename,[root,'server'],{env:{...process.env,GAME_TCP_COUNT:'1'},stdio:['ignore','ignore','ignore','ipc'],execArgv:['--max-old-space-size=1536']});
  let seq=0;const pending=new Map();let ready;
  child.on('message',m=>{if(m.ready){ready();return;}const f=pending.get(m.id);if(f){pending.delete(m.id);f(m);}});
  const boot=new Promise((r,j)=>{ready=r;child.once('exit',c=>j(Error('server exited '+c)));});
- const rpc=m=>new Promise((r,j)=>{const id=++seq;const t=setTimeout(()=>{pending.delete(id);j(Error('server timeout'));},90000);pending.set(id,x=>{clearTimeout(t);r(x);});child.send({...m,id});});
+ const rpc=m=>new Promise((r,j)=>{const id=++seq;const t=setTimeout(()=>{pending.delete(id);j(Error('server timeout'));},180000);pending.set(id,x=>{clearTimeout(t);r(x);});child.send({...m,id});});
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  function packet(cmd,p,i){const b=proto.encodeUp(cmd,{serverId:3,plain:JSON.stringify(p)});b.write(token(i),16,'ascii');return b;}
  const pct=(a,p)=>a.length?+a[Math.min(a.length-1,Math.ceil(a.length*p)-1)].toFixed(1):null;
@@ -83,19 +85,21 @@ if(process.argv[3]==='server'){
    for(let i=0;i<n;i++){
     const s=net.connect(38173,'127.0.0.1'),parser=new proto.FrameParser('down');
     s.on('error',()=>fail++);s.on('data',b=>{for(const f of parser.push(b)){
-      if(f.cmd===694){s.authed=true;s.emit('probeReply');}
+      if(f.cmd===694||f.cmd===99991){if(f.cmd===(fullLogin?99991:694))s.authed=true;if(f.cmd===694)s.emit('probeReply');}
       if(f.cmd===21&&s.started){s.started.samples.push(performance.now()-s.started.time);s.started=null;}
       if(f.cmd===90007||f.cmd===90002)fail++;
-    }});s.on('connect',()=>s.write(packet(694,[],i)));sockets.push(s);
-    if(i%10===9)await pause(25);
+    }});s.on('connect',()=>s.write(packet(fullLogin?99991:694,fullLogin?[{}]:[],i)));sockets.push(s);
+    if(fullLogin ? i%5===4 : i%10===9)await pause(fullLogin?100:25);
    }
-   for(let k=0;k<150&&sockets.filter(s=>s.authed).length<n;k++)await pause(100);
+   for(let k=0;k<1800&&sockets.filter(s=>s.authed).length<n;k++)await pause(100);
    if(sockets.filter(s=>s.authed).length!==n)throw Error('incomplete authentication '+sockets.filter(s=>s.authed).length+'/'+n);
    // Wait for the first request from every connection before sampling.
    const warm=[];sockets.forEach((s,i)=>{if(s.writable){s.started={time:performance.now(),samples:warm};s.write(packet(21,[501,501],i));}});
    for(let k=0;k<150&&warm.length<n;k++)await pause(100);
    if(warm.length!==n)throw Error('incomplete warmup '+warm.length+'/'+n);
-   await pause(300);
+   await pause(700);
+   const liveCount=await rpc({live:n});
+   if(fullLogin&&liveCount.live!==n)throw Error('Incomplete broadcast registration '+liveCount.live+'/'+n);
    async function measure(ms,burstSpec){
     const samples=[];let sent=0;const failBefore=fail;
     await rpc({reset:true});
@@ -132,12 +136,12 @@ if(process.argv[3]==='server'){
       const total=Object.values(c.times).reduce((a,b)=>a+b,0)-Object.values(prev.times).reduce((a,b)=>a+b,0);
       return total>0?100*(total-(c.times.idle-prev.times.idle))/total:0;
     });
-    return {...summary(samples,sent,fail-failBefore),pending:sent-samples.length,loopMax:+st.loopMax.toFixed(1),loopP95:+st.loopP95.toFixed(1),hottestCoreAvg:+Math.max(...coreAvg).toFixed(1),hottestCorePeak:+Math.max(...cpuPeaks).toFixed(1),processCpuMs:+((st.cpu.user+st.cpu.system-cpuBefore.cpu.user-cpuBefore.cpu.system)/1000).toFixed(1),pool:st.pool,rssMiB:Math.round(st.rss/1048576),burst,probeMax:probe.length?+Math.max(...probe).toFixed(1):null};
+    return {...summary(samples,sent,fail-failBefore),pending:sent-samples.length,loopMax:+st.loopMax.toFixed(1),loopP95:+st.loopP95.toFixed(1),hottestCoreAvg:+Math.max(...coreAvg).toFixed(1),hottestCorePeak:+Math.max(...cpuPeaks).toFixed(1),processCpuMs:+((st.cpu.user+st.cpu.system-cpuBefore.cpu.user-cpuBefore.cpu.system)/1000).toFixed(1),pool:st.pool,profile:st.profile,rssMiB:Math.round(st.rss/1048576),burst,probeMax:probe.length?+Math.max(...probe).toFixed(1):null};
    }
    const base=await measure(5000,null);
    const burst=process.env.BURST ? {burst:Number(process.env.BURST),cities:Number(process.env.CITIES||1),offset:40} : null;
    const combat=burst?await measure(5000,burst):null;
-   console.log(JSON.stringify({connections:n,base,combat,connectionErrors:fail}));
+   console.log(JSON.stringify({connections:n,fullLogin,registeredForBroadcast:liveCount.live,base,combat,connectionErrors:fail}));
    sockets.forEach(s=>s.destroy());await pause(500);
    if(fail||base.pending>n*.1||base.loopMax>5000||base.p95>2500)break;
   }

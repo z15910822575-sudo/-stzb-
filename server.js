@@ -65,6 +65,7 @@ function startHttp(router, info) {
 }
 
 function boot() {
+  require('./lib/battle-profile').startReporter();
   console.log(BANNER);
 
   // Report short stalls even when individual request handlers are fast.
