@@ -167,6 +167,30 @@ try {
     assert.strictEqual(Number(w.getCharacter(UID, SID).res.hufu || 0), before);
   });
 
+  t('多张材料一次进阶：一次放 5 张同名卡 → 直接 +5 阶并全部消耗', () => {
+    const ch = w.getCharacter(UID, SID);
+    ch.heroes[0].advanceNum = 0;
+    const target = ch.heroes[0];
+    const targetUid = target.id;
+    const heroTypeId = target.heroId;
+    const mids = [];
+    for (let i = 0; i < 5; i++) {
+      const id = 991000 + i;
+      if (!ch.heroes.some((x) => Number(x.id) === id)) {
+        ch.heroes.push({ id, heroId: heroTypeId, level: 1, hp: 100, hpMax: 100, armyId: 0 });
+      }
+      mids.push(id);
+    }
+    const r = w.advanceHero(UID, SID, targetUid, mids);
+    assert.strictEqual(r.ok, true, r.reason);
+    assert.strictEqual(r.steps, 5);
+    assert.strictEqual(w.getCharacter(UID, SID).heroes.find((x) => Number(x.id) === targetUid).advanceNum, 5);
+    assert.strictEqual(r.removed.length, 5);
+    for (const id of mids) {
+      assert.ok(!w.getCharacter(UID, SID).heroes.some((x) => Number(x.id) === id), `材料卡 ${id} 未消耗`);
+    }
+  });
+
   t('异名卡 / 上阵卡 / 目标卡自己 / 空材料均被拒', () => {
     const ch = w.getCharacter(UID, SID);
     const target = ch.heroes[0];
