@@ -331,7 +331,7 @@ def _stzb_hongyan_install_ui(attempt=0):
         res_count_ok = _stzb_hongyan_patch_res_count(UserData)
         judge_ok = _stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData)
         if icon_ok and name_ok and balance_ok and res_count_ok and judge_ok:
-            print('[HONGYAN] draw click and cost display use Fourtong Yufu')
+            print('[HONGYAN] draw click checks Fourtong Yufu; native cost display retained')
             return
         raise RuntimeError('missing summon cost UI method')
     except Exception as exc:
