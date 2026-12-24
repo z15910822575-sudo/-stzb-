@@ -3,12 +3,34 @@ const fs=require('fs'),os=require('os'),path=require('path'),assert=require('ass
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'draw-batch-'));
 try {
  const root=path.resolve(__dirname,'..');
- for(const dir of ['lib','data','cfg'])if(fs.existsSync(path.join(root,dir)))fs.cpSync(path.join(root,dir),path.join(tmp,dir),{recursive:true});
+ for(const dir of ['lib','data','cfg','config'])if(fs.existsSync(path.join(root,dir)))fs.cpSync(path.join(root,dir),path.join(tmp,dir),{recursive:true});
  const file=path.join(tmp,'data/characters.json');const chars=JSON.parse(fs.readFileSync(file));const c=Object.values(chars)[0];c.heroes=[];c.cardExtractInfo={};c.res={...c.res,hufu:1000000};fs.writeFileSync(file,JSON.stringify({[`${c.userid}:${c.serverId}`]:c}));
- const w=require(path.join(tmp,'lib/world'));const rename=fs.renameSync;let writes=0;fs.renameSync=(a,b,...rest)=>{if(path.basename(b)==='characters.json')writes++;return rename(a,b,...rest);};
+ const w=require(path.join(tmp,'lib/world'));
+ const active=w.getCharacter(c.userid,c.serverId);
+ const stressSize=Math.max(0,Math.min(20000,Number(process.env.STZB_TEST_DRAW_ROSTER_SIZE)||0));
+ if(stressSize) active.heroes=Array.from({length:stressSize},(_,i)=>({id:100000+i,heroId:900000+i}));
+ active.systemPolicies={110109:1};
+ const policyEffects=require(path.join(tmp,'lib/policy-effects'));
+ const probe=active.heroes[0]||{id:1,heroId:0};
+ const policyContext=policyEffects.heroEffectContext(active);
+ for(const effect of [2003,2005])assert.deepStrictEqual(policyEffects.heroEffect(active,effect,probe,null,policyContext),policyEffects.heroEffect(active,effect,probe,null),'共享政策索引不改变体力效果');
+ const roster=active.heroes;let rosterMapReads=0,rosterSomeReads=0,rosterFilterStacks=[];
+ const nativeMap=roster.map,nativeSome=roster.some,nativeFilter=roster.filter;
+ Object.defineProperty(roster,'map',{configurable:true,value:function(...args){rosterMapReads++;return nativeMap.apply(this,args);}});
+ Object.defineProperty(roster,'some',{configurable:true,value:function(...args){rosterSomeReads++;return nativeSome.apply(this,args);}});
+ Object.defineProperty(roster,'filter',{configurable:true,value:function(...args){rosterFilterStacks.push(new Error().stack);return nativeFilter.apply(this,args);}});
+ const hydrationStart=performance.now();w.getCharacter(c.userid,c.serverId);const hydrationMs=performance.now()-hydrationStart;
+ assert.equal(rosterFilterStacks.filter(stack=>stack.includes('heroEffectContext')).length,1,'角色同步只构建一次政策武将索引');
+ assert.equal(rosterFilterStacks.filter(stack=>stack.includes('heroEffect')&&stack.includes('entries')).length,0,'体力同步复用政策索引，不逐卡重扫武将库');
+ delete roster.filter;
+ const rename=fs.renameSync;let writes=0;fs.renameSync=(a,b,...rest)=>{if(path.basename(b)==='characters.json')writes++;return rename(a,b,...rest);};
  const stars=JSON.parse(fs.readFileSync(path.join(tmp,'data/hero_star.json')));const ids=Object.keys(stars).filter(id=>stars[id]===5).slice(0,5).map(Number);assert.equal(ids.length,5);
  const start=performance.now();const result=w.drawHeroes(c.userid,c.serverId,5,ids);const elapsed=performance.now()-start;
+ delete roster.map;delete roster.some;
+ assert(rosterMapReads<=2,'5连只建立一次实例索引，另一次用于任务同步');
+ assert.equal(rosterSomeReads,0,'5连不重复扫描武将库');
+ w.flushChars();
  fs.renameSync=rename;assert(result.ok);assert.equal(result.rows.length,5);assert.equal(result.newHeroes.length,5);assert(writes>0 && writes<=2,`五连抽写存档 ${writes} 次`);
- const saved=JSON.parse(fs.readFileSync(file));assert.equal(saved[`${c.userid}:${c.serverId}`].heroes.length,5);
- console.log(`PASS 五连新卡批量落盘 ${writes} 次，耗时 ${elapsed.toFixed(1)}ms`);
+ const saved=JSON.parse(fs.readFileSync(file));assert.equal(saved[`${c.userid}:${c.serverId}`].heroes.length,stressSize+5);
+ console.log('PASS 五连新卡批量落盘 '+writes+' 次，已有 '+stressSize+' 名武将，耗时 '+elapsed.toFixed(1)+'ms，角色同步 '+hydrationMs.toFixed(1)+'ms，政策列表单次扫描，武将库 map≤2/some=0');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
