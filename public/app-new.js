@@ -1646,6 +1646,7 @@ $('aff-agents').onclick = ev => {
   const a = affReport.agents.find(x => x.id === b.dataset.affEdit); if (!a) return;
   const f = $('aff-edit'); f.elements.id.value = a.id; f.elements.name.value = a.name;
   f.elements.rate.value = a.rate; f.elements.enabled.value = String(a.enabled); f.elements.password.value = '';
+  f.elements.inviteCode.value = a.inviteCode;
   f.hidden = false; f.scrollIntoView({block:'nearest'});
 };
 $('aff-cancel').onclick = () => { $('aff-edit').hidden = true; $('aff-edit').reset(); };

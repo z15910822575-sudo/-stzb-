@@ -136,6 +136,7 @@
           <form id="aff-edit" class="aff-form" hidden>
             <input name="id" type="hidden">
             <label>代理名称<input name="name" maxlength="40" required></label>
+            <label>邀请码<input name="inviteCode" maxlength="16" pattern="[A-Za-z0-9]{3,16}" title="3–16 位字母或数字" required></label>
             <label>分成比例 %<input name="rate" type="number" min="0" max="100" step="0.01" required></label>
             <label>状态<select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
             <label>重置密码（选填）<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
