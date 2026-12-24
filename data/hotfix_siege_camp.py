@@ -6,6 +6,7 @@ def _stzb_camp_install(attempt=0):
         from network.net_command_def import NetCommandDef
         from core_framework.network.net_mgr import NetMgr
         from legion.attack_city_camp_data import AttackCityCampData
+        from legion.legion_data import LegionData
         from legion.legion_gathered_army_list_ui import LegionGatheredArmyListUI
         if getattr(LegionGatheredArmyListUI, '_stzb_camp_installed', False):
             return
@@ -16,16 +17,42 @@ def _stzb_camp_install(attempt=0):
         old_response = AttackCityCampData._respondGatherArmyList
         def response(self, packet, *args, **kwargs):
             try:
+                from user.user_data import UserData
+                me = int(UserData.getInstance().userID or 0)
                 rows = packet[1] or []
-                own_rows = [r for r in rows if len(r) > 45 and bool(r[45]) and int(r[8] or 0) == 1]
+                own_rows = [r for r in rows if me and len(r) > 2 and int(r[2] or 0) == me]
                 wid = int(packet[0])
-                snapshots[wid] = (rows, own_rows, packet[4], packet[5], packet[6])
+                snapshots[wid] = (rows, own_rows, packet[4] if len(packet) > 4 else 0,
+                                  packet[5] if len(packet) > 5 else False,
+                                  packet[6] if len(packet) > 6 else False)
                 snapshot_at[wid] = time.time()
                 print("[SIEGE_CAMP] roster received total=%d self=%d" % (len(rows), len(own_rows)))
             except Exception:
                 pass
             return old_response(self, packet, *args, **kwargs)
         AttackCityCampData._respondGatherArmyList = response
+
+        # 集结按钮和队伍列表通过 LegionData 查询，营垒数据则由独立缓存保存。
+        old_list = LegionData.getCurrentGatherArmyListAtWid
+        def camp_list(self, wid, *args, **kwargs):
+            try:
+                info = snapshots.get(int(wid))
+            except (TypeError, ValueError):
+                info = None
+            if info is None:
+                return old_list(self, wid, *args, **kwargs)
+            rows, own = info[:2]
+            ordered = own + [r for r in rows if r not in own]
+            return [int(r[0]) for r in ordered if r and int(r[0] or 0)]
+        LegionData.getCurrentGatherArmyListAtWid = camp_list
+        old_info = LegionData.getGatherArmyInfo
+        def camp_info(self, npcCityID, armyID, *args, **kwargs):
+            if npcCityID in snapshots:
+                info = AttackCityCampData.getInstance().getGatherArmyInfo(npcCityID, armyID)
+                if info is not None:
+                    return info
+            return old_info(self, npcCityID, armyID, *args, **kwargs)
+        LegionData.getGatherArmyInfo = camp_info
 
         def local_army_count(wid, self_only=False):
             try:
