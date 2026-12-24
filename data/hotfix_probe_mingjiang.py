@@ -1,11 +1,26 @@
 # -*- coding: utf-8 -*-
 # Read-only one-shot probe: why 名将(801) / 开国之才(1910) vanish from the recruit list.
-# Py2.7 safe. Reports through _stzb_report() from the hotfix prelude.
+# Py2.7 safe. Reports through _mj_report() from the hotfix prelude.
 import sys as _mj_sys
 import time as _mj_time
 import threading as _mj_threading
 
 _MJ_DONE = [False]
+
+
+def _mj_report(tag, msg):
+    try:
+        print('[MJ] ' + str(tag) + ' ' + str(msg))
+    except Exception:
+        pass
+    try:
+        _stzb_report(tag, msg)
+    except Exception as e:
+        try:
+            print('[MJ] report fail %r' % (e,))
+        except Exception:
+            pass
+
 
 
 def _mj_find(name):
@@ -66,16 +81,16 @@ def _mj_patch_list():
                                      getattr(it, 'id', repr(it)[:40]))
                 except Exception:
                     brief = [repr(items)[:600]]
-                _stzb_report('MJ_UI', 'cells=' + _mj_repr(brief, 900))
+                _mj_report('MJ_UI', 'cells=' + _mj_repr(brief, 900))
             except Exception:
-                _stzb_report('MJ_UI_EXC', _mj_repr(_mj_sys.exc_info()[1], 300))
+                _mj_report('MJ_UI_EXC', _mj_repr(_mj_sys.exc_info()[1], 300))
             return res
 
         cls._updateSummonList = _mj_wrapped
         cls._mj_patched = True
-        _stzb_report('MJ_PATCH', 'ok')
+        _mj_report('MJ_PATCH', 'ok')
     except Exception:
-        _stzb_report('MJ_PATCH_ERR', _mj_repr(_mj_sys.exc_info()[1], 300))
+        _mj_report('MJ_PATCH_ERR', _mj_repr(_mj_sys.exc_info()[1], 300))
 
 
 def _stzb_mingjiang_probe():
@@ -100,11 +115,11 @@ def _stzb_mingjiang_probe():
                      'SEASON_2_MING_JIANG_CARD_EXTRACT',
                      'CARD_EXTRA_REOPEN_BEGIN'):
             consts.append('%s=%s' % (name, _mj_repr(_mj_find(name), 40)))
-        _stzb_report('MJ_CONST', ';'.join(consts))
-        _stzb_report('MJ_TIME', 'client=%d tz=%s' % (int(_mj_time.time()),
+        _mj_report('MJ_CONST', ';'.join(consts))
+        _mj_report('MJ_TIME', 'client=%d tz=%s' % (int(_mj_time.time()),
                                                      _mj_repr(_mj_time.tzname)))
 
-        _stzb_report('MJ_GATE', 'uid=%s valid=%s' % (
+        _mj_report('MJ_GATE', 'uid=%s valid=%s' % (
             _mj_call(csd, 'getMingjiangUID'),
             _mj_call(csd, 'is_mingjiang_valid')))
 
@@ -112,14 +127,14 @@ def _stzb_mingjiang_probe():
         season = ['SysParamData=%s' % ('found' if sp is not None else 'none')]
         for fn in ('isExIOSeason', 'isInvitationSeason', 'isS1Season', 'isSeason2'):
             season.append('%s=%s' % (fn, _mj_call(sp, fn)))
-        _stzb_report('MJ_SEASON', ';'.join(season))
+        _mj_report('MJ_SEASON', ';'.join(season))
 
         key_text = []
         try:
             key_text = [str(k) for k in sorted([int(k) for k in keys])]
         except Exception:
             key_text = [str(k) for k in keys]
-        _stzb_report('MJ_ROWS', 'n=%d %s' % (len(key_text), ','.join(key_text)))
+        _mj_report('MJ_ROWS', 'n=%d %s' % (len(key_text), ','.join(key_text)))
 
         detail = []
         for key in keys:
@@ -133,7 +148,7 @@ def _stzb_mingjiang_probe():
             except Exception:
                 detail.append('%s:ERR' % (key,))
         for i in range(0, len(detail), 10):
-            _stzb_report('MJ_ROWD', ' '.join(detail[i:i + 10]))
+            _mj_report('MJ_ROWD', ' '.join(detail[i:i + 10]))
 
         cfgdata = _mj_find('CfgData')
         for eid in (801, 1910):
@@ -154,12 +169,12 @@ def _stzb_mingjiang_probe():
                         getattr(cfg, 'parent_extract_id', '?'))
                 except Exception:
                     item += ' CFG_ERR:' + _mj_repr(_mj_sys.exc_info()[1], 200)
-            _stzb_report('MJ_CFG', item)
+            _mj_report('MJ_CFG', item)
 
         for eid in (48100, 48102, 801, 1910):
-            _stzb_report('MJ_VALID', '%d->%s' % (eid, _mj_call(csd, 'isExtractCardValid', eid)))
+            _mj_report('MJ_VALID', '%d->%s' % (eid, _mj_call(csd, 'isExtractCardValid', eid)))
 
-        _stzb_report('MJ_LIST', 'list=' + _mj_call(csd, 'getCardSummonList'))
+        _mj_report('MJ_LIST', 'list=' + _mj_call(csd, 'getCardSummonList'))
         _mj_patch_list()
     except Exception:
         pass
