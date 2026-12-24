@@ -197,25 +197,33 @@ def _stzb_hongyan_patch_display_method(cls, name):
     return True
 
 
-def _stzb_hongyan_patch_player_res(module, UserData):
-    original = getattr(module, 'getPlayerRes', None)
+def _stzb_hongyan_patch_summon_res(cls, UserData):
+    # getSummonResNums owns the native cost lookup. It is a class method,
+    # not a module-level getPlayerRes function.
+    descriptor = cls.__dict__.get('getSummonResNums')
+    if isinstance(descriptor, classmethod):
+        original, bind, index = descriptor.__func__, classmethod, 1
+    elif isinstance(descriptor, staticmethod):
+        original, bind, index = descriptor.__func__, staticmethod, 0
+    else:
+        original, bind, index = descriptor, lambda fn: fn, 1
     if not callable(original):
         return False
     if getattr(original, '_stzb_hongyan_yufu_balance', False):
         return True
 
     def wrapped(*args, **kwargs):
-        if any(_stzb_hongyan_is_96(value) for value in args) or any(
-                _stzb_hongyan_is_96(value) for value in kwargs.values()):
+        cost_type = args[index] if len(args) > index else kwargs.get('costType')
+        if _stzb_hongyan_is_96(cost_type):
             return _stzb_hongyan_yufu_balance(UserData)
         return original(*args, **kwargs)
 
     try:
-        wrapped.__name__ = getattr(original, '__name__', 'getPlayerRes')
+        wrapped.__name__ = getattr(original, '__name__', 'getSummonResNums')
     except Exception:
         pass
     wrapped._stzb_hongyan_yufu_balance = True
-    module.getPlayerRes = wrapped
+    setattr(cls, 'getSummonResNums', bind(wrapped))
     return True
 
 
@@ -252,7 +260,7 @@ def _stzb_hongyan_install_ui(attempt=0):
             ui_module.CardSummonUIUtil, 'getSummonCostIcon')
         name_ok = _stzb_hongyan_patch_display_method(
             ui_module.CardSummonUIUtil, 'getSummonCostName')
-        balance_ok = _stzb_hongyan_patch_player_res(ui_module, UserData)
+        balance_ok = _stzb_hongyan_patch_summon_res(ui_module.CardSummonUIUtil, UserData)
         res_count_ok = _stzb_hongyan_patch_res_count(UserData)
         if icon_ok and name_ok and balance_ok and res_count_ok:
             print('[HONGYAN] draw click checks Fourtong Yufu; native cost display retained')

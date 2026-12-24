@@ -28,6 +28,9 @@ class UserData:
     def getInstance(cls):
         return cls
 
+    def getResCountByType(self, resType):
+        return {98: 20000, 99: 0}[int(resType)]
+
 
 class CardSummonUIUtil:
     @staticmethod
@@ -38,11 +41,11 @@ class CardSummonUIUtil:
     def getSummonCostName(cost_type):
         return {98: '虎符'}[int(cost_type)]
 
-    @staticmethod
-    def getSummonResNums(cost_type):
-        value = ui_module.getPlayerRes(cost_type)
-        CardSummonUIUtil.last_res = value
-        return value
+    @classmethod
+    def getSummonResNums(cls, costType):
+        # The native method looks up its own table; there is no module-level
+        # getPlayerRes. Unknown types raise KeyError before the guard.
+        return {99: 0, 5: 1000, 98: 20000, 77: 3, 177: 2}[int(costType)]
 
 
 for pack_id in (518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728):
@@ -59,7 +62,6 @@ sys.modules['db_data.cfg_data'] = cfg_module
 
 ui_module = types.ModuleType('card_summon.card_summon_ui_util')
 ui_module.CardSummonUIUtil = CardSummonUIUtil
-ui_module.getPlayerRes = lambda cost_type: {98: 20000, 96: 0}[int(cost_type)]
 card_package = types.ModuleType('card_summon')
 card_package.__path__ = []
 card_package.card_summon_ui_util = ui_module
@@ -92,6 +94,11 @@ assert row.total_count == 10
 assert CardSummonUIUtil.getSummonCostIcon(96) == 'native-tiger-icon'
 assert CardSummonUIUtil.getSummonCostName(96) == '虎符'
 assert CardSummonUIUtil.getSummonResNums(96) == 1357
-assert CardSummonUIUtil.last_res == 1357
+UserData.yuanbao = 17
+assert CardSummonUIUtil().getSummonResNums(costType=96) == 17
 assert CardSummonUIUtil.getSummonResNums(98) == 20000
+assert CardSummonUIUtil.getSummonResNums(99) == 0
+assert module._stzb_hongyan_patch_summon_res(CardSummonUIUtil, UserData)
+assert UserData().getResCountByType(96) == 17
+assert UserData().getResCountByType(98) == 20000
 print('Hongyan client Fourtong Yufu balance checks passed')
