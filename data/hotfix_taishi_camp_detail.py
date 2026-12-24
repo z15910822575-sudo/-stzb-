@@ -166,7 +166,10 @@ def _stzb_taishi_camp_detail_install(attempt=0):
         old_visible = getattr(LandDetailHelper, '_getLandDurabilityVisible', None)
         if old_visible is not None:
             def land_durability_visible(cls, detailInfo):
-                result = old_visible(detailInfo)
+                try:
+                    result = old_visible(detailInfo)
+                except Exception:
+                    result = None
                 try:
                     if camp_at(detailInfo.land_id) is not None:
                         detailInfo.is_durability_visible = True
