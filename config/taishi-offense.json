@@ -10,7 +10,7 @@
   "landLimit": 36,
   "noTargetSeconds": 90,
   "difficulty": {
-    "initialLevel": 5,
+    "initialLevel": 13,
     "levelUpDays": 2,
     "maxLevel": 13
   }
