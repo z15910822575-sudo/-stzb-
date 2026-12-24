@@ -13,5 +13,18 @@
     "initialLevel": 13,
     "levelUpDays": 2,
     "maxLevel": 13
+  },
+  "aggression": {
+    "enabled": true,
+    "regions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "attackPlayerLand": true,
+    "attackPlayerFort": true,
+    "attackPlayerCity": true,
+    "expandRange": 20
   }
 }
