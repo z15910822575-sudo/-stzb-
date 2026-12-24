@@ -17,6 +17,7 @@ def module(name, **attrs):
 class Tile:
     city_type, user_id, city_param = 19, 1900000001, 3
     npc_army_count, npc_army_count_max = 2, 5
+    city_durability_cur, city_durability_max = 500, 500
 
 
 class MapData:
@@ -31,7 +32,13 @@ class MapData:
 class Detail:
     @classmethod
     def getDetailInfo(cls, x, y):
-        return types.SimpleNamespace(land_id=x * 10000 + y, is_npc_city=False)
+        return types.SimpleNamespace(land_id=x * 10000 + y, is_npc_city=False,
+                                     durability_cur=0, durability_max=0,
+                                     durability_rate=0, is_durability_visible=False)
+
+    @classmethod
+    def _getLandDurabilityVisible(cls, detailInfo):
+        detailInfo.is_durability_visible = False
 
 
 class Land:
@@ -66,11 +73,15 @@ class Widget:
 class Panel:
     def __init__(self, info):
         self.m_detailInfo = info
-        self.m_widgets = {'land_type_b_shoujun': Widget(), 'land_type_b_shoujun_troops': Widget()}
+        self.m_widgets = {'land_type_b_shoujun': Widget(), 'land_type_b_shoujun_troops': Widget(),
+                          'land_type_b_shoujun_info': Widget()}
         self.clicked = False
 
     def refreshDefenderInfo(self):
         assert self.m_detailInfo.is_npc_city
+
+    def refreshDefenderArmyInfo(self):
+        self.m_widgets['land_type_b_shoujun_info'].getChildByName('lb_content_2').setString('0')
 
     def showArmyDetail(self):
         self.clicked = True
@@ -111,6 +122,10 @@ with patch.dict(sys.modules, mods), patch('threading.Timer'):
     info = Detail.getDetailInfo(498, 498)
     assert info.is_defender_visible and info.land_defender_lv == 3
     assert (info.npc_army_left, info.npc_army_total) == (2, 5)
+    assert info.is_durability_visible is True
+    assert (info.durability_cur, info.durability_max) == (500, 500)
+    Detail._getLandDurabilityVisible(info)
+    assert info.is_durability_visible is True
     assert Land.getLandCfgDefenderArmyCount(4980498) == 2
     assert Land.getLandCfgDefenderSoldierCount(4980498) == 2 * 3 * data['t'][str(gid)][1]
     table.clear()
@@ -138,5 +153,10 @@ with patch.dict(sys.modules, mods), patch('threading.Timer'):
     label = panel.m_widgets['land_type_b_shoujun'].getChildByName('lb_content_2')
     label.callback(label, 2)
     assert panel.clicked
+    panel.m_detailInfo = info
+    panel.refreshDefenderArmyInfo()
+    army_label = panel.m_widgets['land_type_b_shoujun_info'].getChildByName('lb_content_2')
+    # npc_army_count=2 -> 2 队(默认编成), 单队兵力 = 3 * hp
+    assert army_label.text == '%dX2' % (3 * data['t'][str(gid)][1]), army_label.text
     ns['_stzb_taishi_camp_detail_install']()
 print('PASS 太师详情热更模拟')

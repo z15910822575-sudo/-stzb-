@@ -153,8 +153,27 @@ def _stzb_taishi_camp_detail_install(attempt=0):
                 info.land_defender_lv = max(1, int(tile.city_param or 1))
                 info.npc_army_left = left
                 info.npc_army_total = total
+                info.is_durability_visible = True
+                cur = int(getattr(tile, 'city_durability_cur', 0) or 0)
+                mx = int(getattr(tile, 'city_durability_max', 0) or 0)
+                if mx > 0:
+                    info.durability_cur = cur
+                    info.durability_max = mx
+                    info.durability_rate = int(100.0 * cur / mx)
             return info
         LandDetailHelper.getDetailInfo = classmethod(detail)
+
+        old_visible = getattr(LandDetailHelper, '_getLandDurabilityVisible', None)
+        if old_visible is not None:
+            def land_durability_visible(cls, detailInfo):
+                result = old_visible(detailInfo)
+                try:
+                    if camp_at(detailInfo.land_id) is not None:
+                        detailInfo.is_durability_visible = True
+                except Exception:
+                    pass
+                return result
+            LandDetailHelper._getLandDurabilityVisible = classmethod(land_durability_visible)
 
         old_count = LandData.getLandCfgDefenderArmyCount
         def army_count(cls, wid):
@@ -206,6 +225,34 @@ def _stzb_taishi_camp_detail_install(attempt=0):
                 print('[TAISHI_DETAIL] button: %r' % (error,))
             return result
         LandTipsItemDefender.refreshDefenderInfo = refresh
+
+        def per_army_soldiers(wid, tile):
+            ids = current_ids(wid, tile)
+            if not ids:
+                return 0
+            hp = _STZB_TAISHI_DETAIL['h']
+            v = virtual_growth(ids[0])
+            return 3 * int(v[1]) if v else int(hp.get(str(ids[0]), 0))
+
+        old_army_refresh = LandTipsItemDefender.refreshDefenderArmyInfo
+        def refresh_army(self, *args, **kwargs):
+            result = old_army_refresh(self, *args, **kwargs)
+            try:
+                info = self.m_detailInfo
+                tile = camp_at(info.land_id)
+                if tile is not None:
+                    ids = current_ids(info.land_id, tile)
+                    count = len(ids)
+                    per = per_army_soldiers(info.land_id, tile)
+                    panel = self.m_widgets['land_type_b_shoujun_info']
+                    panel.setVisible(count > 0)
+                    label = panel.getChildByName('lb_content_2')
+                    if label:
+                        label.setString('%dX%d' % (per, count) if count > 1 else str(per))
+            except Exception as error:
+                print('[TAISHI_DETAIL] army: %r' % (error,))
+            return result
+        LandTipsItemDefender.refreshDefenderArmyInfo = refresh_army
         LandTipsItemDefender._stzb_taishi_detail = True
         print('[TAISHI_DETAIL] installed')
     except Exception:
