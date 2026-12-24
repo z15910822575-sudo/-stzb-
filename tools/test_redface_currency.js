@@ -43,6 +43,8 @@ try {
   const active = { ids: [701], scopes: { '701': 'all' } };
   fs.writeFileSync(activeFile, JSON.stringify(active, null, 2));
   const world = require(path.join(tmp, 'lib/world'));
+  const tcpSource = fs.readFileSync(path.join(root, 'lib/tcp.js'), 'utf8');
+  assert(tcpSource.includes('四通玉符不足，无法招募红颜卡包'), 'low-balance response should say Fourtong Yufu is insufficient');
   const redIds = [518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728];
   for (const id of redIds) {
     const pack = world.cardPack(id);

@@ -21,20 +21,77 @@ class CfgData:
         return rows.get(pack_id)
 
 
+class UserData:
+    yuanbao = 1357
+
+    @classmethod
+    def getInstance(cls):
+        return cls
+
+
+class CardSummonUIUtil:
+    @staticmethod
+    def getSummonCostIcon(cost_type):
+        return {98: 'native-tiger-icon'}[int(cost_type)]
+
+    @staticmethod
+    def getSummonCostName(cost_type):
+        return {98: '虎符'}[int(cost_type)]
+
+    @staticmethod
+    def getSummonResNums(cost_type):
+        value = ui_module.getPlayerRes(cost_type)
+        CardSummonUIUtil.last_res = value
+        return value
+
+
 for pack_id in (518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728):
     rows[pack_id] = CardExtractRow(pack_id)
 rows[801] = CardExtractRow(801)
-sys.modules['db_data.cfg_data'] = types.SimpleNamespace(CfgData=CfgData)
+
+cfg_module = types.ModuleType('db_data.cfg_data')
+cfg_module.CfgData = CfgData
+db_package = types.ModuleType('db_data')
+db_package.__path__ = []
+db_package.cfg_data = cfg_module
+sys.modules['db_data'] = db_package
+sys.modules['db_data.cfg_data'] = cfg_module
+
+ui_module = types.ModuleType('card_summon.card_summon_ui_util')
+ui_module.CardSummonUIUtil = CardSummonUIUtil
+ui_module.getPlayerRes = lambda cost_type: {98: 20000, 96: 0}[int(cost_type)]
+card_package = types.ModuleType('card_summon')
+card_package.__path__ = []
+card_package.card_summon_ui_util = ui_module
+sys.modules['card_summon'] = card_package
+sys.modules['card_summon.card_summon_ui_util'] = ui_module
+
+user_module = types.ModuleType('user.user_data')
+user_module.UserData = UserData
+user_package = types.ModuleType('user')
+user_package.__path__ = []
+user_package.user_data = user_module
+sys.modules['user'] = user_package
+sys.modules['user.user_data'] = user_module
+
 spec = importlib.util.spec_from_file_location('hotfix_hongyan', root / 'data/hotfix_hongyan.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-for pack_id in rows:
+
+red_ids = (518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728)
+for pack_id in red_ids:
     row = CfgData.getTbCfgCardExtract(pack_id)
-    if pack_id in module._STZB_HONGYAN_PACKS:
-        assert row.cost_list == [[98, 398]], (pack_id, row.cost_list)
-        assert row.native_blob == {'payment_options': [[98, 398]]}, (pack_id, row.native_blob)
-        assert row.total_count == 0
-    else:
-        assert row.cost_list == [[98, 398]]
-        assert row.native_blob == {'payment_options': [[98, 398]]}
-print('Hongyan client config checks passed')
+    assert row.cost_list == [[96, 398]], (pack_id, row.cost_list)
+    assert row.native_blob == {'payment_options': [[96, 398]]}, (pack_id, row.native_blob)
+    assert row.total_count == 0
+row = CfgData.getTbCfgCardExtract(801)
+assert row.cost_list == [[98, 398]]
+assert row.native_blob == {'payment_options': [[98, 398]]}
+assert row.total_count == 10
+
+assert CardSummonUIUtil.getSummonCostIcon(96) == 'native-tiger-icon'
+assert CardSummonUIUtil.getSummonCostName(96) == '虎符'
+assert CardSummonUIUtil.getSummonResNums(96) == 1357
+assert CardSummonUIUtil.last_res == 1357
+assert CardSummonUIUtil.getSummonResNums(98) == 20000
+print('Hongyan client Fourtong Yufu balance checks passed')
