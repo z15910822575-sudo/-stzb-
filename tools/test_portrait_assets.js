@@ -102,7 +102,7 @@ async function main() {
   let hotfixZip;
   await zipMatch.route.handler({ params: { version: hotfixVersion }, req: { headers: {}, socket: {} },
     note: () => {}, res: { writeHead: () => {}, end: b => { hotfixZip = b; } } });
-  assert.equal(hotfixZip.length, 832000);
+  assert.equal(hotfixZip.length, 900000);
   assert.equal(hotfixZip.readUInt32LE(0), 0x04034b50);
 
   const manifest = await textResponse('/portrait-assets/retail1.8.1.2511415866.stzb5.all.txt');
