@@ -19,12 +19,22 @@ try {
       },
     });
   }
+  const changedLib = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'lib'], { cwd: root })
+    .toString().trim().split('\n').filter(Boolean);
+  for (const file of changedLib) {
+    const content = execFileSync('git', ['show', ':' + file], { cwd: root });
+    fs.writeFileSync(path.join(tmp, file), content);
+  }
   fs.mkdirSync(path.join(tmp, 'config'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'data/seasons/s2'), { recursive: true });
   fs.writeFileSync(path.join(tmp, 'data/seasons/s2/hero-exchanges.json'), JSON.stringify({ exchanges: [] }));
   fs.writeFileSync(path.join(tmp, 'config/qunxiong-zhulu.json'), JSON.stringify({ factions: [], legacyRegions: {}, fourthPlace: {}, zhouScore: 0, junScore: 0, conquestScore: 0 }));
   fs.writeFileSync(path.join(tmp, 'config/season-rules.json'), JSON.stringify({defaults:{freeCreation:false,nextSeason:null,inheritSkillMode:'transfer',cityRecovery:'fixed',taishiCampServerIds:[]},seasons:{s1:{freeCreation:true,nextSeason:null}}}));
-  fs.writeFileSync(path.join(tmp, 'data/gacha_pity.json'), JSON.stringify({bigCore:[],core:[],packs:[],coreChance:0,smallLimit:30,bigCost:50000}));
+  const cards = JSON.parse(fs.readFileSync(path.join(tmp, 'data/card_pack.json'), 'utf8'));
+  const stars = JSON.parse(fs.readFileSync(path.join(tmp, 'data/hero_star.json'), 'utf8'));
+  const fiveStarIds = cards['701'].heroes.filter(id => Number(stars[String(id)]) === 5);
+  assert(fiveStarIds.length >= 2, 'red pack needs two five-star candidates for the pity check');
+  fs.writeFileSync(path.join(tmp, 'data/gacha_pity.json'), JSON.stringify({bigCore:[fiveStarIds[0]],core:[fiveStarIds[1]],packs:[701],coreChance:0,smallLimit:30,bigCost:1000}));
   fs.writeFileSync(path.join(tmp, 'data/custom_heroes.json'), JSON.stringify({yingzheng:{clientHeroId:990001,clientSkillId:990002,name:'测试',base:{atk:0,def:0,siege:0,spd:0},growth:{atk:0,def:0,siege:0,spd:0}}}));
   const char = { userid: 876543, serverId: 1, name: '测试角色', createTime: 1,
     res: { hufu: 0, yufu: 2000 }, heroes: [], armies: [], builds: [] };
@@ -51,6 +61,7 @@ try {
   assert.equal(result.char.res.yufu, 1602);
   assert.equal(result.char.res.hufu, 0);
   assert.equal(result.cost.cur, 96);
+  assert.equal(result.gachaProgress.spent, 398, 'paid Fourtong Yufu advances paid-draw pity');
   const low = result.char;
   low.res.yufu = 397;
   low.res.hufu = 10000;

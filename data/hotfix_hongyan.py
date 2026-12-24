@@ -70,8 +70,6 @@ def _stzb_hongyan_set_price_currency(row, pack_id):
         if not item_changed:
             continue
         changed = True
-        if replacement is value:
-            continue
         try:
             if isinstance(row, dict):
                 row[name] = replacement
