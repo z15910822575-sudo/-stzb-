@@ -2,6 +2,7 @@
 # 攻城营垒委托及驻军列表操作。
 def _stzb_camp_install(attempt=0):
     try:
+        import time
         from network.net_command_def import NetCommandDef
         from core_framework.network.net_mgr import NetMgr
         from legion.attack_city_camp_data import AttackCityCampData
@@ -10,12 +11,16 @@ def _stzb_camp_install(attempt=0):
             return
         NetCommandDef.SIEGE_CAMP_SET_ATTACK_WID = 96045
         snapshots = {}
+        snapshot_at = {}
+        last_request_at = {}
         old_response = AttackCityCampData._respondGatherArmyList
         def response(self, packet, *args, **kwargs):
             try:
                 rows = packet[1] or []
                 own = next((r for r in rows if len(r) > 45 and r[45] and r[8] == 1), None)
-                snapshots[int(packet[0])] = (own, packet[4], packet[5], packet[6])
+                wid = int(packet[0])
+                snapshots[wid] = (own, packet[4], packet[5], packet[6])
+                snapshot_at[wid] = time.time()
             except Exception:
                 pass
             return old_response(self, packet, *args, **kwargs)
@@ -26,8 +31,17 @@ def _stzb_camp_install(attempt=0):
                 import cc
                 from cocosui import Button
                 wid = int(self.m_wid)
+                if not getattr(self, 'm_isUnionAttackCityCamp', False):
+                    return
+                now = time.time()
+                if now - snapshot_at.get(wid, 0) >= 10 and now - last_request_at.get(wid, 0) >= 5:
+                    last_request_at[wid] = now
+                    try:
+                        AttackCityCampData.getInstance().requestGatherArmyList(wid)
+                    except Exception:
+                        pass
                 info = snapshots.get(wid)
-                if not getattr(self, 'm_isUnionAttackCityCamp', False) or not info:
+                if not info:
                     return
                 own, target, active, officer = info
                 root = self.widgetContent
