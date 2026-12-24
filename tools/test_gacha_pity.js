@@ -25,6 +25,23 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
     assert.equal(g.config.bigCost, 50000);
     // 天下卡包(901-907) 必须比名将系更低，且核心档占比不超过 5★ 的一半
     assert(g.confFor(907).fiveStarRate < g.confFor(801).fiveStarRate, 'tianxia packs must roll lower');
+    // 红颜卡包(520)：10 次保底必出一张 5★（raw[6]=10，overrides.smallLimit=10）
+    assert.equal(g.confFor(520).smallLimit, 10, '红颜包 10 次保底');
+    let hp = { small: 0, spent: 0 };
+    const hconf = g.confFor(520);
+    for (let i = 1; i <= 9; i++) {
+      const r = g.choose(pool, hp, 0, () => 33, () => .99, hconf);
+      assert.equal(r.tier, 'material', '红颜前9抽不该出5星 i=' + i);
+      hp = r.progress;
+    }
+    assert.equal(hp.small, 9);
+    const hit = g.choose(pool, hp, 0, () => 33, () => .99, hconf);
+    assert(['core','five'].includes(hit.tier), '红颜第10抽必须保底5星');
+    assert.equal(hit.progress.small, 0, '保底后计数清零');
+    assert.equal(g.choose(pool, { small: 0, spent: 9 }, 0, () => 33, () => .99, hconf).tier, 'material');
+    const cp520 = require(path.join(tmp, 'data/card_pack.json'))['520'];
+    assert.equal(cp520.raw[6], 10, '红颜卡包客户端保底文案 raw[6]=10');
+
     for (const pid of [520, 727, 801, 901, 907]) {
       const conf = g.confFor(pid);
       assert(conf.fiveStarRate > 0 && conf.fiveStarRate <= 0.08, 'five star rate out of range ' + pid);
