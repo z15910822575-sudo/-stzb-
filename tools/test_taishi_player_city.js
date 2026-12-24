@@ -1,0 +1,90 @@
+'use strict';
+// 太师进攻玩家主城（player_city）隔离回归：校验、备战守军、主线程落档与 Worker 战斗/拆迁全链路。
+const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict');
+const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'taishi-player-city-test-'));
+const WID=5100508; // 洛阳东南的合法主城九格
+(async()=>{
+ let worker;
+ try{
+  for(const d of ['lib','config'])fs.cpSync(path.join(root,d),path.join(tmp,d),{recursive:true});
+  fs.mkdirSync(path.join(tmp,'data'));
+  const skip=new Set(['servers.json','characters.json','lands.json','npc_sieges.json']);
+  for(const f of fs.readdirSync(path.join(root,'data'))){
+   if(skip.has(f)||/^taishi_(multi_)?runtime(?:_\d+)?\.json$/.test(f))continue;
+   fs.symlinkSync(path.join(root,'data',f),path.join(tmp,'data',f));
+  }
+  const hero=(id,heroId,level,hp)=>({id,heroId,level,hp,hpMax:hp,advanceNum:0,awakeState:0,heroTypeAdvance:0,
+   state:0,skills:[{id:200023,level:5}]});
+  const char={userid:571320,serverId:3,name:'测试玩家',createTime:1798084236,cityWid:WID,bornWid:WID,
+   cityType:1,durability:100,durabilityMax:100,regionId:1,districts:{},
+   builds:[{id:1,buildId:10,level:8,state:0,cityWid:WID}],
+   heroes:[hero(9001,100023,1,50),hero(9002,100019,1,50),hero(9003,100615,1,50)],
+   armies:[{armyId:WID*10+1,resideWid:WID,lastResideWid:WID,state:0,front:9001,middle:9002,base:9003,formation:0,stayWid:0,isStay:0}],
+   forts:[],subcities:[],marches:[],tick:0};
+  fs.writeFileSync(path.join(tmp,'data/servers.json'),JSON.stringify([{id:3,name:'测试一',season:'s1',status:'open'}]));
+  fs.writeFileSync(path.join(tmp,'data/characters.json'),JSON.stringify({[`571320:3`]:char}));
+  fs.writeFileSync(path.join(tmp,'data/lands.json'),JSON.stringify({}));
+  const world=require(path.join(tmp,'lib/world')),scope=require(path.join(tmp,'lib/land-scope'));
+  const cs=require(path.join(tmp,'lib/city-siege'));
+  const authority=require(path.join(tmp,'lib/taishi-worker-authority'));
+  const single=require(path.join(tmp,'lib/taishi-runtime'));
+  const camp=require(path.join(tmp,'lib/taishi-camp'));
+  const battle=require(path.join(tmp,'lib/battle'));
+  const now=Math.floor(Date.now()/1000);
+  const h={wid:camp.CAMP.wid,uid:camp.CAMP.uid,unionId:camp.CAMP.unionId,aiId:camp.CAMP.aiId};
+  const cur=()=>world.allChars()['571320:3'];
+  const before=Math.round(cs.view(cs.at(WID,3),WID).durability);
+  const mission={wid:WID,kind:'player_city',depart:now,arrive:now+1,returnAt:now+11,home:now+12,settled:false};
+  // 1) 校验与备战：主城在飞熊军行军范围内，可打；守军=城里的待命部队
+  assert.equal(authority.valid(world,3,h,mission),true,'主城在范围内应可进攻');
+  const job=scope.run(3,()=>authority.prepare(world,3,h,mission,0));
+  assert.equal(job.kind,'player_city');
+  assert.equal(job.attackers.length,3,'太师一队 3 将');
+  assert.equal(job.sides.length,1,'1 支城内守军应战');
+  // 2) 主线程直接结算：弱守军 → 攻方胜 → 主城耐久扣拆迁值
+  const r=require(path.join(tmp,'lib/taishi-worker-battle')).simulate({kind:job.kind,attackers:job.attackers,sides:job.sides});
+  assert.equal(r.win,true,'对弱守军应获胜');
+  assert(Array.isArray(r.defenders)&&r.defenders[0].length===3,'应回传守军战损');
+  const out=scope.run(3,()=>authority.commit(world,3,h,mission,job,r));
+  assert.equal(out.captured,false);
+  const after=Math.round(cs.view(cs.at(WID,3),WID).durability);
+  assert(after<before,`胜后主城耐久应下降 ${before}→${after}`);
+  assert.equal(Number(cur().heroes[0].hp),0,'守军武将兵力应被打空');
+  assert.equal(authority.valid(world,3,h,{...mission,wid:999}),false,'不存在的主城不可进攻');
+  // 3) 保护期/坚守：不可进攻
+  cur().protectEnd=now+3600;
+  assert.equal(authority.valid(world,3,h,mission),false,'主城保护期内不可进攻');
+  cur().protectEnd=0;
+  cur().holdout={state:'holding',holdEnd:now+3600};
+  assert.equal(authority.valid(world,3,h,mission),false,'主城坚守中不可进攻');
+  delete cur().holdout;
+  cur().heroes.forEach(x=>{x.hp=5000;x.hpMax=5000;});
+  // 4) Worker 全链路：注入队伍任务 → pulse 到达 → Worker 战斗 → 主城再掉耐久
+  const start=Math.floor(Date.now()/1000);
+  const m={...mission,depart:start,arrive:start+1,returnAt:start+11,home:start+12,settled:false};
+  single.workerState(3,start); // 先按生产流程建好 5 个槽与 tempoVersion
+  const slot=single.workerSlot(3,0);
+  single.workerApply(3,0,{...slot,mission:{...m},nextAt:start+900});
+  worker=require(path.join(tmp,'lib/taishi-worker'));
+  const errors=[],events=[];worker.setLogger((msg,level)=>{if(level!=='info')errors.push(msg);});
+  worker.reinit(3);
+  battle.simulate=()=>{throw Error('主线程不应模拟太师战斗');};
+  const d0=Math.round(cs.view(cs.at(WID,3),WID).durability);
+  assert(await worker.pulse(world,3,e=>events.push(e),start+2),errors.join('\n'));
+  assert(single.workerSlot(3,0).mission?.settled===true,'到达后任务应结算');
+  const d1=Math.round(cs.view(cs.at(WID,3),WID).durability);
+  assert(d1<d0,`Worker 结算后主城耐久应下降 ${d0}→${d1}`);
+  assert(worker.stats().battles>0,'应在 Worker 执行真实战斗');
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('太师进攻玩家主城（校验/守军/Worker 战斗/耐久）隔离测试通过');
+ }finally{
+  if(worker){
+   worker.close();
+   require(path.join(tmp,'lib/land-store')).save();
+   require(path.join(tmp,'lib/npc-siege')).flush();
+   require(path.join(tmp,'lib/taishi-multi-runtime')).workerFlushSync(3);
+   require(path.join(tmp,'lib/taishi-runtime')).workerState(3,Math.floor(Date.now()/1000));
+  }
+  fs.rmSync(tmp,{recursive:true,force:true});
+ }
+})().catch(e=>{console.error(e);process.exitCode=1;});
