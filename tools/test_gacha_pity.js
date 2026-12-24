@@ -30,6 +30,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
       assert(conf.fiveStarRate > 0 && conf.fiveStarRate <= 0.08, 'five star rate out of range ' + pid);
       assert(conf.coreShare > 0 && conf.coreShare <= 0.5, 'core share out of range ' + pid);
     }
+    // 大核心按卡包配置：907 文鸯 / 903 赵云 / 901 公孙瓒，张角、诸葛亮不再是大核心
+    const t901 = g.tiersFor(901), t903 = g.tiersFor(903), t907 = g.tiersFor(907);
+    assert(t901.big.has(100677) && !t901.big.has(100008), '901 大核心应为公孙瓒');
+    assert(t901.core.has(100008), '901 张角降为普通核心档');
+    assert(t903.big.has(100021) && t903.big.has(100027), '903 赵云应进大核心');
+    assert(!t903.core.has(100021), '903 赵云不再留在普通核心档');
+    assert(t907.big.has(100704) && !t907.big.has(100017), '907 大核心应为文鸯');
+    assert(t907.core.has(100017), '907 诸葛亮降为普通核心档');
     assert.deepEqual(g.choose(pool, { small: 2, spent: 49950 }, 200, () => 33, () => .99),
       { id: 11, tier: 'big', progress: { small: 0, spent: 150 } });
     const pending = g.choose(pool, { small: 2, spent: 99950 }, 200, () => 33, () => .99);
@@ -40,6 +48,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
     assert.equal(g.choose(pool, { small: 0, spent: 0 }, 0, () => 33, () => 0).tier, 'core');
     const stars = require(path.join(tmp, 'data/hero_star.json'));
     const all = Object.keys(stars).map(Number).filter(w.isRealHero);
+    for (const [pid, expectBig] of [[901, [100677]], [903, [100021, 100027]], [907, [100704]]]) {
+      const pack = w.cardPack(pid);
+      const tierPool = g.splitPool(pack.heroes.filter(w.isRealHero), stars, pid);
+      assert.deepEqual(tierPool.big.slice().sort((a, b) => a - b), expectBig.slice().sort((a, b) => a - b), 'pack big pool mismatch ' + pid);
+    }
     for (const id of [520, 727, 801, 901, 902, 903, 904, 905, 906, 907, 1902, 1903, 1904, 1905, 1910]) {
       const p = w.cardPack(id);
       const ids = p.heroes?.length ? p.heroes.filter(w.isRealHero) : all.filter(i => stars[i] >= 3);
