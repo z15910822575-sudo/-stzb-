@@ -33,7 +33,7 @@ try {
   const H4 = 100068; // 张飞 4★
   const H5 = 100002; // 5★
 
-  ok(sr.rulesForId(sid).recruitConvertMaxStar >= 3, '赛季允许 3★ 自动转化上限', sr.rulesForId(sid).recruitConvertMaxStar);
+  ok(sr.rulesForId(sid).recruitConvertMaxStar >= 4, '赛季允许 4★ 自动转化上限', sr.rulesForId(sid).recruitConvertMaxStar);
 
   console.log('\n[场景 1] 3★ 首次获得 + 转化上限 3 → 应自动转化');
   let r = w.drawHeroes(uid, sid, 1, [H3], undefined, { convertMaxStar: 3 });

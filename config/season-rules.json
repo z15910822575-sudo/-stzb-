@@ -1,77 +1,77 @@
 {
-  "defaults": {
-    "freeCreation": false,
-    "nextSeason": null,
-    "mapProfile": "s1",
-    "cityRecovery": "fixed",
-    "earlyAwakening": false,
-    "inheritSkillMode": "transfer",
-    "seasonProgressDots": false,
-    "classicSeasonNumber": 1,
-    "serverListConfigId": null,
-    "equipmentEnabled": true,
-    "settlementSupported": false,
-    "settlementDelivery": "current",
-    "carryoverTarget": false,
-    "dailyBaseline": false,
-    "displayName": "当前赛季",
-    "npcFactionPreview": false,
-    "taishiCampServerIds": [],
-    "recruitConvertMaxStar": 4,
-    "heroTypeAdvanceEnabled": true,
-    "collectionCatalog": null,
-    "taishiCampAllS1": false
+ "defaults": {
+  "freeCreation": false,
+  "nextSeason": null,
+  "mapProfile": "s1",
+  "cityRecovery": "fixed",
+  "earlyAwakening": false,
+  "inheritSkillMode": "transfer",
+  "seasonProgressDots": false,
+  "classicSeasonNumber": 1,
+  "serverListConfigId": null,
+  "equipmentEnabled": true,
+  "settlementSupported": false,
+  "settlementDelivery": "current",
+  "carryoverTarget": false,
+  "dailyBaseline": false,
+  "displayName": "当前赛季",
+  "npcFactionPreview": false,
+  "taishiCampServerIds": [],
+  "recruitConvertMaxStar": 4,
+  "heroTypeAdvanceEnabled": true,
+  "collectionCatalog": null,
+  "taishiCampAllS1": false
+ },
+ "seasons": {
+  "s1": {
+   "freeCreation": true,
+   "nextSeason": "s2",
+   "equipmentEnabled": false,
+   "settlementSupported": true,
+   "settlementDelivery": "s2",
+   "dailyBaseline": true,
+   "displayName": "S1赛季·太师乱汉",
+   "npcFactionPreview": true,
+   "taishiCampServerIds": [
+    1
+   ],
+   "recruitConvertMaxStar": 4,
+   "heroTypeAdvanceEnabled": false,
+   "taishiCampAllS1": true
   },
-  "seasons": {
-    "s1": {
-      "freeCreation": true,
-      "nextSeason": "s2",
-      "equipmentEnabled": false,
-      "settlementSupported": true,
-      "settlementDelivery": "s2",
-      "dailyBaseline": true,
-      "displayName": "S1赛季·太师乱汉",
-      "npcFactionPreview": true,
-      "taishiCampServerIds": [
-        1
-      ],
-      "recruitConvertMaxStar": 3,
-      "heroTypeAdvanceEnabled": false,
-      "taishiCampAllS1": true
-    },
-    "s2": {
-      "nextSeason": "prep",
-      "mapProfile": "s2",
-      "cityRecovery": "native",
-      "earlyAwakening": true,
-      "inheritSkillMode": "reset_source",
-      "seasonProgressDots": true,
-      "classicSeasonNumber": 2,
-      "serverListConfigId": 2,
-      "settlementSupported": true,
-      "carryoverTarget": true,
-      "displayName": "S2赛季",
-      "collectionCatalog": "s2",
-      "settlementDelivery": "prep"
-    },
-    "s3": {
-      "nextSeason": null,
-      "displayName": "S3赛季",
-      "collectionCatalog": "s2",
-      "legacy": true
-    },
-    "conquest": {
-      "nextSeason": null,
-      "displayName": "征服赛季",
-      "collectionCatalog": "s2",
-      "legacy": true
-    },
-    "prep": {
-      "mapProfile": "s1",
-      "classicSeasonNumber": 2,
-      "serverListConfigId": 2,
-      "displayName": "备战区",
-      "collectionCatalog": "s2"
-    }
+  "s2": {
+   "nextSeason": "prep",
+   "mapProfile": "s2",
+   "cityRecovery": "native",
+   "earlyAwakening": true,
+   "inheritSkillMode": "reset_source",
+   "seasonProgressDots": true,
+   "classicSeasonNumber": 2,
+   "serverListConfigId": 2,
+   "settlementSupported": true,
+   "carryoverTarget": true,
+   "displayName": "S2赛季",
+   "collectionCatalog": "s2",
+   "settlementDelivery": "prep"
+  },
+  "s3": {
+   "nextSeason": null,
+   "displayName": "S3赛季",
+   "collectionCatalog": "s2",
+   "legacy": true
+  },
+  "conquest": {
+   "nextSeason": null,
+   "displayName": "征服赛季",
+   "collectionCatalog": "s2",
+   "legacy": true
+  },
+  "prep": {
+   "mapProfile": "s1",
+   "classicSeasonNumber": 2,
+   "serverListConfigId": 2,
+   "displayName": "备战区",
+   "collectionCatalog": "s2"
   }
+ }
 }
