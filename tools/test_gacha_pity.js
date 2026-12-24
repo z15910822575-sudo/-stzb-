@@ -23,6 +23,13 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
     assert.deepEqual(g.drawCosts(5, 2, 570), [0, 0, 190, 190, 190]);
     assert.equal(g.choose(pool, { small: 29, spent: 0 }, 0, () => 33, () => .99).tier, 'core');
     assert.equal(g.config.bigCost, 50000);
+    // 天下卡包(901-907) 必须比名将系更低，且核心档占比不超过 5★ 的一半
+    assert(g.confFor(907).fiveStarRate < g.confFor(801).fiveStarRate, 'tianxia packs must roll lower');
+    for (const pid of [520, 727, 801, 901, 907]) {
+      const conf = g.confFor(pid);
+      assert(conf.fiveStarRate > 0 && conf.fiveStarRate <= 0.08, 'five star rate out of range ' + pid);
+      assert(conf.coreShare > 0 && conf.coreShare <= 0.5, 'core share out of range ' + pid);
+    }
     assert.deepEqual(g.choose(pool, { small: 2, spent: 49950 }, 200, () => 33, () => .99),
       { id: 11, tier: 'big', progress: { small: 0, spent: 150 } });
     const pending = g.choose(pool, { small: 2, spent: 99950 }, 200, () => 33, () => .99);
@@ -53,7 +60,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
     assert.equal(live.gachaPity['1902'].spent, 850);
     assert.deepEqual(live.gachaPity['1903'], { small: 29, spent: 10 });
     r = w.drawHeroes(777777, 1, 1, 801, 1903);
-    assert(r.ok); assert.equal(r.gachaTiers[0], 'core');
+    // 硬保底只保证出 5★（核心/普通按 coreShare 分），不再直接发核心档
+    assert(r.ok); assert(['core', 'five'].includes(r.gachaTiers[0]), 'pity must yield a 5-star tier');
+    assert.equal(w.heroStarOf(r.rows[0][1]), 5, 'pity draw must be a five-star hero');
     assert.equal(live.gachaPity['1903'].spent, 210);
     live.recruitLetters = 2;
     const before = live.gachaPity['1903'].spent;
