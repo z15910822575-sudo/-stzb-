@@ -31,8 +31,8 @@ spec.loader.exec_module(module)
 for pack_id in rows:
     row = CfgData.getTbCfgCardExtract(pack_id)
     if pack_id in module._STZB_HONGYAN_PACKS:
-        assert row.cost_list == [[96, 398]], (pack_id, row.cost_list)
-        assert row.native_blob == {'payment_options': [[96, 398]]}, (pack_id, row.native_blob)
+        assert row.cost_list == [[98, 398]], (pack_id, row.cost_list)
+        assert row.native_blob == {'payment_options': [[98, 398]]}, (pack_id, row.native_blob)
         assert row.total_count == 0
     else:
         assert row.cost_list == [[98, 398]]

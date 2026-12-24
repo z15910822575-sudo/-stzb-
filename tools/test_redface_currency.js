@@ -47,9 +47,12 @@ try {
   for (const id of redIds) {
     const pack = world.cardPack(id);
     assert(pack, 'missing red-face pack ' + id);
+    assert.equal(world.isRedBeautyPack(id), true);
+    assert.equal(Number(pack.raw?.[7]?.[0]?.[0]), 98, 'client keeps its supported tiger-talisman display id ' + id);
     const price = world.drawCost(pack, 1);
     assert.deepEqual(price, { num: 398, cur: 96, resourceKey: 'yufu' }, 'wrong currency ' + id);
   }
+  assert.equal(world.isRedBeautyPack(801), false);
   assert.equal(world.drawCost(world.cardPack(517), 1), null, 'existing free red-face pack stays free');
   const common = world.drawCost(world.cardPack(801), 1);
   assert.equal(common.resourceKey, 'hufu', 'other packs retain tiger talisman');

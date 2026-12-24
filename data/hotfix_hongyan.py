@@ -1,86 +1,8 @@
 # -*- coding: utf-8 -*-
 # Remove the lifetime recruitment cap from Hongyan packs and their children.
+# Keep the native currency id (98) so the client can render and activate its
+# recruitment controls. The server independently charges Fourtong Yufu.
 _STZB_HONGYAN_PACKS = frozenset((518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728))
-_STZB_HONGYAN_CURRENCY_LOGGED = set()
-
-
-def _stzb_hongyan_rewrite_price(value, key=''):
-    key = str(key).lower()
-    if isinstance(value, list):
-        if (len(value) == 2 and isinstance(value[0], int) and value[0] == 98 and
-                isinstance(value[1], int) and value[1] > 0):
-            return [96, value[1]], True
-        changed = False
-        for index, item in enumerate(value):
-            replacement, item_changed = _stzb_hongyan_rewrite_price(item, key)
-            if item_changed:
-                value[index] = replacement
-                changed = True
-        return value, changed
-    if isinstance(value, tuple):
-        if (len(value) == 2 and isinstance(value[0], int) and value[0] == 98 and
-                isinstance(value[1], int) and value[1] > 0):
-            return (96, value[1]), True
-        result = []
-        changed = False
-        for item in value:
-            replacement, item_changed = _stzb_hongyan_rewrite_price(item, key)
-            result.append(replacement)
-            changed = changed or item_changed
-        return tuple(result), changed
-    if isinstance(value, dict):
-        changed = False
-        for name in list(value.keys()):
-            replacement, item_changed = _stzb_hongyan_rewrite_price(value[name], name)
-            if item_changed:
-                value[name] = replacement
-                changed = True
-        return value, changed
-    if isinstance(value, str) and any(token in key for token in
-            ('cost', 'price', 'consume', 'currency', 'hufu', 'yufu')):
-        replacement = value.replace('98,', '96,')
-        return replacement, replacement != value
-    if isinstance(value, int) and value == 98 and any(token in key for token in
-            ('cost', 'price', 'consume', 'currency', 'hufu', 'yufu')):
-        return 96, True
-    return value, False
-
-
-def _stzb_hongyan_set_price_currency(row, pack_id):
-    changed = False
-    if isinstance(row, dict):
-        fields = list(row.items())
-    else:
-        fields = []
-        for name in dir(row):
-            if name.startswith('_'):
-                continue
-            try:
-                value = getattr(row, name)
-            except Exception:
-                continue
-            if not callable(value):
-                fields.append((name, value))
-    for name, value in fields:
-        field_name = str(name).lower()
-        # CfgData field names differ between client builds. Rewrite the exact
-        # [[98, amount]] currency pair anywhere on the red-pack row instead of
-        # depending on a particular generated field name.
-        replacement, item_changed = _stzb_hongyan_rewrite_price(value, field_name)
-        if not item_changed:
-            continue
-        changed = True
-        try:
-            if isinstance(row, dict):
-                row[name] = replacement
-            else:
-                setattr(row, name, replacement)
-        except Exception:
-            pass
-    if changed and pack_id not in _STZB_HONGYAN_CURRENCY_LOGGED:
-        _STZB_HONGYAN_CURRENCY_LOGGED.add(pack_id)
-        print('[HONGYAN] pack %s now charges Fourtong Yufu' % pack_id)
-    return changed
 
 
 def _stzb_hongyan_unlimit(row):
@@ -92,7 +14,6 @@ def _stzb_hongyan_unlimit(row):
         else:
             pack_id = int(getattr(row, 'refresh_way_id', 0) or 0)
         if pack_id in _STZB_HONGYAN_PACKS:
-            _stzb_hongyan_set_price_currency(row, pack_id)
             # CardSummonData treats total_count <= 0 as unlimited.
             if isinstance(row, dict):
                 row['total_count'] = 0
@@ -123,7 +44,7 @@ def _stzb_hongyan_install(attempt=0):
     # for both class and instance access.
     cfg.getTbCfgCardExtract = staticmethod(get_card_extract)
     cfg._stzb_hongyan_unlimited = True
-    print('[HONGYAN] recruitment cap removed')
+    print('[HONGYAN] recruitment cap removed; native display currency preserved')
 
 
 try:
