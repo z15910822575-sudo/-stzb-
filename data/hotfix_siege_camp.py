@@ -21,32 +21,72 @@ def _stzb_camp_install(attempt=0):
                 wid = int(packet[0])
                 snapshots[wid] = (rows, own_rows, packet[4], packet[5], packet[6])
                 snapshot_at[wid] = time.time()
+                print("[SIEGE_CAMP] roster received total=%d self=%d" % (len(rows), len(own_rows)))
             except Exception:
                 pass
             return old_response(self, packet, *args, **kwargs)
         AttackCityCampData._respondGatherArmyList = response
+
+        def local_army_count(wid, self_only=False):
+            try:
+                from db_data.db_data_change import AllTableData
+                from user.user_data import UserData
+                me = int(UserData.getInstance().userID or 0)
+                if self_only and not me:
+                    return None
+                table = getattr(AllTableData, "army", None)
+                if table is None:
+                    return None
+                count = 0
+                for row in table.values():
+                    if int(getattr(row, "reside_wid", 0) or 0) != int(wid):
+                        continue
+                    if not int(getattr(row, "base_heroid_u", 0) or 0):
+                        continue
+                    if int(getattr(row, "state", 0) or 0) not in (0, 5, 25):
+                        continue
+                    if self_only and int(getattr(row, "userid", 0) or 0) != me:
+                        continue
+                    count += 1
+                return count
+            except Exception:
+                return None
 
         old_self_count = getattr(AttackCityCampData, "getSelfArmyNumInNpcCity", None)
         if callable(old_self_count):
             def self_count(self, wid, *args, **kwargs):
                 try:
                     info = snapshots.get(int(wid))
-                    if info is not None:
-                        return len(info[1])
+                    listed = len(info[1]) if info is not None else None
+                    local = local_army_count(wid, True)
+                    if local is not None:
+                        result = max(local, listed or 0)
+                    elif listed is not None:
+                        result = listed
+                    else:
+                        return old_self_count(self, wid, *args, **kwargs)
+                    print("[SIEGE_CAMP] self count local=%s list=%s result=%s" % (local, listed, result))
+                    return result
                 except Exception:
-                    pass
-                return old_self_count(self, wid, *args, **kwargs)
+                    return old_self_count(self, wid, *args, **kwargs)
             AttackCityCampData.getSelfArmyNumInNpcCity = self_count
         old_all_count = getattr(AttackCityCampData, "getAllArmyNumInNpcCity", None)
         if callable(old_all_count):
             def all_count(self, wid, *args, **kwargs):
                 try:
                     info = snapshots.get(int(wid))
-                    if info is not None:
-                        return len(info[0])
+                    listed = len(info[0]) if info is not None else None
+                    local = local_army_count(wid, False)
+                    if local is not None:
+                        result = max(local, listed or 0)
+                    elif listed is not None:
+                        result = listed
+                    else:
+                        return old_all_count(self, wid, *args, **kwargs)
+                    print("[SIEGE_CAMP] all count local=%s list=%s result=%s" % (local, listed, result))
+                    return result
                 except Exception:
-                    pass
-                return old_all_count(self, wid, *args, **kwargs)
+                    return old_all_count(self, wid, *args, **kwargs)
             AttackCityCampData.getAllArmyNumInNpcCity = all_count
 
         def draw(self):
