@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 # Red-face packs use Fourtong Yufu on this private server.
 # Route currency id 96 through the player's Fourtong Yufu balance. The client's
-# icon/name tables only contain the native tiger-talisman entry 98, so bridge
-# presentation lookups back to 98 while the native draw checks keep id 96.
+# native draw presentation uses the gold entry for the yuanbao balance.
 _STZB_HONGYAN_PACKS = frozenset((518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728))
 _STZB_HONGYAN_CURRENCY_LOGGED = set()
 import threading
@@ -136,15 +135,6 @@ def _stzb_hongyan_is_96(value):
         return False
 
 
-def _stzb_hongyan_rewrite_96(args, kwargs):
-    new_args = tuple(98 if _stzb_hongyan_is_96(value) else value for value in args)
-    new_kwargs = dict(kwargs)
-    for key, value in list(new_kwargs.items()):
-        if _stzb_hongyan_is_96(value):
-            new_kwargs[key] = 98
-    return new_args, new_kwargs
-
-
 def _stzb_hongyan_yufu_balance(UserData):
     try:
         get_instance = getattr(UserData, 'getInstance', None)
@@ -181,7 +171,13 @@ def _stzb_hongyan_patch_display_method(cls, name):
     def wrapped(*args, **kwargs):
         if any(_stzb_hongyan_is_96(value) for value in args) or any(
                 _stzb_hongyan_is_96(value) for value in kwargs.values()):
-            new_args, new_kwargs = _stzb_hongyan_rewrite_96(args, kwargs)
+            if name == 'getSummonCostName':
+                return '四通玉符'
+            # The native gold entry uses YUANBAO_ICON, matching UserData.yuanbao.
+            res_type = getattr(original, '__globals__', {}).get('ResType')
+            gold = getattr(res_type, 'gold', 98)
+            new_args = tuple(gold if _stzb_hongyan_is_96(v) else v for v in args)
+            new_kwargs = {k: gold if _stzb_hongyan_is_96(v) else v for k, v in kwargs.items()}
             return original(*new_args, **new_kwargs)
         return original(*args, **kwargs)
 
@@ -335,7 +331,7 @@ def _stzb_hongyan_install_ui(attempt=0):
         res_count_ok = _stzb_hongyan_patch_res_count(UserData)
         judge_ok = _stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData)
         if icon_ok and name_ok and balance_ok and res_count_ok and judge_ok:
-            print('[HONGYAN] draw click checks Fourtong Yufu; native cost display retained')
+            print('[HONGYAN] draw click and cost display use Fourtong Yufu')
             return
         raise RuntimeError('missing summon cost UI method')
     except Exception as exc:
