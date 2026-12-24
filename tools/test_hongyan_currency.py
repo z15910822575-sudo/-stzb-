@@ -33,18 +33,14 @@ class UserData:
         return {98: self.hufu, 99: 0}[int(resType)]
 
 
-class ResType:
-    gold = 5
-
-
 class CardSummonUIUtil:
     @staticmethod
     def getSummonCostIcon(cost_type):
-        return {98: 'native-tiger-icon', ResType.gold: 'native-yuanbao-icon'}[int(cost_type)]
+        return {98: 'native-tiger-icon'}[int(cost_type)]
 
     @staticmethod
     def getSummonCostName(cost_type):
-        return {98: '虎符', ResType.gold: '玉符'}[int(cost_type)]
+        return {98: '虎符'}[int(cost_type)]
 
     @classmethod
     def getSummonResNums(cls, costType):
@@ -158,10 +154,8 @@ assert row.cost_list == [[98, 398]]
 assert row.native_blob == {'payment_options': [[98, 398]]}
 assert row.total_count == 10
 
-assert CardSummonUIUtil.getSummonCostIcon(96) == 'native-yuanbao-icon'
-assert CardSummonUIUtil.getSummonCostName(96) == '四通玉符'
-assert CardSummonUIUtil.getSummonCostIcon(98) == 'native-tiger-icon'
-assert CardSummonUIUtil.getSummonCostName(98) == '虎符'
+assert CardSummonUIUtil.getSummonCostIcon(96) == 'native-tiger-icon'
+assert CardSummonUIUtil.getSummonCostName(96) == '虎符'
 assert CardSummonUIUtil.getSummonResNums(96) == 1357
 UserData.yuanbao = 17
 assert CardSummonUIUtil().getSummonResNums(costType=96) == 17
