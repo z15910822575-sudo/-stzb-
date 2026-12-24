@@ -33,7 +33,7 @@ try{
  const detail=require(path.join(tmp,'lib/taishi-client-detail')).build();
  for(const h of camps){
   const d=c.defense(1,h),g=c.advance(1,h);
-  assert.equal(d.level,1);assert.equal(d.armyIds.length,5);assert.equal(new Set(d.armyIds).size,5);
+  assert.equal(d.level,5);assert.equal(d.armyIds.length,5);assert.equal(new Set(d.armyIds).size,5);
   for(let i=0;i<5;i++){
    const id=d.armyIds[i]-600000000,source=id%1000000;
    assert.equal(Math.floor(id/1000000),g.id);
@@ -74,7 +74,7 @@ try{
  const city=w.npcCityAt(5010501,1),p=s.prepare(city,1),empty={...p.enemy,waves:[],lineups:[],armyIds:[],heroes:[],soldiers:0};
  const other=camps.find(x=>c.nativeUnion(x)===102);
  assert(s.apply(city,1,home.uid,home.unionId,p,{win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:empty,defenderStates:[]},1e9,{taishiAiId:home.aiId}).captured);
- assert.equal(c.advance(1,other).level,1);assert.equal(c.advance(1,home).level,2);
+ assert.equal(c.advance(1,other).level,5);assert.equal(c.advance(1,home).level,5);
  // 旧版仅 NPC 误攻的初始城可校正，玩家参与的战斗必须保留。
  s.flush();
  const state=JSON.parse(fs.readFileSync(s.FILE,'utf8')),initial=cfg.unions[0].init_city.split(',').map(Number);

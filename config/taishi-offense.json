@@ -8,5 +8,10 @@
   "travelSecondsPerGrid": 12,
   "maxTravelSeconds": 90,
   "landLimit": 36,
-  "noTargetSeconds": 90
+  "noTargetSeconds": 90,
+  "difficulty": {
+    "initialLevel": 5,
+    "levelUpDays": 2,
+    "maxLevel": 13
+  }
 }

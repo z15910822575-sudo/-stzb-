@@ -12,8 +12,9 @@ try{
  for(const name of fs.readdirSync(path.join(root,'data'))){
    if(!excluded.has(name))fs.symlinkSync(path.join(root,'data',name),path.join(tmp,'data',name));
  }
+ const openTime=Math.floor(Date.now()/1000);
  fs.writeFileSync(path.join(tmp,'data/servers.json'),JSON.stringify([
-   {id:1,name:'测试一区',season:'s1'},{id:2,name:'测试二区',season:'s2'}]));
+   {id:1,name:'测试一区',season:'s1',openTime},{id:2,name:'测试二区',season:'s2'}]));
  fs.writeFileSync(path.join(tmp,'data/characters.json'),'{}');
  fs.writeFileSync(path.join(tmp,'data/lands.json'),'{}');
  const world=require(path.join(tmp,'lib/world')),camp=require(path.join(tmp,'lib/taishi-camp'));
@@ -64,7 +65,12 @@ try{
    {win:true,enemyLoss:0,waves:[{win:true}],remainingEnemy:empty,defenderStates:[]},
    1e9,{taishiAiId:1});
  assert(hit.captured);
- assert.equal(camp.advance(1).level,2);
+ // 等级按开服时间推进：初始 5 级地难度，每两天 +1 级；占城不再改变等级。
+ assert.equal(camp.advance(1).level,5);
+ assert.equal(camp.growthLevel(1,openTime),5);
+ assert.equal(camp.growthLevel(1,openTime+2*86400-1),5);
+ assert.equal(camp.growthLevel(1,openTime+2*86400),6);
+ assert.equal(camp.growthLevel(1,openTime+16*86400),13);
  assert.equal(world.npcCityRow(city,1)[11],48);
  let cp=siege.prepare(camp.CAMP,1);const initialDurability=cp.state.durability;
  const cleared=p=>({...p.enemy,waves:[],lineups:[],armyIds:[],heroes:[],soldiers:0});
