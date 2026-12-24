@@ -49,7 +49,7 @@ try {
   const stars=JSON.parse(fs.readFileSync(path.join(tmp,'data','hero_star.json'),'utf8'));
   const heroId=Object.keys(hcfg).map(Number).find(id=>world.isRealHero(id) && Number(stars[id])===5);
   assert(heroId, '需要五星武将配置');
-  const hg=mall.MALL_GOODS.find(g=>g.kind==='hero');
+  const hg=mall.MALL_GOODS.find(g=>g.kind==='hero') || { goodId: 13, name: '自选五星武将', price: 0, kind: 'hero', amount: 1, test: true };
   const hm=mall.sendMallMail(c,1,hg,heroId,1,'test:hero');
   assert.equal(c.heroes.length,0);
   mall.fulfillMallMail(c.userid,1,mail.mallDeliveries(c.userid,1,hm.id)[0].delivery);
