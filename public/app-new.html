@@ -122,11 +122,12 @@
       <!-- ---------- 实时日志 ---------- -->
       <section class="view" data-view="agents">
         <div class="aff-panel"><h2>代理账号</h2>
-          <p>创建代理后，将邀请码和代理后台地址交给代理。比例调整仅影响后续确认的订单。</p>
+          <p>创建或编辑时可设置自定义邀请码，注册时用于绑定代理。可复制邀请码并交给代理，代理后台也会显示。比例调整仅影响后续确认的订单。</p>
           <p>代理后台 <a id="aff-portal" target="_blank" rel="noopener">打开代理登录页</a></p>
           <form id="aff-create" class="aff-form">
             <label>代理名称<input name="name" maxlength="40" required></label>
             <label>登录名<input name="username" pattern="[a-z0-9_]{3,32}" autocomplete="off" required></label>
+            <label>邀请码<input name="inviteCode" minlength="3" maxlength="16" pattern="[A-Za-z0-9]{3,16}" title="3–16 位字母或数字" placeholder="例如 NB666" required></label>
             <label>初始密码<input name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required></label>
             <label>分成比例 %<input name="rate" type="number" min="0" max="100" step="0.01" value="0" required></label>
             <button type="submit">创建代理</button>

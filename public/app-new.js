@@ -1621,7 +1621,7 @@ async function loadAffiliates() {
   link.href = result.portalUrl || (location.protocol + '//' + location.hostname + ':11752/agent-portal');
   const agents = affReport.agents;
   $('aff-agents').innerHTML = agents.map(a => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.username) +
-    '</td><td><code>' + esc(a.inviteCode) + '</code></td><td>' + a.rate + '%</td><td>' + a.registrations +
+    '</td><td><code>' + esc(a.inviteCode) + '</code> <button type="button" data-aff-copy="' + esc(a.inviteCode) + '">复制</button></td><td>' + a.rate + '%</td><td>' + a.registrations +
     '</td><td>' + affMoney(a.verified.amount) + '</td><td>' + affMoney(a.verified.commission) + '</td><td>' +
     affMoney(a.simulation.amount) + ' / ' + affMoney(a.simulation.commission) + '</td><td>' +
     (a.enabled ? '启用' : '停用') + '</td><td><button type="button" data-aff-edit="' + esc(a.id) + '">编辑</button></td></tr>').join('') || '<tr><td colspan="10">暂无代理</td></tr>';
@@ -1639,9 +1639,21 @@ $('aff-create').onsubmit = async ev => {
   const f = ev.currentTarget, b = Object.fromEntries(new FormData(f));
   const result = await affPost('/api/agents', b);
   if (!result.ok) return affMessage(result.error, true);
-  f.reset(); affMessage('代理已创建，请分发邀请码和登录信息。'); affOffset = 0; await loadAffiliates();
+  const inviteCode = result.data && result.data.inviteCode;
+  f.reset(); affMessage(inviteCode ? '代理已创建，邀请码 ' + inviteCode + ' 已生效，可在列表中复制并下发。' : '代理已创建。'); affOffset = 0; await loadAffiliates();
 };
-$('aff-agents').onclick = ev => {
+$('aff-agents').onclick = async ev => {
+  const copy = ev.target.closest('[data-aff-copy]');
+  if (copy) {
+    const code = copy.dataset.affCopy || '';
+    try {
+      await navigator.clipboard.writeText(code);
+      affMessage('邀请码 ' + code + ' 已复制，可下发给代理。');
+    } catch (_) {
+      affMessage('请手动复制并下发邀请码：' + code);
+    }
+    return;
+  }
   const b = ev.target.closest('[data-aff-edit]'); if (!b || !affReport) return;
   const a = affReport.agents.find(x => x.id === b.dataset.affEdit); if (!a) return;
   const f = $('aff-edit'); f.elements.id.value = a.id; f.elements.name.value = a.name;
