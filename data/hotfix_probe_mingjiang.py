@@ -53,7 +53,11 @@ def _mj_call(obj, name, *args):
     try:
         return _mj_repr(fn(*args), 500)
     except Exception:
-        return 'ERR:' + _mj_repr(_mj_sys.exc_info()[1], 200)
+        try:
+            import traceback as _mj_tb
+            return 'ERR:' + _mj_repr(_mj_tb.format_exc(), 1400)
+        except Exception:
+            return 'ERR:' + _mj_repr(_mj_sys.exc_info()[1], 200)
 
 
 def _mj_patch_list():
@@ -67,7 +71,15 @@ def _mj_patch_list():
         orig = cls._updateSummonList
 
         def _mj_wrapped(self, *args, **kwargs):
-            res = orig(self, *args, **kwargs)
+            try:
+                res = orig(self, *args, **kwargs)
+            except Exception:
+                try:
+                    import traceback as _mj_tb
+                    _mj_report('MJ_UI_ERR', _mj_repr(_mj_tb.format_exc(), 1500))
+                except Exception:
+                    pass
+                raise
             try:
                 items = getattr(self, '_summonList', None)
                 if items is None:
@@ -119,9 +131,18 @@ def _stzb_mingjiang_probe():
         _mj_report('MJ_TIME', 'client=%d tz=%s' % (int(_mj_time.time()),
                                                      _mj_repr(_mj_time.tzname)))
 
-        _mj_report('MJ_GATE', 'uid=%s valid=%s' % (
-            _mj_call(csd, 'getMingjiangUID'),
-            _mj_call(csd, 'is_mingjiang_valid')))
+        uid_text = _mj_call(csd, 'getMingjiangUID')
+        _mj_report('MJ_GATE', 'uid=%s valid48100=%s valid48102=%s' % (
+            uid_text,
+            _mj_call(csd, 'is_mingjiang_valid', 48100),
+            _mj_call(csd, 'is_mingjiang_valid', 48102)))
+        try:
+            import inspect as _mj_inspect
+            for mn in ('is_mingjiang_valid', 'isExtractCardValid', 'getCardSummonList',
+                       'getExtractCardInfo', 'calcRotateExtractId', 'getMingjiangUID'):
+                _mj_report('MJ_SIG', mn + ': ' + _mj_repr(_mj_inspect.signature(getattr(csd, mn)), 200))
+        except Exception:
+            _mj_report('MJ_SIG', 'inspect fail: ' + _mj_repr(_mj_sys.exc_info()[1], 200))
 
         sp = _mj_find('SysParamData')
         season = ['SysParamData=%s' % ('found' if sp is not None else 'none')]
@@ -171,8 +192,15 @@ def _stzb_mingjiang_probe():
                     item += ' CFG_ERR:' + _mj_repr(_mj_sys.exc_info()[1], 200)
             _mj_report('MJ_CFG', item)
 
-        for eid in (48100, 48102, 801, 1910):
-            _mj_report('MJ_VALID', '%d->%s' % (eid, _mj_call(csd, 'isExtractCardValid', eid)))
+        for uid in (48100, 48102):
+            try:
+                row = rows[uid]
+            except Exception:
+                row = None
+            _mj_report('MJ_VALID', 'uid=%d row=%s -> %s' % (
+                uid, _mj_repr(row, 300), _mj_call(csd, 'isExtractCardValid', row)))
+        for eid in (801, 1910):
+            _mj_report('MJ_VALID2', 'eid=%d -> %s' % (eid, _mj_call(csd, 'isExtractCardValid', eid)))
 
         _mj_report('MJ_LIST', 'list=' + _mj_call(csd, 'getCardSummonList'))
         _mj_patch_list()
