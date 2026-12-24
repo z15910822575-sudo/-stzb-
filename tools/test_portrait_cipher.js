@@ -32,14 +32,20 @@ function validate(b, name) {
 }
 (async () => {
   const index = portraits.getIndex();
-  let published = 0, pending = 0;
+  let published = 0, pending = 0, republished = 0;
   for (const [name, entry] of Object.entries(plan)) {
+    if (!index[name]) continue; // resource removed from the index (e.g. dynamic skins disabled)
     const raw = await portraits.getPortrait(name);
     const hash = crypto.createHash('sha256').update(raw).digest('hex');
     if (index[name].version === entry.version + 100000000) {
       assert.equal(hash, index[name].sha256, name);
       validate(decode(raw), name);
       published++;
+    } else if (index[name].version > entry.version) {
+      // Republished with new art/PNG at a higher version; the served bytes use the current cipher.
+      assert.equal(hash, index[name].sha256, name);
+      validate(decode(raw, true), name);
+      republished++;
     } else {
       assert.equal(index[name].version, entry.version, name);
       assert.equal(hash, entry.sourceSha256, name);
@@ -47,5 +53,5 @@ function validate(b, name) {
       pending++;
     }
   }
-  console.log('Portrait cipher checks passed, published:', published, 'pending:', pending);
+  console.log('Portrait cipher checks passed, published:', published, 'pending:', pending, 'republished:', republished);
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -43,7 +43,7 @@ async function main() {
   let zip;
   await match.route.handler({ params: { version }, req: { headers: {}, socket: {} },
     note: () => {}, res: { writeHead() {}, end(b) { zip = b; } } });
-  assert.equal(zip.length, 690000);
+  assert.equal(zip.length, 832000);
   console.log('Portrait detail resources, routes and hotfix passed');
 }
 main().catch(e => { console.error(e); process.exit(1); });

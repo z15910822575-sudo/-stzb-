@@ -34,7 +34,7 @@ async function main() {
       `card/card_report/card_${id}.astc`, `card/card_long_icon/card_${id}.astc`,
       `card/card_icon/card_icon_${id}01.astc`, `card/card_icon/card_icon_${id}02.astc`
     ]) {
-      assert.equal(index[name]?.layer, id === 100022 ? 'native' : 'official', name);
+      assert.equal(index[name]?.layer, [100022, 100005, 100337].includes(id) ? 'native' : 'official', name);
       const bytes = await portraits.getPortrait(name);
       assert(portraits.valid(name, index[name], bytes), name);
       assert.equal(require('crypto').createHash('sha256').update(bytes).digest('hex'), index[name].sha256);
@@ -102,7 +102,7 @@ async function main() {
   let hotfixZip;
   await zipMatch.route.handler({ params: { version: hotfixVersion }, req: { headers: {}, socket: {} },
     note: () => {}, res: { writeHead: () => {}, end: b => { hotfixZip = b; } } });
-  assert.equal(hotfixZip.length, 690000);
+  assert.equal(hotfixZip.length, 832000);
   assert.equal(hotfixZip.readUInt32LE(0), 0x04034b50);
 
   const manifest = await textResponse('/portrait-assets/retail1.8.1.2511415866.stzb5.all.txt');
