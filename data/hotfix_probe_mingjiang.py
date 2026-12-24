@@ -81,19 +81,17 @@ def _mj_patch_list():
                     pass
                 raise
             try:
-                items = getattr(self, '_summonList', None)
+                items = getattr(self, 'm_summonList', None)
                 if items is None:
                     items = getattr(self, 'summonList', None)
                 brief = []
                 try:
                     for it in list(items or []):
-                        brief.append(getattr(it, 'cardExtractId', None) or
-                                     getattr(it, 'extractId', None) or
-                                     getattr(it, 'card_pack_id', None) or
-                                     getattr(it, 'id', repr(it)[:40]))
+                        brief.append('%s/%s' % (getattr(it, 'extract_id', None),
+                                                getattr(it, 'extract_cfg_id', None)))
                 except Exception:
                     brief = [repr(items)[:600]]
-                _mj_report('MJ_UI', 'cells=' + _mj_repr(brief, 900))
+                _mj_report('MJ_UI', 'n=%d cells=%s' % (len(list(items or [])), _mj_repr(brief, 900)))
             except Exception:
                 _mj_report('MJ_UI_EXC', _mj_repr(_mj_sys.exc_info()[1], 300))
             return res

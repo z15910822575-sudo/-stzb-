@@ -219,6 +219,31 @@ def _stzb_hongyan_patch_player_res(module, UserData):
     return True
 
 
+def _stzb_hongyan_patch_res_count(UserData):
+    # Recruit cells call UserData.getResCountByType(96) to compare against the
+    # pack cost. The native table has no entry 96 and raises, which aborts the
+    # whole summon-cell loop (packs after that cell never render).
+    original = getattr(UserData, 'getResCountByType', None)
+    if not callable(original):
+        return False
+    if getattr(original, '_stzb_hongyan_yufu_count', False):
+        return True
+
+    def wrapped(*args, **kwargs):
+        if any(_stzb_hongyan_is_96(value) for value in args) or any(
+                _stzb_hongyan_is_96(value) for value in kwargs.values()):
+            return _stzb_hongyan_yufu_balance(UserData)
+        return original(*args, **kwargs)
+
+    try:
+        wrapped.__name__ = getattr(original, '__name__', 'getResCountByType')
+    except Exception:
+        pass
+    wrapped._stzb_hongyan_yufu_count = True
+    UserData.getResCountByType = wrapped
+    return True
+
+
 def _stzb_hongyan_install_ui(attempt=0):
     try:
         import card_summon.card_summon_ui_util as ui_module
@@ -228,7 +253,8 @@ def _stzb_hongyan_install_ui(attempt=0):
         name_ok = _stzb_hongyan_patch_display_method(
             ui_module.CardSummonUIUtil, 'getSummonCostName')
         balance_ok = _stzb_hongyan_patch_player_res(ui_module, UserData)
-        if icon_ok and name_ok and balance_ok:
+        res_count_ok = _stzb_hongyan_patch_res_count(UserData)
+        if icon_ok and name_ok and balance_ok and res_count_ok:
             print('[HONGYAN] draw click checks Fourtong Yufu; native cost display retained')
             return
         raise RuntimeError('missing summon cost UI method')
