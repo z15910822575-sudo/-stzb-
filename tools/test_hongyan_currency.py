@@ -23,13 +23,14 @@ class CfgData:
 
 class UserData:
     yuanbao = 1357
+    hufu = 20000
 
     @classmethod
     def getInstance(cls):
         return cls
 
     def getResCountByType(self, resType):
-        return {98: 20000, 99: 0}[int(resType)]
+        return {98: self.hufu, 99: 0}[int(resType)]
 
 
 class CardSummonUIUtil:
@@ -45,7 +46,54 @@ class CardSummonUIUtil:
     def getSummonResNums(cls, costType):
         # The native method looks up its own table; there is no module-level
         # getPlayerRes. Unknown types raise KeyError before the guard.
-        return {99: 0, 5: 1000, 98: 20000, 77: 3, 177: 2}[int(costType)]
+        return {99: 0, 5: 1000, 98: UserData.hufu, 77: 3, 177: 2}[int(costType)]
+
+
+class CardSummonData:
+    free_count = 0
+    letter = False
+    cost_type = 96
+
+    @classmethod
+    def isExtractCardUseRecruitLetter(cls, uid, cfg, single):
+        return cls.letter
+
+    @classmethod
+    def get_recruit_cost_info(cls, key, single, use_recruit_letter=False):
+        return cls.cost_type, 398, cls.free_count
+
+    @staticmethod
+    def getExtractCardInfo(uid):
+        return object()
+
+
+class CardOpRequest:
+    SUMMON_OP_TYPE_SINGLE = 1
+    native_calls = 0
+    native_allowed = True
+
+    def getManySummonInfo(self, row, extract):
+        return True, False, 5, CardSummonData.cost_type, 1990
+
+    def judgeCardSummonCondition(self, cfg, uid, op, *args, **kwargs):
+        type(self).native_calls += 1
+        # Simulate the native auto-conversion check of tiger tokens.
+        if CardSummonData.cost_type == 96 and CardSummonData.free_count == 0 and not CardSummonData.letter:
+            assert CardSummonUIUtil.getSummonResNums(98) == float('inf')
+        return self.native_allowed
+
+
+tips = []
+
+
+class TipsLayer:
+    @classmethod
+    def getInsance(cls):
+        return cls
+
+    @classmethod
+    def show(cls, message):
+        tips.append(message)
 
 
 for pack_id in (518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728):
@@ -67,6 +115,21 @@ card_package.__path__ = []
 card_package.card_summon_ui_util = ui_module
 sys.modules['card_summon'] = card_package
 sys.modules['card_summon.card_summon_ui_util'] = ui_module
+
+summon_data = types.ModuleType('card_summon.card_summon_data')
+summon_data.CardSummonData = CardSummonData
+sys.modules['card_summon.card_summon_data'] = summon_data
+request_module = types.ModuleType('card_display.card_op_request')
+request_module.CardOpRequest = CardOpRequest
+request_package = types.ModuleType('card_display')
+request_package.__path__ = []
+sys.modules['card_display'] = request_package
+sys.modules['card_display.card_op_request'] = request_module
+tips_module = types.ModuleType('core_framework.ui.tips_layer')
+tips_module.TipsLayer = TipsLayer
+sys.modules['core_framework'] = types.ModuleType('core_framework')
+sys.modules['core_framework.ui'] = types.ModuleType('core_framework.ui')
+sys.modules['core_framework.ui.tips_layer'] = tips_module
 
 user_module = types.ModuleType('user.user_data')
 user_module.UserData = UserData
@@ -101,4 +164,28 @@ assert CardSummonUIUtil.getSummonResNums(99) == 0
 assert module._stzb_hongyan_patch_summon_res(CardSummonUIUtil, UserData)
 assert UserData().getResCountByType(96) == 17
 assert UserData().getResCountByType(98) == 20000
+request = CardOpRequest()
+assert request.judgeCardSummonCondition(518, 100, 1) is False
+assert tips[-1] == '四通玉符不足，还需381四通玉符'
+assert CardOpRequest.native_calls == 0
+assert request.judgeCardSummonCondition(518, 100, 2) is False
+assert tips[-1] == '四通玉符不足，还需1973四通玉符'
+UserData.yuanbao = 398
+UserData.hufu = 0
+assert request.judgeCardSummonCondition(518, 100, 1) is True
+assert CardSummonUIUtil.getSummonResNums(98) == 0
+CardOpRequest.native_allowed = False
+assert request.judgeCardSummonCondition(518, 100, 1) is False
+CardOpRequest.native_allowed = True
+CardSummonData.free_count = 1
+UserData.yuanbao = 0
+assert request.judgeCardSummonCondition(518, 100, 1) is True
+CardSummonData.free_count = 0
+CardSummonData.letter = True
+assert request.judgeCardSummonCondition(518, 100, 1) is True
+CardSummonData.letter = False
+CardSummonData.cost_type = 98
+assert request.judgeCardSummonCondition(518, 100, 1) is True
+assert request.judgeCardSummonCondition(801, 100, 1) is True
+assert module._stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData)
 print('Hongyan client Fourtong Yufu balance checks passed')

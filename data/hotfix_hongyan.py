@@ -5,6 +5,8 @@
 # presentation lookups back to 98 while the native draw checks keep id 96.
 _STZB_HONGYAN_PACKS = frozenset((518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728))
 _STZB_HONGYAN_CURRENCY_LOGGED = set()
+import threading
+_STZB_HONGYAN_JUDGE_SCOPE = threading.local()
 
 
 def _stzb_hongyan_rewrite_price(value, key=''):
@@ -216,6 +218,10 @@ def _stzb_hongyan_patch_summon_res(cls, UserData):
         cost_type = args[index] if len(args) > index else kwargs.get('costType')
         if _stzb_hongyan_is_96(cost_type):
             return _stzb_hongyan_yufu_balance(UserData)
+        # The native judge also checks whether automatic jade-to-tiger
+        # conversion is possible. Red-face draws already spend jade directly.
+        if cost_type == 98 and getattr(_STZB_HONGYAN_JUDGE_SCOPE, 'direct_yufu', False):
+            return float('inf')
         return original(*args, **kwargs)
 
     try:
@@ -252,17 +258,83 @@ def _stzb_hongyan_patch_res_count(UserData):
     return True
 
 
+def _stzb_hongyan_show_tip(message):
+    try:
+        from core_framework.ui.tips_layer import TipsLayer
+        TipsLayer.getInsance().show(message)
+    except Exception as exc:
+        print('[HONGYAN] could not show balance tip', repr(exc))
+
+
+def _stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData):
+    original = getattr(CardOpRequest, 'judgeCardSummonCondition', None)
+    if not callable(original):
+        return False
+    if getattr(original, '_stzb_hongyan_judge', False):
+        return True
+
+    def wrapped(self, summonCfgID, summonUID, summonOpType, *args, **kwargs):
+        row = CfgData.getTbCfgCardExtract(summonCfgID)
+        pack_id = int(getattr(row, 'refresh_way_id', 0) or 0) if row else 0
+        if pack_id not in _STZB_HONGYAN_PACKS:
+            return original(self, summonCfgID, summonUID, summonOpType, *args, **kwargs)
+        try:
+            single = summonOpType == CardOpRequest.SUMMON_OP_TYPE_SINGLE
+            cost_type, need = None, 0
+            no_conversion = False
+            if CardSummonData.isExtractCardUseRecruitLetter(summonUID, summonCfgID, single):
+                no_conversion = True
+            elif single:
+                cost_type, need, free_count = CardSummonData.get_recruit_cost_info(
+                    summonUID or summonCfgID, True, use_recruit_letter=False)
+                if free_count > 0:
+                    need = 0
+                    no_conversion = True
+            else:
+                extract = CardSummonData.getExtractCardInfo(summonUID) if summonUID else None
+                _, _, _, cost_type, need = self.getManySummonInfo(row, extract)
+            if _stzb_hongyan_is_96(cost_type):
+                balance = _stzb_hongyan_yufu_balance(UserData)
+                if need > balance:
+                    _stzb_hongyan_show_tip('四通玉符不足，还需%d四通玉符' % (need - balance))
+                    return False
+        except Exception as exc:
+            print('[HONGYAN] draw balance check failed', repr(exc))
+            _stzb_hongyan_show_tip('红颜招募暂不可用，请稍后重试')
+            return False
+
+        if not _stzb_hongyan_is_96(cost_type) and not no_conversion:
+            return original(self, summonCfgID, summonUID, summonOpType, *args, **kwargs)
+
+        # Preserve all native eligibility checks while skipping the unrelated
+        # automatic conversion check for this direct Yufu purchase.
+        previous = getattr(_STZB_HONGYAN_JUDGE_SCOPE, 'direct_yufu', False)
+        _STZB_HONGYAN_JUDGE_SCOPE.direct_yufu = True
+        try:
+            return original(self, summonCfgID, summonUID, summonOpType, *args, **kwargs)
+        finally:
+            _STZB_HONGYAN_JUDGE_SCOPE.direct_yufu = previous
+
+    wrapped._stzb_hongyan_judge = True
+    CardOpRequest.judgeCardSummonCondition = wrapped
+    return True
+
+
 def _stzb_hongyan_install_ui(attempt=0):
     try:
         import card_summon.card_summon_ui_util as ui_module
         from user.user_data import UserData
+        from card_display.card_op_request import CardOpRequest
+        from card_summon.card_summon_data import CardSummonData
+        from db_data.cfg_data import CfgData
         icon_ok = _stzb_hongyan_patch_display_method(
             ui_module.CardSummonUIUtil, 'getSummonCostIcon')
         name_ok = _stzb_hongyan_patch_display_method(
             ui_module.CardSummonUIUtil, 'getSummonCostName')
         balance_ok = _stzb_hongyan_patch_summon_res(ui_module.CardSummonUIUtil, UserData)
         res_count_ok = _stzb_hongyan_patch_res_count(UserData)
-        if icon_ok and name_ok and balance_ok and res_count_ok:
+        judge_ok = _stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData)
+        if icon_ok and name_ok and balance_ok and res_count_ok and judge_ok:
             print('[HONGYAN] draw click checks Fourtong Yufu; native cost display retained')
             return
         raise RuntimeError('missing summon cost UI method')
