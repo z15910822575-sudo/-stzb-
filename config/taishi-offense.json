@@ -25,6 +25,7 @@
     "attackPlayerLand": true,
     "attackPlayerFort": true,
     "attackPlayerCity": true,
-    "expandRange": 20
+    "expandRange": 20,
+    "borrowAcrossCamps": true
   }
 }
