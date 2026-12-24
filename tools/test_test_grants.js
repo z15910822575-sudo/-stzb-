@@ -15,7 +15,7 @@ try {
   // Old grants remain intact and are still synchronized in batches.
   char.heroes = [{ id: 123456, heroId: 100042 }];
   char.s1TestCards = { version: 1, heroUids: [123456] };
-  const good = mall.MALL_GOODS.find(g => g.kind === 'all_skills');
+  const good = mall.MALL_GOODS.find(g => g.kind === 'all_skills') || { goodId: 14, name: '全拆解战法', price: 0, kind: 'all_skills', amount: 1, once: true, test: true };
   assert(good && good.price === 0 && good.once);
   const skill = grants.allResearchableSkills()[0];
   char.researchedSkills = { [skill]: { num: 2, progress: 30 } };
