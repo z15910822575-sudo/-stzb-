@@ -17,22 +17,43 @@ def _stzb_camp_install(attempt=0):
         def response(self, packet, *args, **kwargs):
             try:
                 rows = packet[1] or []
-                own = next((r for r in rows if len(r) > 45 and r[45] and r[8] == 1), None)
+                own_rows = [r for r in rows if len(r) > 45 and bool(r[45]) and int(r[8] or 0) == 1]
                 wid = int(packet[0])
-                snapshots[wid] = (own, packet[4], packet[5], packet[6])
+                snapshots[wid] = (rows, own_rows, packet[4], packet[5], packet[6])
                 snapshot_at[wid] = time.time()
             except Exception:
                 pass
             return old_response(self, packet, *args, **kwargs)
         AttackCityCampData._respondGatherArmyList = response
 
+        old_self_count = getattr(AttackCityCampData, "getSelfArmyNumInNpcCity", None)
+        if callable(old_self_count):
+            def self_count(self, wid, *args, **kwargs):
+                try:
+                    info = snapshots.get(int(wid))
+                    if info is not None:
+                        return len(info[1])
+                except Exception:
+                    pass
+                return old_self_count(self, wid, *args, **kwargs)
+            AttackCityCampData.getSelfArmyNumInNpcCity = self_count
+        old_all_count = getattr(AttackCityCampData, "getAllArmyNumInNpcCity", None)
+        if callable(old_all_count):
+            def all_count(self, wid, *args, **kwargs):
+                try:
+                    info = snapshots.get(int(wid))
+                    if info is not None:
+                        return len(info[0])
+                except Exception:
+                    pass
+                return old_all_count(self, wid, *args, **kwargs)
+            AttackCityCampData.getAllArmyNumInNpcCity = all_count
+
         def draw(self):
             try:
                 import cc
                 from cocosui import Button
                 wid = int(self.m_wid)
-                if not getattr(self, 'm_isUnionAttackCityCamp', False):
-                    return
                 now = time.time()
                 if now - snapshot_at.get(wid, 0) >= 10 and now - last_request_at.get(wid, 0) >= 5:
                     last_request_at[wid] = now
@@ -40,10 +61,13 @@ def _stzb_camp_install(attempt=0):
                         AttackCityCampData.getInstance().requestGatherArmyList(wid)
                     except Exception:
                         pass
+                if not getattr(self, "m_isUnionAttackCityCamp", False):
+                    return
                 info = snapshots.get(wid)
                 if not info:
                     return
-                own, target, active, officer = info
+                rows, own_rows, target, active, officer = info
+                own = own_rows[0] if own_rows else None
                 root = self.widgetContent
                 old = getattr(self, '_stzb_camp_buttons', [])
                 for button in old:
