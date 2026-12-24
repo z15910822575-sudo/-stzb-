@@ -4,7 +4,9 @@ const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_p
 if(!process.env.CITY_TEST_CHILD) {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'stzb-city-test-'));
   try {
-    for(const name of ['lib','data','tools'])fs.cpSync(path.join(__dirname,'..',name),path.join(dir,name),{recursive:true});
+    for(const name of ['lib','data','config','tools'])fs.cpSync(path.join(__dirname,'..',name),path.join(dir,name),{recursive:true});
+    for(const name of ['lands','characters','nations'])fs.writeFileSync(path.join(dir,'data',name+'.json'),'{}');
+    fs.writeFileSync(path.join(dir,'data','servers.json'),JSON.stringify([{id:1,name:'test',status:'smooth'}]));
     const r=cp.spawnSync(process.execPath,[path.join(dir,'tools','test_city_siege.js')],{stdio:'inherit',env:{...process.env,CITY_TEST_CHILD:'1'}});
     process.exitCode=r.status??1;
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
@@ -69,9 +71,20 @@ if(!process.env.CITY_TEST_CHILD) {
   assert.equal(cs.allowed(cs.at(a.cityWid,1),a.cityWid,e).ok,true);
   const fall=cs.apply(cs.at(a.cityWid,1),a.cityWid,e,99999,0);
   assert.equal(fall.fallen,true);assert(a.fallen);assert(b.fallen.inherited);
+  const userCols=schema.tableColumns('Tb_user');
+  for(const c of [a,b]) {
+    const row=w.userRow(c);
+    assert.equal(row[userCols.indexOf('state')],2);
+    assert.equal(row[userCols.indexOf('affiliated_union_id')],1002);
+    assert.equal(row[userCols.indexOf('affiliated_union_name')],'乙');
+    assert.equal(w.sceneChange(c.cityWid,c.userid,1,{serverId:1})[1][c.userid][3],1002);
+  }
   const remain=a.fallen.rebelTotal;
   assert.equal(cs.rebel(101,1,{wood:remain+1}).ok,false);
+  a.res.woodMax=Math.max(a.res.woodMax,remain+1000000);a.res.wood=remain+1000000;
   assert.equal(cs.rebel(101,1,{wood:remain}).ok,true);assert(!a.fallen);assert(!b.fallen);
+  assert.equal(w.sceneChange(a.cityWid,a.userid,1,{serverId:1})[1][a.userid][3],0);
+  assert.equal(w.userRow(a)[userCols.indexOf('state')],1);
   // 非盟主沦陷后可由原盟友夺回中心救援。
   const bTile=cs.tiles(b.cityWid)[0];
   assert(cs.apply(cs.at(bTile,1),bTile,e,99999,0).captured);
