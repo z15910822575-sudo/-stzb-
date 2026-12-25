@@ -65,6 +65,16 @@ def _stzb_recruit_no_refresh_install(attempt=0):
             except Exception:
                 pass
 
+        # ---------- 阶段时间戳（卡顿定位：点击→回包→动画→卡出现） ----------
+        _STAGE = {}
+        _click_ts = [0.0]
+
+        def _mark(name):
+            try:
+                _STAGE[name] = _stzb_rt.time()
+            except Exception:
+                pass
+
         # ---------- 原有：结果页展示期间跳过整页重建 ----------
         def refreshView(self, useCoroutine=False, force_refresh=False, *args, **kwargs):
             if getattr(self, '_refresh_hodler', None) and not force_refresh:
@@ -93,6 +103,17 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 t3 = _stzb_rt.time()
                 self._setTipsStatusInfo()
                 t4 = _stzb_rt.time()
+                try:
+                    if not showing and not _warmed[0] and not _warm_pending[0]:
+                        _warm_pending[0] = True
+
+                        def _warm_later():
+                            _warm_pending[0] = False
+                            _warm_anim_assets()
+
+                        game3d.delay_exec(600, _warm_later)
+                except Exception:
+                    pass
                 ms = (t4 - t0) * 1000.0
                 if ms >= 4.0:
                     _rep('evt=fullRefresh ms=%.1f reload=%.1f tabs=%.1f list=%.1f tips=%.1f' % (
@@ -116,10 +137,15 @@ def _stzb_recruit_no_refresh_install(attempt=0):
 
         def _spec_deferred(self, *a, **kw):
             def _go():
+                _mark('spec_go')
+                _t0 = _stzb_rt.time()
                 try:
                     _orig_spec_fn(self, *a, **kw)
                 except Exception:
                     pass
+                _ms = (_stzb_rt.time() - _t0) * 1000.0
+                if _ms >= 8.0:
+                    _rep('evt=specExec ms=%.1f' % _ms)
             try:
                 game3d.delay_exec(0, _go)
             except Exception:
@@ -143,6 +169,23 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 _CLOSE_FLAG[0] = False
             try:
                 main_ui = getattr(self, 'm_mainUI', None)
+                if main_ui is not None and getattr(main_ui, '_stzb_res_dirty', False):
+                    main_ui._stzb_res_dirty = False
+
+                    def _hide_res():
+                        tt0 = _stzb_rt.time()
+                        try:
+                            main_ui.updateResourceContent()
+                        except Exception:
+                            pass
+                        tms = (_stzb_rt.time() - tt0) * 1000.0
+                        if tms >= 4.0:
+                            _rep('evt=hideRes ms=%.1f' % tms)
+
+                    try:
+                        game3d.delay_exec(40, _hide_res)
+                    except Exception:
+                        _hide_res()
                 if main_ui is not None and getattr(main_ui, '_stzb_pending_reload', False):
                     main_ui._stzb_pending_reload = False
 
@@ -320,6 +363,157 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 return _orig_cl_refresh(self, useCoroutine, *a, **kw)
 
             _CL.refreshView = _cl_refresh
+        except Exception:
+            pass
+
+        # ---------- 预热结果页动画资源（错开点击→卡出现窗口） ----------
+        _warmed = [False]
+        _warm_pending = [False]
+
+        def _warm_anim_assets():
+            if _warmed[0]:
+                return
+            _warmed[0] = True
+            _t0 = _stzb_rt.time()
+            try:
+                import cc as _ccmod
+                from animation.animation_const_new import AnimationConst as _ACN
+                from animation.animation_mgr_new import AnimationMgr as _AMN2
+                _cs = _ccmod.CSLoader.getInstance()
+                _am = _AMN2.getInstance()
+                for _nm in ('Ka_Kuang_Light_Blue', 'Ka_Kuang_Light_Red', 'Chou_Ka'):
+                    try:
+                        _path = _am.getAnimationFilePath(getattr(_ACN, _nm))
+                        _cs.createNodeWithFlatBuffersFile(_path)
+                        _cs.createTimeline(_path)
+                    except Exception:
+                        pass
+                try:
+                    _cs.createTimeline('ui/3d_recruit_card_summon_result.csb')
+                except Exception:
+                    pass
+                _ms = (_stzb_rt.time() - _t0) * 1000.0
+                if _ms >= 8.0:
+                    _rep('evt=warmAnim ms=%.1f' % _ms)
+            except Exception:
+                pass
+
+        # ---------- 动画链路分段探针 ----------
+        try:
+            from card_summon.summon_result_helper import SummonResultHelper as _SRH
+            for _nm in ('_playBgAnim', 'playCardFlyAnim', 'playHighQualityAnim', 'playStarAnim',
+                        '_playRefreshAnim2', '_playRefreshAnim3', 'startRefreshAnim',
+                        '_onCardAnimFinish', 'startEnterBagAnim'):
+                _wrap_probe(_SRH, _nm, 'srh.' + _nm)
+        except Exception:
+            pass
+        try:
+            from animation.animation_mgr_new import AnimationMgr as _AMN3
+            _wrap_probe(_AMN3, 'playAnimationLoop', 'anim.loop')
+            _wrap_probe(_AMN3, 'playAnimationOnce', 'anim.once')
+        except Exception:
+            pass
+        try:
+            from ui.rare_card_get_anim import RareCardGetAnim as _RCG
+            _wrap_probe(_RCG, 'playGetCardAnim', 'rare.getCard')
+            _wrap_probe(_RCG, '_playFirstAnim', 'rare.first')
+        except Exception:
+            pass
+        try:
+            from card_summon.card_summon_result_ui import CardSummonResultUI as _CRU
+            _wrap_probe(_CRU, 'showShareBtnContent', 'res.showShare')
+            _wrap_probe(_CRU, 'hideResultPage', 'res.hide')
+        except Exception:
+            pass
+        try:
+            from card_summon.card_summon_main_ui import CardSummonMainUI as _CMU
+            _wrap_probe(_CMU, '_playCardAnim', 'main.playCardAnim')
+            _wrap_probe(_CMU, '_playFadeInAnim', 'main.playFadeIn')
+            _wrap_probe(_CMU, 'onShowingResult', 'main.onShowingResult')
+        except Exception:
+            pass
+        try:
+            from card_summon.summon_result_helper import SummonResultHelper as _SRH2
+            _wrap_probe(_SRH2, 'setShowCardNums', 'srh.setShowCardNums')
+        except Exception:
+            pass
+
+        # ---------- 点击→回包耗时 ----------
+        try:
+            from card_summon.card_op_request import CardOpRequest as _COR2
+            _orig_req = _COR2.requestSummonCard
+            _orig_resp = _COR2._respondCardSummon
+
+            def requestSummonCard(self, *a, **kw):
+                _click_ts[0] = _stzb_rt.time()
+                _mark('req')
+                return _orig_req(self, *a, **kw)
+
+            def _respondCardSummon(self, *a, **kw):
+                _mark('resp')
+                _t0 = _stzb_rt.time()
+                _r = _orig_resp(self, *a, **kw)
+                _ms = (_stzb_rt.time() - _t0) * 1000.0
+                _ct = ((_stzb_rt.time() - _click_ts[0]) * 1000.0) if _click_ts[0] else -1.0
+                if _ms >= 6.0 or _ct >= 80.0:
+                    _rep('evt=respondCardSummon ms=%.1f clickToResp=%.1f' % (_ms, _ct))
+                _click_ts[0] = 0.0
+                return _r
+
+            _COR2.requestSummonCard = requestSummonCard
+            _COR2._respondCardSummon = _respondCardSummon
+        except Exception:
+            pass
+
+        # ---------- 结果页展示期间跳过隐藏的主界面刷新（关闭结果页时补刷） ----------
+        _orig_card_num = CardSummonMainUI.updateCardNumContent
+        _orig_update_res = CardSummonMainUI.updateResourceContent
+
+        def _result_showing(self):
+            _r = getattr(self, 'm_resultViewComp', None)
+            try:
+                return bool(_r is not None and getattr(_r, 'isShowing', False))
+            except Exception:
+                return False
+
+        def updateCardNumContent(self, *a, **kw):
+            if _result_showing(self):
+                self._stzb_card_count_dirty = True
+                return
+            return _orig_card_num(self, *a, **kw)
+
+        def updateResourceContent(self, *a, **kw):
+            if _result_showing(self):
+                self._stzb_res_dirty = True
+                return
+            return _orig_update_res(self, *a, **kw)
+
+        CardSummonMainUI.updateCardNumContent = updateCardNumContent
+        CardSummonMainUI.updateResourceContent = updateResourceContent
+
+        # ---------- 主线程卡顿看门狗（招募相关窗口内 >120ms 间隙上报） ----------
+        _gap_last = [_stzb_rt.time()]
+
+        def _gap_tick():
+            try:
+                _now = _stzb_rt.time()
+                _gap = (_now - _gap_last[0]) * 1000.0
+                _gap_last[0] = _now
+                if _gap >= 120.0:
+                    _recent = []
+                    for _k, _v in _STAGE.items():
+                        _dt = (_now - _v) * 1000.0
+                        if 0.0 <= _dt <= 600.0:
+                            _recent.append('%s@%.0f' % (_k, _dt))
+                    if _recent:
+                        _recent.sort()
+                        _rep('evt=frameGap ms=%.1f recent=%s' % (_gap, ','.join(_recent)))
+                game3d.delay_exec(33, _gap_tick)
+            except Exception:
+                pass
+
+        try:
+            game3d.delay_exec(33, _gap_tick)
         except Exception:
             pass
 
