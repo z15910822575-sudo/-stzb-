@@ -1,4 +1,5 @@
 # Filter one-click troop unlock materials by troop family before the native result cap.
+# 官方 isHeroMatchHeroTypeUnlock 是实例方法 (self, heroUid, unlockID)，不是静态方法。
 def _stzb_troop_unlock_install(attempt=0):
     try:
         from db_data.hero_data import HeroData
@@ -12,8 +13,8 @@ def _stzb_troop_unlock_install(attempt=0):
             value = int(value)
             return value if value <= 3 else value % 10
 
-        def matches(hero_uid, unlock_id):
-            allowed = original(hero_uid, unlock_id)
+        def matches(self, hero_uid, unlock_id):
+            allowed = original(self, hero_uid, unlock_id)
             if not allowed:
                 return False
             try:
@@ -23,11 +24,12 @@ def _stzb_troop_unlock_install(attempt=0):
                 target_type = int(unlock_id) // 100
                 hero = HeroData.getHeroInfo(hero_uid)
                 return base_type(hero.hero_type) == base_type(target_type)
-            except Exception:
+            except Exception as error:
+                print('[兵种解锁] 材料筛选异常 %r' % (error,))
                 # Keep the native quality/country filters if the client config shape differs.
                 return allowed
 
-        HeroData.isHeroMatchHeroTypeUnlock = staticmethod(matches)
+        HeroData.isHeroMatchHeroTypeUnlock = matches
         HeroData._stzb_troop_unlock_family_filter = True
         print('[兵种解锁] 已启用同系列材料筛选')
     except Exception as error:
