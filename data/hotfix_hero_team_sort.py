@@ -1,41 +1,49 @@
 # -*- coding: utf-8 -*-
 """武将列表「部队中」按队伍分组排序：部队一→部队五，驻守/守军等其他状态置后。
-客户端 CardOverviewUI._resetHerosData 只按当前排序字段统一排序，同一部队的武将
-会分散在列表各处；本补丁仅在原始组装完成后，对「部队中」分组区块按
-armyid % 10（客户端部队编号口径，见 CardSizeComponentMiddle.setHeroState）稳定
-排序，同队伍内保持原有排序与副将跟随关系，其余分组（5星/4星/臣等）完全不变。"""
-def _stzb_army_id_for_item(item):
+CardOverviewUI._resetHerosData 把 部队中 的英雄 uid 统一写入 m_dataList/m_heroUidList，
+只按当前排序字段排一次，同一部队的武将分散在各处；本补丁在模块首次 import 完成时
+立即包装该方法，仅在「部队中」分组区块内按 armyid % 10（客户端部队编号口径，见
+CardSizeComponentMiddle.setHeroState）稳定排序；副将按主将部队归组，同队伍保持原有
+排序与副将跟随关系，其余分组完全不变。"""
+def _stzb_army_id_for_uid(uid):
+    # m_dataList / m_heroUidList 存的是 hero uid（整数），armyid 需从 AllTableData.hero 取
     try:
-        aid = int(item[2] or 0)
+        uid = int(uid or 0)
     except Exception:
-        aid = 0
-    if aid > 0:
-        return aid
-    # 副将条目自身 armyid 可能为 0，按主将所在部队归组（对应 sortSubHeroFllowWithMainHero）
+        return None
+    if uid <= 0:
+        return None
     try:
-        uid = item[0]
+        from db_data.db_data_change import AllTableData
+        table = AllTableData.hero
+        row = table.get(uid)
+        if row is None:
+            row = table.get(str(uid))
+        if row is None:
+            return None
+        if isinstance(row, dict):
+            aid = row.get('armyid', 0)
+        else:
+            aid = getattr(row, 'armyid', 0)
+        aid = int(aid or 0)
+        if aid != 0:
+            return aid
+        # 副将自身 armyid 可能为 0，按主将所在部队归组（对应 sortSubHeroFllowWithMainHero）
         from db_data.hero_data import HeroData
         main_uid = HeroData.getMainHeroUid(uid)
         if main_uid and main_uid != uid:
-            from db_data.db_data_change import AllTableData
-            row = AllTableData.hero.get(main_uid)
-            if row is not None:
-                if isinstance(row, dict):
-                    maid = row.get('armyid', 0)
+            mrow = table.get(main_uid)
+            if mrow is None:
+                mrow = table.get(str(main_uid))
+            if mrow is not None:
+                if isinstance(mrow, dict):
+                    maid = mrow.get('armyid', 0)
                 else:
-                    maid = getattr(row, 'armyid', 0)
+                    maid = getattr(mrow, 'armyid', 0)
                 return int(maid or 0)
+        return 0
     except Exception:
-        pass
-    return aid
-
-def _stzb_in_army_team_key(item):
-    aid = _stzb_army_id_for_item(item)
-    if aid > 0:
-        team = aid % 10
-        if 0 < team <= 5:
-            return (0, team)
-    return (1, 0)
+        return None
 
 def _stzb_sort_in_army_block(ui):
     try:
@@ -73,49 +81,97 @@ def _stzb_sort_in_army_block(ui):
                     end = len(data)
         block = data[:end]
         items = [x for x in block if x]
-        # 正常分组应为「条目… + 行末补 0」；若条目中间夹 0 或为空，保持原样不动
+        # 正常分组应为「uid… + 行末补 0」；若条目中间夹 0 或为空，保持原样不动
         if len(items) < 2 or block[:len(items)] != items:
             return
+        uids = getattr(ui, 'm_heroUidList', None)
+        if not isinstance(uids, list) or uids[:len(items)] != items:
+            return  # 两份列表不一致时保守不动，避免卡片与 uid 对不上
+        keys = []
+        for uid in items:
+            aid = _stzb_army_id_for_uid(uid)
+            if aid is None or aid == 0:
+                return  # 有无法归组的条目（如副将主将解析失败）时保持原样
+            if aid > 0:
+                team = aid % 10
+                if 0 < team <= 5:
+                    keys.append((0, team))
+                    continue
+            keys.append((1, 0))
         n = len(items)
-        ordered = sorted(items, key=_stzb_in_army_team_key)
+        order = sorted(range(n), key=lambda i: keys[i])
+        ordered = [items[i] for i in order]
         if ordered == items:
             return
         data[:n] = ordered
-        uids = getattr(ui, 'm_heroUidList', None)
-        if isinstance(uids, list) and len(uids) >= n:
-            uids[:n] = [item[0] for item in ordered]
+        uids[:n] = ordered
     except Exception as exc:
         print('[STZB] hero team sort failed: %r' % (exc,))
 
-def _stzb_install_hero_team_sort(attempt=0):
+def _stzb_wrap_card_overview_ui(mod):
     try:
-        import sys
-        mod = sys.modules.get('card_display.card_overview_ui')
-        cls = getattr(mod, 'CardOverviewUI', None) if mod is not None else None
-        if cls is None:
-            raise LookupError('card_overview_ui not loaded')
-        if getattr(cls, '_stzb_hero_team_sort_v1', False):
-            return
+        cls = getattr(mod, 'CardOverviewUI', None)
+        if cls is None or getattr(cls, '_stzb_hero_team_sort_v2', False):
+            return False
         original = cls._resetHerosData
         def _reset_heros_data_sorted(self, *args, **kwargs):
             result = original(self, *args, **kwargs)
             _stzb_sort_in_army_block(self)
             return result
         cls._resetHerosData = _reset_heros_data_sorted
-        cls._stzb_hero_team_sort_v1 = True
+        cls._stzb_hero_team_sort_v2 = True
+        print('[STZB] hero team sort installed v2')
+        return True
     except Exception as exc:
-        if attempt == 120:
-            print('[STZB] hero team sort waiting: %r' % (exc,))
-        if attempt < 43200:
+        print('[STZB] hero team sort wrap failed: %r' % (exc,))
+        return False
+
+def _stzb_install_import_hook():
+    try:
+        if getattr(_stzb_install_import_hook, '_installed', False):
+            return
+        _stzb_install_import_hook._installed = True
+        import builtins
+        _orig_import = builtins.__import__
+        def _stzb_import(name, globals=None, locals=None, fromlist=(), level=0):
+            mod = _orig_import(name, globals, locals, fromlist, level)
             try:
-                import threading
-                timer = threading.Timer(2.0, _stzb_install_hero_team_sort, (attempt + 1,))
-                timer.daemon = True
-                timer.start()
+                if (name == 'card_display.card_overview_ui'
+                        or name.endswith('.card_display.card_overview_ui')
+                        or (name == 'card_display' and fromlist and 'card_overview_ui' in fromlist)):
+                    import sys
+                    target = sys.modules.get('card_display.card_overview_ui') or mod
+                    _stzb_wrap_card_overview_ui(target)
             except Exception:
                 pass
+            return mod
+        builtins.__import__ = _stzb_import
+    except Exception as exc:
+        print('[STZB] hero team sort import hook failed: %r' % (exc,))
+
+def _stzb_install_hero_team_sort(attempt=0):
+    try:
+        import sys
+        mod = sys.modules.get('card_display.card_overview_ui')
+        if mod is not None and _stzb_wrap_card_overview_ui(mod):
+            return
+        cls = getattr(mod, 'CardOverviewUI', None) if mod is not None else None
+        if cls is not None and getattr(cls, '_stzb_hero_team_sort_v2', False):
+            return
+    except Exception:
+        pass
+    if attempt < 43200:
+        try:
+            import threading
+            timer = threading.Timer(2.0, _stzb_install_hero_team_sort, (attempt + 1,))
+            timer.daemon = True
+            timer.start()
+        except Exception:
+            pass
 
 try:
+    print('[STZB] hero team sort watcher started v2')
+    _stzb_install_import_hook()
     _stzb_install_hero_team_sort()
 except Exception:
     pass
