@@ -172,8 +172,8 @@ async function boot() {
   servers.push(tcp.login, ...(tcp.games || []));
 
   logger.system('服务端已启动', { level: 'success' });
-  // 启动后预载战报索引：否则重启后的第一条 7041 要自己 JSON.parse 10MB。
-  try { world.preloadBattles(); world.flushBattles(); } catch (e) { console.error('[BOOT] 战报预载/压缩失败：' + e.message); }
+  // 启动只预载战报（主文件 + journal）；不再紧接着整份重写 battles.json。
+  try { world.preloadBattles(); } catch (e) { console.error('[BOOT] 战报预载失败：' + e.message); }
 
   const shutdown = () => {
     console.log('\n正在关闭…');
