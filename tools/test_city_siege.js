@@ -71,6 +71,9 @@ if(!process.env.CITY_TEST_CHILD) {
   assert.equal(cs.allowed(cs.at(a.cityWid,1),a.cityWid,e).ok,true);
   const fall=cs.apply(cs.at(a.cityWid,1),a.cityWid,e,99999,0);
   assert.equal(fall.fallen,true);assert(a.fallen);assert(b.fallen.inherited);
+  assert.equal(fall.collapsed.length,8);
+  for(const w of cs.tiles(a.cityWid)) assert.equal(cs.view(cs.at(w,1,true),w).released,true);
+  assert(!w.worldCityRows(a).some(row=>cs.tiles(a.cityWid).includes(Number(row[0]))));
   const userCols=schema.tableColumns('Tb_user');
   for(const c of [a,b]) {
     const row=w.userRow(c);
@@ -89,6 +92,8 @@ if(!process.env.CITY_TEST_CHILD) {
   const bTile=cs.tiles(b.cityWid)[0];
   assert(cs.apply(cs.at(bTile,1),bTile,e,99999,0).captured);
   assert(cs.apply(cs.at(b.cityWid,1),b.cityWid,e,99999,0).fallen);
+  for(const w of cs.tiles(b.cityWid)) assert.equal(cs.view(cs.at(w,1,true),w).released,true);
+  assert(!w.worldCityRows(b).some(row=>cs.tiles(b.cityWid).includes(Number(row[0]))));
   assert(cs.apply(cs.at(b.cityWid,1),b.cityWid,a,99999,0).rescued);
   assert(!b.fallen);
   // 取消施工恢复原来的九格和资源。

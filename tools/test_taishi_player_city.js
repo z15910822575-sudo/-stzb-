@@ -109,6 +109,15 @@ const WID=5100508; // 洛阳东南的合法主城九格
   assert(d1<d0,`Worker 结算后主城耐久应下降 ${d0}→${d1}`);
   assert(worker.stats().battles>0,'应在 Worker 执行真实战斗');
   assert.equal(errors.length,0,errors.join('\n'));
+  // 5) 主城耐久归零：沦陷并收缩为 1 格（8 城区全部释放为无主）
+  cur().protectEnd=0;cur().durability=1;cur().durabilityTime=Math.floor(Date.now()/1000);
+  const fall=cs.taishiHit(WID,3,h,99999);
+  assert.equal(fall.fallen,true,'主城耐久归零应沦陷');
+  assert.equal(fall.collapsed.length,8);
+  for(const w of cs.siteTiles(cs.at(WID,3,true))) assert.equal(cs.view(cs.at(WID,3,true),w).released,true,'沦陷后城区应全部释放');
+  assert(!world.worldCityRows(cur()).some(row=>cs.siteTiles(cs.at(WID,3,true)).includes(Number(row[0]))),'沦陷后主城只保留中心 1 格');
+  const rescue=cs.allowed(cs.at(WID,3),WID,{userid:571320,serverId:3,unionId:0});
+  assert.equal(rescue.ok,false,'本人不能解救自己');
   console.log('太师进攻玩家主城（校验/守军/Worker 战斗/耐久）隔离测试通过');
  }finally{
   if(worker){
