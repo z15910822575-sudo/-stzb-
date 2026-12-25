@@ -58,16 +58,23 @@ def _stzb_border_shop_install(attempt=0):
         def frame_list(cls, hero_uid):
             frames = original_list(hero_uid)
             try:
-                info = cls.getHeroInfo(hero_uid)
-                cfg = HeroCfgData.getHeroCfgInfo(info.heroid)
+                hero_pair = cls.getHeroInfo(hero_uid)
+                info = hero_pair[0] if isinstance(hero_pair, tuple) else hero_pair
+                cfg = HeroCfgData.getHeroCfgInfo(info.heroid) if info else None
                 if not info or not cfg or cfg.quality != 4 or not isinstance(frames, list):
                     return frames
                 judge = HeroCfgData.getBorderJudgeCfgId(info.heroid)
                 owned = cls.hasGotFacadeByCfgId(101260, judge)
-                if owned:
-                    state = cls._getBorderOpType(101260, judge, info.card_border or 0, True, bool(cls.getHeroArmyID(hero_uid)))
-                else:
+                in_army = bool(cls.getHeroArmyID(hero_uid))
+                cur_border = info.card_border or 0
+                if not owned:
                     state = 3
+                elif in_army and (cls.isBorderInRotatePool(101260, judge) or cls.isFacadeInRotatePool(101260, judge)):
+                    state = 8
+                elif cur_border == 101260:
+                    state = 1 if in_army else 0
+                else:
+                    state = 1
                 frames = [x for x in frames if x[0] != 101260]
                 frames.append((101260, state))
             except Exception:
