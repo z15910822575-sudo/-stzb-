@@ -35,7 +35,7 @@ const WID=5100508; // 洛阳东南的合法主城九格
   const cur=()=>world.allChars()['571320:3'];
   const before=Math.round(cs.view(cs.at(WID,3),WID).durability);
   const mission={wid:WID,kind:'player_city',depart:now,arrive:now+1,returnAt:now+11,home:now+12,settled:false};
-  // 0) 城区先行：未占领城区时主城中心不可打；先验证城区目标可进攻、可落档并进入驻守
+  // 0) 城区先行：未占领城区时主城中心不可打；先验证城区目标可进攻、可落档并立即返程
   const mainSite=cs.at(WID,3);
   assert.equal(authority.valid(world,3,h,mission),false,'未占领城区前不能直接打主城');
   const dw=cs.siteTiles(mainSite)[0];
@@ -55,7 +55,7 @@ const WID=5100508; // 洛阳东南的合法主城九格
   }
   assert.equal(dhit.captured,true,'城区应被太师占领');
   assert.equal(Number(cs.view(mainSite,dw).ownerUid),Number(h.uid),'城区归属应变为太师');
-  assert.equal(dhit.holdSeconds,900,'占领城区后应驻守 15 分钟');
+  assert.equal(dhit.holdSeconds,undefined,'占领城区后不额外驻守，应立即返程');
   // 官方口径：占领至少一块城区后即可进攻主城中心，无需占完八块城区。
   assert.equal(authority.valid(world,3,h,mission),true,'占领一块城区后主城在范围内应可进攻');
   const tcfg=require(path.join(tmp,'data/taishi_s1.json'));
