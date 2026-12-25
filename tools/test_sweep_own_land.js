@@ -9,10 +9,12 @@ Date.now = () => clock * 1000;
 try {
   fs.cpSync(root + '/lib', tmp + '/lib', { recursive: true });
   fs.cpSync(root + '/data', tmp + '/data', { recursive: true });
+  if (fs.existsSync(root + '/config')) fs.cpSync(root + '/config', tmp + '/config', { recursive: true });
+  if (fs.existsSync(root + '/node_modules')) fs.symlinkSync(root + '/node_modules', tmp + '/node_modules', 'dir');
   for (const f of ['characters', 'lands', 'battles']) fs.writeFileSync(tmp + '/data/' + f + '.json', '{}');
   const w = require(tmp + '/lib/world');
   const battle = require(tmp + '/lib/battle');
-  const city = 5750816;
+  const city = 1100110;
 
   function character(uid, heroIds) {
     const armyId = city * 10 + 1;
@@ -34,26 +36,27 @@ try {
   }
   function ownLand(wid, uid, level) {
     w.conquerLand(wid, uid, level, 1);
-    const land = w.getLand(wid);
+    const land = w.getLand(wid, 1);
     land.time = clock - 10000;
     land.protectEndTime = clock + 3600;
     return land;
   }
 
   // 1) 真实战斗：扫荡自家 1 级地，胜利后战报是 Victory(1)，不是占领(2)
-  const target = city + 1;
+  const target = city + 7;
   const c = character(999001, [100023, 100027]);
   const land = ownLand(target, c.userid, 1);
   const before = { time: land.time, protectEndTime: land.protectEndTime };
   let r = w.startMarch(c.userid, 1, c.armies[0].armyId, target);
   a(r.ok, r.error);
+  a.equal(r.march.sweepTarget, true, '扫荡自家地要在出征单上记 sweepTarget');
   clock = r.march.endTime;
   let due = w.dueMarches(clock).find(x => x.char.userid === c.userid);
   a(due.result.win, '扫荡1级地应胜利');
   a.equal(due.result.previousOwner, c.userid);
-  a.equal(w.getLand(target).time, before.time, '扫荡不得改写占领时间');
-  a.equal(w.getLand(target).protectEndTime, before.protectEndTime, '扫荡不得刷新免战');
-  a.equal(w.getLand(target).owner, c.userid, '扫荡不得改变归属');
+  a.equal(w.getLand(target, 1).time, before.time, '扫荡不得改写占领时间');
+  a.equal(w.getLand(target, 1).protectEndTime, before.protectEndTime, '扫荡不得刷新免战');
+  a.equal(w.getLand(target, 1).owner, c.userid, '扫荡不得改变归属');
   const b1 = w.getBattle(due.result.battleId);
   a.equal(b1.sweep, true, '扫荡战报必须带 sweep 标记');
   a.equal(w.battleResultCode(b1), 1, '扫荡胜利战报结果码应为 Victory(1)');
@@ -83,7 +86,7 @@ try {
     };
   };
   const c2 = character(999002, [100023]);
-  const lv6 = city + 2;
+  const lv6 = city + 10;
   ownLand(lv6, c2.userid, 6);
   r = w.startMarch(c2.userid, 1, c2.armies[0].armyId, lv6);
   a(r.ok, r.error);
@@ -98,20 +101,24 @@ try {
   w.dueMarches(clock);
   a.equal(c2.armies[0].state, 0);
 
-  const capture = 5620809; // 真实 6 级资源地
+  // 真实 6 级资源地（放在主城旁边，避免超出出征距离/落进其他城池城区）
+  const capture = city + 11;
+  w.conquerLand(capture, 999, 6, 1);
+  const capLand = w.getLand(capture, 1);
+  capLand.owner = 0; capLand.time = 0; capLand.protectEndTime = 0;
   r = w.startMarch(c2.userid, 1, c2.armies[0].armyId, capture);
   a(r.ok, r.error);
   clock = r.march.endTime;
   due = w.dueMarches(clock).find(x => x.char.userid === c2.userid);
   const captureCodes = due.result.battleIds.map(id => w.battleResultCode(w.getBattle(id)));
   a.deepEqual(captureCodes, [1, 2], '正常占领仍是中间波1、最后一波2');
-  a(due.result.battleIds.every(id => w.getBattle(id).sweep === undefined));
+  a(due.result.battleIds.every(id => !w.getBattle(id).sweep));
   battle.simulate = realSimulate;
 
   // 3) 旧战报无 sweep 标记：按领地占领时间推断
-  const legacySweep = { userid: c.userid, wid: target, time: before.time + 100, win: true, intermediate: false, outcome: 'win' };
+  const legacySweep = { userid: c.userid, serverId: 1, wid: target, time: before.time + 100, win: true, intermediate: false, outcome: 'win' };
   a.equal(w.battleResultCode(legacySweep), 1, '旧扫荡战报推断为 Victory(1)');
-  const legacyCapture = { userid: c.userid, wid: target, time: before.time, win: true, intermediate: false, outcome: 'win' };
+  const legacyCapture = { userid: c.userid, serverId: 1, wid: target, time: before.time, win: true, intermediate: false, outcome: 'win' };
   a.equal(w.battleResultCode(legacyCapture), 2, '占领当秒的战报仍是占领(2)');
   a.equal(w.battleResultCode({ ...legacySweep, userid: 123 }), 2, '非本人领地不按扫荡处理');
   a.equal(w.battleResultCode({ ...legacySweep, win: false, outcome: 'draw' }), 6, '扫荡平局仍是 Draw(6)');
@@ -119,7 +126,7 @@ try {
 
   // 4) 扫荡平局续战：续战胜利的战报同样带 sweep 标记
   const c3 = character(999003, [100023]);
-  const drawLand = city + 4;
+  const drawLand = city + 12;
   ownLand(drawLand, c3.userid, 6);
   let drawCalls = 0;
   battle.simulate = (A, B) => {
@@ -146,11 +153,33 @@ try {
   const cont = w.getBattle(due.result.battleId);
   a.equal(cont.sweep, true, '续战战报也要标记扫荡');
   a.equal(w.battleResultCode(cont), 1, '续战胜利应为 Victory(1)');
-  a.equal(w.getLand(drawLand).owner, c3.userid);
+  a.equal(w.getLand(drawLand, 1).owner, c3.userid);
   battle.simulate = realSimulate;
 
-  console.log('PASS 扫荡自地：不刷新免战/不改归属/胜利战报Victory(1)非占领(2)/多波均1/正常占领仍[1,2]/旧战报推断/平局续战标记');
+  // 5) 普通出征（非扫荡）到点时目标已是自己的地（途中被己方先占 / 重启重放旧行军）：
+  //    不能当成扫荡再打一遍满血守军，不产生新战报，部队直接返程
+  const c4 = character(999004, [100023]);
+  const raceWid = city + 13;
+  const before4 = w.listBattles(c4.userid).length;
+  r = w.startMarch(c4.userid, 1, c4.armies[0].armyId, raceWid);
+  a(r.ok, r.error);
+  a.equal(r.march.sweepTarget, false, '攻打无主地不是扫荡单');
+  ownLand(raceWid, c4.userid, 1);
+  clock = r.march.endTime;
+  due = w.dueMarches(clock).find(x => x.char.userid === c4.userid);
+  a.equal(due.result.skipped, true, '目标已归自己时不再开战');
+  a.equal(due.result.reason, 'own_land_after_order');
+  a.equal(due.result.battleId, undefined, '不得生成重复战报');
+  a.equal(w.listBattles(c4.userid).length, before4, '战报数量不变');
+  a(due.result.returnMarch, '按到达自有地直接返程');
+  clock = due.result.returnMarch.endTime;
+  w.dueMarches(clock);
+  a.equal(c4.armies[0].state, 0, '返程后部队待命');
+  a.equal(c4.armies[0].resideWid, city);
+
+  console.log('PASS 扫荡自地：不刷新免战/不改归属/胜利战报Victory(1)非占领(2)/多波均1/正常占领仍[1,2]/旧战报推断/平局续战标记/非扫荡单到点已归自己不开战');
 } finally {
   Date.now = originalNow;
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+process.exit(0);
