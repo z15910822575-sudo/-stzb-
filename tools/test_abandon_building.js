@@ -16,7 +16,7 @@ try {
     heroes:[],armies:[],builds:[{id:1,cityWid:wid,buildId:11,level:1,state:0}],
     forts:[{wid,type:'要塞',configId:1,endTime:0}],res:{...w.RES_DEFAULT},resTime:now};
   w.upsertCharacter(c);
-  w.lands()[wid]={owner:c.userid,serverId:1,level:3,time:now};
+  w.lands()[wid]={owner:c.userid,serverId:1,level:3,time:now-7200};
   assert(fort.remove(c.userid,1,wid,false).ok);
   assert(w.getLand(wid),'仅拆除保留土地');
   assert(!w.getLand(wid).abandonEndTime,'仅拆除不启动放弃');

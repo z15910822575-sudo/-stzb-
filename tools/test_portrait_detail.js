@@ -7,11 +7,19 @@ const { buildGameRouter } = require('../lib/routes-game');
 
 async function main() {
   const detail = require('../data/portrait_detail_refresh/index.json');
+  const reenc = require('../data/portrait_reenc_astc/index.json');
   const index = portraits.getIndex();
   const key = Buffer.from('8e509fe8596791fb', 'hex');
   const router = buildGameRouter({ publicHost: 'localhost', httpPort: 11752 });
   for (const [name, info] of Object.entries(detail)) {
     if (!index[name]) continue; // hidden while dynamic skin delivery is paused
+    if (index[name].layer === 'reenc') {
+      // 12x12 astc 已转码为 8x8 astc（reenc 层覆盖 detail）
+      assert(reenc[name], name);
+      const bytes = await portraits.getPortrait(name);
+      assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), reenc[name].sha256, name);
+      continue;
+    }
     assert.equal(index[name].layer, 'detail', name);
     const bytes = await portraits.getPortrait(name);
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), info.sha256, name);

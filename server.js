@@ -14,11 +14,6 @@
 const http = require('http');
 const { Router, attach } = require('./lib/http');
 const logger = require('./lib/logger');
-const { buildGameRouter } = require('./lib/routes-game');
-const { buildMallRouter } = require('./lib/routes-mall');
-const { buildAdminRouter } = require('./lib/routes-admin');
-const { startTcpServers, pushFramesTo } = require('./lib/tcp');
-const schema99991 = require('./lib/schema99991');
 
 const cfg = {
   host: process.env.HOST || '0.0.0.0',
@@ -64,7 +59,20 @@ function startHttp(router, info) {
   return server;
 }
 
-function boot() {
+async function boot() {
+  // 核心状态（accounts/lands/mail/chat…）以 MySQL collections 为权威源：先加载完再 require 业务模块，
+  // 因为 store 等模块在 require 时就会同步取状态。
+  try {
+    const ok = await require('./lib/db-state').init();
+    logger.system(ok ? '核心状态已切换 MySQL 权威源' : 'MySQL 不可用，核心状态沿用 JSON 文件', { level: ok ? 'success' : 'warn' });
+  } catch (e) {
+    logger.system('核心状态 DB 初始化失败，沿用 JSON 文件：' + e.message, { level: 'error' });
+  }
+  const { buildGameRouter } = require('./lib/routes-game');
+  const { buildMallRouter } = require('./lib/routes-mall');
+  const { buildAdminRouter } = require('./lib/routes-admin');
+  const { startTcpServers, pushFramesTo } = require('./lib/tcp');
+  const schema99991 = require('./lib/schema99991');
   require('./lib/battle-profile').startReporter();
   console.log(BANNER);
 
@@ -103,6 +111,16 @@ function boot() {
 
   // 平局续战：每 30 秒检查一次到点的战斗（8 回合没打完 → 5 分钟后继续）
   const world = require('./lib/world');
+
+  // MySQL 权威源：从 DB 加载玩家存档（DB 空则从文件导入；文件较新则回灌；DB 不可用则沿用文件）
+  try {
+    world.initFromDb()
+      .then(ok => logger.system(ok ? '玩家存档已切换 MySQL 权威源' : 'MySQL 不可用，玩家存档沿用 JSON 文件', { level: ok ? 'success' : 'warn' }))
+      .catch(e => logger.system('玩家存档 DB 初始化失败：' + e.message, { level: 'error' }));
+  } catch (e) {
+    logger.system('玩家存档 DB 初始化异常：' + e.message, { level: 'error' });
+  }
+
   const seasonMerge = require('./lib/season-merge').get();
   const tickSeasonMerge = () => {
     try { seasonMerge.tick(); }
@@ -164,13 +182,19 @@ function boot() {
         s.close();
       } catch (_) {}
     }
-    // 延迟合并写窗口内的最后改动必须在退出前落盘。
+    // 延迟合并写窗口内的最后改动必须在退出前落库。
+    let flushDone = Promise.resolve();
     try {
       const w = require('./lib/world');
-      if (w.flushChars) w.flushChars();
-      if (w.flushBattles) w.flushBattles();
+      const tasks = [];
+      if (w.flushChars) tasks.push(Promise.resolve(w.flushChars()));
+      if (w.flushBattles) { try { w.flushBattles(); } catch (e2) { console.error('[SHUTDOWN] flushBattles 失败：' + e2.message); } }
+      tasks.push(Promise.resolve(require('./lib/mysql-store').flushCollections()));
+      flushDone = Promise.all(tasks);
     } catch (e) { console.error('[SHUTDOWN] flush 失败：' + e.message); }
-    setTimeout(() => process.exit(0), 200);
+    // 最多等 3 秒落库，超时强制退出，避免进程挂死
+    const hardExit = setTimeout(() => process.exit(0), 3000);
+    flushDone.catch(() => {}).then(() => { clearTimeout(hardExit); process.exit(0); });
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
@@ -183,4 +207,7 @@ function boot() {
   });
 }
 
-boot();
+boot().catch((e) => {
+  console.error('[BOOT] 启动失败：' + (e && e.stack || e));
+  process.exit(1);
+});

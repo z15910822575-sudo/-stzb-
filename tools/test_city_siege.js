@@ -18,7 +18,7 @@ if(!process.env.CITY_TEST_CHILD) {
     1001:{id:1001,serverId:1,leaderUid:101,name:'甲'},1002:{id:1002,serverId:1,leaderUid:103,name:'乙'}}}));
   require('../lib/union').resetCacheForTest();
   const make=(uid,wid,unionId)=>({userid:uid,serverId:1,cityWid:wid,unionId,name:'角色'+uid,
-    createTime:Math.floor(Date.now()/1000),resTime:Math.floor(Date.now()/1000),
+    createTime:Math.floor(Date.now()/1000)-3*86400,resTime:Math.floor(Date.now()/1000),
     res:{wood:1000000,stone:1000000,iron:1000000,food:1000000,woodMax:2000000,stoneMax:2000000,ironMax:2000000,foodMax:2000000,yufu:1000},
     builds:[{id:1,buildId:10,cityWid:wid,level:6,state:0},{id:2,buildId:61,cityWid:wid,level:5,state:0},{id:3,buildId:62,cityWid:wid,level:6,state:0}],
     armies:[],heroes:[],marches:[]});

@@ -32,6 +32,21 @@ def _install_portrait_resources(attempt=0):
         cls._processMinifileListContent = _process
         cls._stzb_portrait_hook = True
         _stzb_report('PORTRAIT', 'resource hook installed')
+        # 资源下载到 writablePath/res/，但 FileUtils 搜索路径默认只有 ui/ 和 ''，
+        # 客户端按 card/... 加载时找不到 res/ 下的文件，立绘因此空白。补上 res/ 搜索路径。
+        try:
+            from cocosui import cc
+            _fu = cc.FileUtils.getInstance()
+            _sp = list(_fu.getSearchPaths())
+            if 'res/' not in _sp and 'res' not in _sp:
+                _sp.append('res/')
+                try:
+                    _fu.setSearchPaths(_sp)
+                except Exception:
+                    _fu.addSearchPath('res/')
+            _stzb_report('PORTRAIT', 'searchpath=%r' % (_fu.getSearchPaths(),))
+        except Exception as _e:
+            _stzb_report('PORTRAIT', 'searchpath err %r' % _e)
         # The client may restore its previous cache after processing the list.
         entry_by_path = dict((entry.relative_path, entry) for entry in entries)
 

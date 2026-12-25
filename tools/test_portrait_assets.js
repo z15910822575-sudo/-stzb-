@@ -8,6 +8,7 @@ const portraits = require('../lib/portrait-assets');
 const { buildGameRouter } = require('../lib/routes-game');
 
 async function main() {
+  const reenc = require('../data/portrait_reenc_astc/index.json');
   const index = portraits.getIndex();
   assert(index && Object.keys(index).length > 1000);
   for (const [name, info] of Object.entries(index)) {
@@ -16,7 +17,7 @@ async function main() {
     assert(/\.(?:jpg|astc|mp4|png)$/.test(name), name);
     if (info.file) {
       assert.equal(info.file, name);
-      const bytes = fs.readFileSync(path.join(__dirname, '..', 'data', info.layer === 'detail' ? 'portrait_detail_refresh' : info.layer === 'report' ? 'portrait_report_png' : info.layer === 'official' ? 'portrait_official_refresh' : info.layer === 'native' ? 'portrait_native_refresh' : 'portrait_updates', info.layer === 'display' ? 'display' : 'files', name));
+      const bytes = fs.readFileSync(path.join(__dirname, '..', 'data', info.layer === 'reenc' ? 'portrait_reenc_astc' : info.layer === 'detail' ? 'portrait_detail_refresh' : info.layer === 'report' ? 'portrait_report_png' : info.layer === 'official' ? 'portrait_official_refresh' : info.layer === 'native' ? 'portrait_native_refresh' : 'portrait_updates', info.layer === 'display' ? 'display' : 'files', name));
       assert(portraits.valid(name, info, bytes), name);
     } else {
       assert(info.archive.includes('@' + path.basename(name) + '@'), name);
@@ -34,7 +35,7 @@ async function main() {
       `card/card_report/card_${id}.astc`, `card/card_long_icon/card_${id}.astc`,
       `card/card_icon/card_icon_${id}01.astc`, `card/card_icon/card_icon_${id}02.astc`
     ]) {
-      assert.equal(index[name]?.layer, [100022, 100005, 100337].includes(id) ? 'native' : 'official', name);
+      assert.equal(index[name]?.layer, reenc[name] ? 'reenc' : ([100022, 100005, 100337].includes(id) ? 'native' : 'official'), name);
       const bytes = await portraits.getPortrait(name);
       assert(portraits.valid(name, index[name], bytes), name);
       assert.equal(require('crypto').createHash('sha256').update(bytes).digest('hex'), index[name].sha256);
