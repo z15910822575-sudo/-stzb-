@@ -56,11 +56,20 @@ const WID=5100508; // 洛阳东南的合法主城九格
   assert.equal(dhit.captured,true,'城区应被太师占领');
   assert.equal(Number(cs.view(mainSite,dw).ownerUid),Number(h.uid),'城区归属应变为太师');
   assert.equal(dhit.holdSeconds,900,'占领城区后应驻守 15 分钟');
+  // 官方口径：占领至少一块城区后即可进攻主城中心，无需占完八块城区。
+  assert.equal(authority.valid(world,3,h,mission),true,'占领一块城区后主城在范围内应可进攻');
+  const tcfg=require(path.join(tmp,'data/taishi_s1.json'));
+  const farCamp=camp.all(3).find(c=>{
+   const range=Number((tcfg.users.find(u=>u.id===c.aiId)||{}).range)||0;
+   const d=Math.max(Math.abs(Math.floor(c.wid/10000)-Math.floor(WID/10000)),Math.abs(c.wid%10000-WID%10000));
+   return d>range&&camp.active(3,c);
+  });
+  if(farCamp)assert.equal(authority.valid(world,3,farCamp,mission),true,'借已占城区链接，超出营地范围的太师也可集结进攻主城');
   const dstore=cs.at(WID,3).site;dstore.districts||={};
-  for(const t of cs.siteTiles(mainSite)){dstore.districts[String(t)]={...(dstore.districts[String(t)]||{}),ownerUid:Number(h.uid),released:false,
-   durability:cs.cap(mainSite,true),durabilityMax:cs.cap(mainSite,true),protectEnd:0};}
-  // 1) 校验与备战：占完全部城区后主城在飞熊军行军范围内，可打；守军=城里的待命部队
-  assert.equal(authority.valid(world,3,h,mission),true,'占完全部城区后主城在范围内应可进攻');
+  const one=String(dw),savedOne={...(dstore.districts[one]||{})};
+  dstore.districts[one]={...savedOne,released:true};
+  assert.equal(authority.valid(world,3,h,mission),false,'城区被释放后主城不可进攻');
+  dstore.districts[one]=savedOne;
   const job=scope.run(3,()=>authority.prepare(world,3,h,mission,0));
   assert.equal(job.kind,'player_city');
   assert.equal(job.attackers.length,3,'太师一队 3 将');
@@ -73,7 +82,7 @@ const WID=5100508; // 洛阳东南的合法主城九格
   assert.equal(out.captured,false);
   const after=Math.round(cs.view(cs.at(WID,3),WID).durability);
   assert(after<before,`胜后主城耐久应下降 ${before}→${after}`);
-  assert.equal(Number(cur().heroes[0].hp),0,'守军武将兵力应被打空');
+  assert(r.defenders[0].some(x=>x.troops===0),'守军大营应被击破（大营兵力争空即判胜）');
   assert.equal(authority.valid(world,3,h,{...mission,wid:999}),false,'不存在的主城不可进攻');
   // 3) 保护期/坚守：不可进攻
   cur().protectEnd=now+3600;
