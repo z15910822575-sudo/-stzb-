@@ -3,30 +3,65 @@ const assert = require('assert');
 const me = require('../lib/map-events');
 const tags = require('../data/world_event_tags.json');
 const now = 1800000000;
-const base = { serverId: 1, wid: 4470181, time: now-60, userid: 42, pvpCombat: true };
+const mk = (o) => ({
+  serverId: 1, wid: 4470181, time: now - 120, userid: 42,
+  myPower: 0, enemyPower: 0, mySoldierLoss: 0, enemySoldierLoss: 0,
+  myLoss: 0, enemyLoss: 0, ...o,
+});
 const rows = me.battleEvents([
-  {...base, id: 1, joinId: 1, myPower: 10000, enemyPower: 10000},
-  {...base, id: 2, joinId: 2, myPower: 20000, enemyPower: 20000},
-  {...base, id: 3, joinId: 3, myPower: 60000, enemyPower: 60000, intermediate: true},
-  {...base, id: 4, joinId: 3, myPower: 60000, enemyPower: 60000},
-  {...base, id: 5, joinId: 3, defenderView: true, myPower: 60000, enemyPower: 60000},
-  {...base, id: 6, serverId: 2},
-  {...base, id: 7, time: now-86401},
-  {...base, id: 8, sweep: true},
-  {...base, id: 9, intermediate: true},
-], 1, now, () => ({unionId: 1002}));
-assert.strictEqual(rows.length, 3);
-assert.deepStrictEqual(rows.map(r=>r[2]).sort(), [1,2,3]);
-assert.deepStrictEqual(rows.map(r=>r[0]).sort(), [1,2,3]);
-assert(rows.every(r=>r.length===19 && JSON.parse(r[7]).union_id===1002));
-assert.deepStrictEqual(Object.values(tags).filter(t=>t.tag_type===1).map(t=>t.name),
+  // 同一 10×10 块：80,000 + 450,000 + 2,000,000 = 2,530,000 → 大型 + 大军压境
+  mk({ id: 1, joinId: 1, myPower: 50000, enemyPower: 30000, mySoldierLoss: 30000, enemySoldierLoss: 10000, pvpMerit: 20000 }),
+  mk({ id: 2, joinId: 1, defenderView: true, myPower: 50000, enemyPower: 30000 }), // 同 joinId 守方视角应被丢弃
+  mk({ id: 3, joinId: 2, wid: 4470188, myPower: 250000, enemyPower: 200000, mySoldierLoss: 100000, enemySoldierLoss: 80000 }),
+  mk({ id: 4, joinId: 3, wid: 4480185, myPower: 1000000, enemyPower: 1000000, mySoldierLoss: 400000, enemySoldierLoss: 300000 }),
+  // 太师单边守方战报（无攻方副本）也要计入战役
+  mk({ id: 5, joinId: 5, wid: 4500200, defenderView: true, myPower: 100000, enemyPower: 50000,
+       pvp: { attackerUid: 1901000001, attackerName: '董·飞熊军·001', defenderUid: 42, defenderName: '甲' } }),
+  // 已结束（超过 24h）但 7 天内 → 历史事件，end_time 非 0
+  mk({ id: 6, joinId: 6, wid: 4600300, time: now - 2 * 86400, myPower: 60000, enemyPower: 30000 }),
+  // 低于 8 万门槛 → 不出事件
+  mk({ id: 7, joinId: 7, wid: 4700400, myPower: 20000, enemyPower: 20000 }),
+  // intermediate 为战斗波次中间态；sweep/develop/其他服均排除
+  mk({ id: 8, joinId: 8, wid: 4800500, intermediate: true, myPower: 100000, enemyPower: 0 }),
+  mk({ id: 9, joinId: 9, wid: 4900600, sweep: true, myPower: 100000, enemyPower: 0 }),
+  mk({ id: 10, joinId: 10, wid: 5000700, serverId: 2, myPower: 100000, enemyPower: 0 }),
+], 1, now, (uid) => uid === 42 ? { unionId: 1001, name: '甲' } : null, 42);
+
+assert.strictEqual(rows.length, 3, 'block active + taishi active + ended history');
+const active = rows.filter(r => r[5] === 0);
+const ended = rows.filter(r => r[5] !== 0);
+assert.strictEqual(active.length, 2);
+assert.strictEqual(ended.length, 1);
+assert(rows.every(r => r.length === 15), 'client 3807 expects 15 fields');
+assert(ended[0][4] === now - 2 * 86400 && ended[0][5] === now - 2 * 86400);
+
+const big = rows.find(r => r[2] === 3 && r[3] === 4480185);
+assert(big, 'large event representative wid comes from biggest battle');
+const bigSp = JSON.parse(big[6]);
+assert.strictEqual(bigSp.total_hp, 253);
+assert.strictEqual(bigSp.total_kill, 92);
+assert.deepStrictEqual(bigSp.partake_union.slice(0, 6), [1001, '天下第一', 0, 0, 0, 0]);
+assert.strictEqual(bigSp.partake_union.length % 6, 0);
+const bigTag = JSON.parse(big[11]);
+assert.deepStrictEqual(bigTag, { scale: [3], situation: [0], user_count: [7], personal: [10] });
+
+const taishi = rows.find(r => r[3] === 4500200);
+const tsSp = JSON.parse(taishi[6]);
+const flat = tsSp.partake_union;
+assert(flat.length % 6 === 0 && flat.length >= 12, 'taishi + player union');
+assert(flat.some((v, i) => i % 6 === 0 && v === 0) && flat.includes('董卓·飞熊军') && flat.includes(48));
+assert(tsSp.total_hp === 15 && tsSp.total_kill === 0);
+
+assert.deepStrictEqual(Object.values(tags).filter(t => t.tag_type === 1).map(t => t.name),
   ['小型战役','中型战役','大型战役']);
-const c = {userid: 42, cityWid: 4470178};
-const list=me.list(c,1);
-assert.strictEqual(list.length,5);
-assert.strictEqual(new Set(list.map(e=>e.eventId)).size,3);
-assert(me.claim(c,1,list[0].id).ok);
-assert.strictEqual(me.claim(c,1,list[0].id).error,'already');
-assert.strictEqual(me.claim(c,1,999).error,'not_found');
-assert.deepStrictEqual(me.worldEvents(null,999999),[]);
-console.log('Map event types, grouping, isolation and claims verified');
+
+// 保留个人 4894 事件与领奖逻辑回归断言
+const c = { userid: 42, cityWid: 4470178 };
+const list = me.list(c, 1);
+assert.strictEqual(list.length, 5);
+assert.strictEqual(new Set(list.map(e => e.eventId)).size, 3);
+assert(me.claim(c, 1, list[0].id).ok);
+assert.strictEqual(me.claim(c, 1, list[0].id).error, 'already');
+assert.strictEqual(me.claim(c, 1, 999).error, 'not_found');
+assert.deepStrictEqual(me.worldEvents(null, 999999), []);
+console.log('Map event battle grouping, tagging, 15-col payload and 4894 claims verified');
