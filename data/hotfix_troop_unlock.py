@@ -5,6 +5,10 @@
 def _stzb_troop_unlock_install(attempt=0):
     try:
         from db_data.hero_data import HeroData
+        try:
+            from db_data.cfg_data import CfgData
+        except Exception:
+            CfgData = None
         if getattr(HeroData, '_stzb_troop_unlock_family_filter', False):
             return
 
@@ -55,8 +59,17 @@ def _stzb_troop_unlock_install(attempt=0):
                 allowed = original(*args)
             except TypeError:
                 allowed = original(hero_uid, unlock_id)
-            if not allowed or is_five_star(hero_uid):
-                return allowed
+            if not allowed:
+                return False
+            # 解锁方案要几张材料：1 张 = 5 星方案（不限系别），多张 = 同兵种系别
+            need = 0
+            if CfgData is not None:
+                try:
+                    need = int(getattr(CfgData.getTbCfgHeroTypeUnlock(unlock_id), 'hero_count', 0) or 0)
+                except Exception:
+                    need = 0
+            if need == 1 or (need <= 0 and is_five_star(hero_uid)):
+                return True
             try:
                 current = hero_base(hero_uid)
                 target = base_type(int(unlock_id) // 100)
