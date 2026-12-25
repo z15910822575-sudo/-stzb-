@@ -67,3 +67,41 @@ assert.strictEqual(me.claim(c, 1, list[0].id).error, 'already');
 assert.strictEqual(me.claim(c, 1, 999).error, 'not_found');
 assert.deepStrictEqual(me.worldEvents(null, 999999), []);
 console.log('Map event battle grouping, tagging, 15-col payload and 4894 claims verified');
+
+// 第二层：攻占城池子类型分类
+assert.strictEqual(me.occupySubtype({ description: '国都，河南尹郡城' }), 6);
+assert.strictEqual(me.occupySubtype({ description: '永昌郡城，郡治之所在' }), 5);
+assert.strictEqual(me.occupySubtype({ description: '小型城池，一方百姓所依' }), 4);
+
+// 第二层：立国 / 国家解体 / 全盟沦陷 历史记录合成
+const fs = require('fs');
+const os = require('os');
+const histFile = os.tmpdir() + '/stzb_map_event_history_test_' + process.pid + '.json';
+try { fs.unlinkSync(histFile); } catch (_) {}
+process.env.MAP_EVENT_HISTORY_FILE = histFile;
+const histPath = require.resolve('../lib/map-event-history');
+const nationPath = require.resolve('../lib/nation');
+const oldNationCache = require.cache[nationPath];
+delete require.cache[histPath];
+require.cache[nationPath] = { id: nationPath, filename: nationPath, loaded: true, exports: { publicNations: () => [] } };
+const hist = require('../lib/map-event-history');
+hist.recordNationCreated({ sid: 999, unionId: 1008, unionName: '星火盟', title: 3, color: 2, capitalWid: 123456, leaderUid: 7, leaderName: '某君主', time: now });
+hist.recordUnionFallen({ sid: 999, unionId: 1009, unionName: '旧盟', leaderUid: 8, leaderName: '旧盟主', attackerUid: 9, attackerName: '进攻者', joinedUnionId: 1008, wid: 222222, time: now });
+hist.recordNationDissolved({ sid: 999, unionId: 1008, unionName: '星火盟', title: 3, color: 2, capitalWid: 123456, leaderUid: 7, leaderName: '某君主', reason: 'capital_lost', time: now });
+const fakeWorld = { getCharacter: () => null, allChars: () => ({}) };
+const otherRows = me.nationUnionEvents(999, now, fakeWorld);
+const createRow = otherRows.find(r => r[1] === 3 && r[2] === 7);
+const dissolveRow = otherRows.find(r => r[1] === 3 && r[2] === 8);
+const fallenRow = otherRows.find(r => r[1] === 3 && r[2] === 9);
+assert(createRow && dissolveRow && fallenRow, 'create/dissolve/union-fallen rows generated');
+assert(otherRows.every(r => r.length === 15));
+assert.strictEqual(JSON.parse(createRow[6]).union_name, '星火盟');
+assert.strictEqual(JSON.parse(createRow[6]).nation_leader_username, '某君主');
+assert.strictEqual(JSON.parse(dissolveRow[6]).disintegrate_reason, 2);
+assert.strictEqual(JSON.parse(fallenRow[6]).final_attack_user_name, '进攻者');
+assert.strictEqual(JSON.parse(fallenRow[6]).joined_union_id, 1008);
+try { fs.unlinkSync(histFile); } catch (_) {}
+delete process.env.MAP_EVENT_HISTORY_FILE;
+delete require.cache[histPath];
+if (oldNationCache) require.cache[nationPath] = oldNationCache; else delete require.cache[nationPath];
+console.log('Map event layer2 city/nation/union rows verified');
