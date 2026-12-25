@@ -241,6 +241,16 @@ try {
     assert.strictEqual(row[2], '', '未占领地块的同盟名必须为空');
     assert.ok(!/荥阳马闲军|天神/.test(JSON.stringify(row)), '回包里不能出现原服模板里的名字');
   });
+
+  ok('21 其他玩家主城/城区应回填归属名与耐久', () => {
+    const { char: other } = w.ensureCharacter(uid + 1, sid, 'proto-other');
+    const row = w.landInfoRow(Number(other.cityWid), sid, c).row;
+    assert.strictEqual(row[1], other.name, '主城中心应显示归属玩家名');
+    assert.ok(row[4] > 0 && row[5] > 0 && row[7] > 0, '主城耐久应回填');
+    const x = Math.floor(Number(other.cityWid) / 10000), y = Number(other.cityWid) % 10000;
+    const drow = w.landInfoRow((x + 1) * 10000 + y, sid, c).row;
+    assert.strictEqual(drow[1], other.name, '主城城区也应显示归属玩家名');
+  });
 } finally {
   fs.writeFileSync(CHAR_FILE, charBackup);
   if (mailBackup) fs.writeFileSync(MAIL_FILE, mailBackup);
