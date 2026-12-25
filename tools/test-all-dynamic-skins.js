@@ -7,14 +7,19 @@ const bundle = require('../lib/cosmetic-bundle');
 const avatar = require('../lib/avatar');
 const portraits = require('../lib/portrait-assets');
 const shop = require('../data/icon_shop_cfg.json').items;
-const heroes = require('../data/hero_cfg.json');
+const ENABLED = [
+  '110031', '110115', '110129', '110142', '110159', '110166', '110187',
+  '110194', '110197', '110208', '110213', '110218', '110223', '110226',
+  '110236', '110237', '110247', '110252', '110259', '110262', '110278',
+  '110279', '110289', '110293', '110298', '110299'
+];
 world.saveChars = () => {};
-const expected = Object.keys(shop).filter(id => shop[id].shop_type === 2 &&
-  (shop[id].icon_hero_id || heroes[id]?.raw?.[37] === 1));
 const skins = ap.skins('hero_dynamic');
-assert.equal(skins.length, expected.length);
+assert.equal(skins.length, 58);
+const enabledSkins = skins.filter(s => ENABLED.includes(String(s.itemId)));
+assert.equal(enabledSkins.length, ENABLED.length);
 assert.equal(new Set(ap.mallGoods().map(g => g.goodId)).size, ap.mallGoods().length);
-for (const id of expected) {
+for (const id of ENABLED) {
   const skin = ap.getSkinByItem(id, 'hero_dynamic');
   assert(skin, 'missing catalog entry ' + id);
   assert(ap.isDynamicSkinEnabled(id), 'disabled ' + id);
@@ -33,5 +38,14 @@ for (const id of expected) {
   assert(bundle.validBackground(c, b.background), 'background ' + id);
   assert(portraits.getIndex(), 'resource index');
 }
+for (const skin of skins) {
+  if (ENABLED.includes(String(skin.itemId))) continue;
+  const id = String(skin.itemId);
+  assert(!ap.isDynamicSkinEnabled(id), 'should stay disabled ' + id);
+  assert(world.isDynamicSkinBlockedId(id), 'should stay blocked ' + id);
+  assert(!ap.mallGoods().some(g => g.skinId === skin.id), 'should stay out of mall ' + id);
+  const c = {userid:123, serverId:1, heroes:[{id:1001, heroId:Number(skin.baseHeroId), level:1, hp:100, skills:[]}], facadeCards:[]};
+  assert.throws(() => ap.apply(c, 1, skin.id), /暂未开放/, 'apply should reject ' + id);
+}
 assert(!ap.isDynamicSkinEnabled(999999));
-console.log('all dynamic skins passed:', expected.length);
+console.log('enabled dynamic skins passed:', ENABLED.length, 'blocked:', skins.length - ENABLED.length);
