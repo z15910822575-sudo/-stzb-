@@ -488,6 +488,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                     _NET['send301'] = _stzb_rt.time()
                     _NET['push_n'] = 0
                     _NET['push_ms'] = 0.0
+                    _NET['apply_ms'] = 0.0
                     _mark('send301')
                 return _orig_send(self, iCmd, *a, **kw)
 
@@ -504,7 +505,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 elif cid == 301 and _NET['send301']:
                     _mark('post301')
                     _tot = (_stzb_rt.time() - _NET['send301']) * 1000.0
-                    _rep('evt=net301 sendToRecv=%.1f postMs=%.1f pushN=%d pushMs=%.1f' % (_tot, _dt, _NET['push_n'], _NET['push_ms']))
+                    _rep('evt=net301 sendToRecv=%.1f postMs=%.1f pushN=%d pushMs=%.1f apply=%.1f' % (_tot, _dt, _NET['push_n'], _NET['push_ms'], _NET.get('apply_ms', 0.0)))
                     _NET['send301'] = 0.0
                 elif _dt >= 20.0:
                     _rep('evt=postSlow cid=%s ms=%.1f' % (cid, _dt))
@@ -512,6 +513,109 @@ def _stzb_recruit_no_refresh_install(attempt=0):
 
             _NM.send = _send
             _NO.post = _post
+        except Exception:
+            pass
+
+        # ---------- 90005（DB 行更新）逐表/逐监听器耗时分析 ----------
+        try:
+            from db_data.db_data_change import DbDataChange as _DDC
+            _orig_dwt = _DDC._dealwithTableUpdate
+            _orig_cdn = _DDC.changeDataNew
+
+            def _lname(fn):
+                try:
+                    sf = getattr(fn, '__self__', None)
+                    nm = getattr(fn, '__name__', '') or 'fn'
+                    if sf is not None:
+                        return (sf.__class__.__name__ + '.' + nm)[:44]
+                    return nm[:44]
+                except Exception:
+                    return 'fn'
+
+            def _changeDataNew(self, newPacket, *a, **kw):
+                _t0 = _stzb_rt.time()
+                _r = _orig_cdn(self, newPacket, *a, **kw)
+                if _NET['send301']:
+                    _NET['apply_ms'] = _NET.get('apply_ms', 0.0) + (_stzb_rt.time() - _t0) * 1000.0
+                return _r
+
+            def _dealwithTableUpdate(self, packet, needConvertTableName, *a, **kw):
+                if (not _NET['send301']) or (not isinstance(packet, (list, tuple))) or (not packet):
+                    return _orig_dwt(self, packet, needConvertTableName, *a, **kw)
+                _all0 = _stzb_rt.time()
+                _cnt = 0
+                _detail = []
+                for _ent in list(packet):
+                    _cnt += 1
+                    _r0 = _stzb_rt.time()
+                    _saved = []
+                    _lparts = []
+                    _tname = '?'
+                    try:
+                        _raw = _ent[1]
+                        if needConvertTableName:
+                            _conv = self._convertTableName(_raw)
+                            _tname = _conv[0] if isinstance(_conv, (list, tuple)) else _raw
+                        else:
+                            _tname = _raw
+                    except Exception:
+                        _tname = '?'
+                    try:
+                        _ct = _ent[0]
+                        _mdict = getattr(self, 'm_updateTableListeners', None)
+                        if _mdict:
+                            for _g in list(_mdict.keys()):
+                                _td = _mdict.get(_g) or {}
+                                _ldct = _td.get(_tname)
+                                if not _ldct:
+                                    continue
+                                _lds = _ldct.get(_ct)
+                                if not _lds:
+                                    continue
+                                for _k in list(_lds.keys()):
+                                    _fn = _lds.get(_k)
+                                    if not callable(_fn):
+                                        continue
+                                    _nm = _lname(_fn)
+
+                                    def _mk(_fn=_fn, _nm=_nm):
+                                        def _w(*aa, **kk):
+                                            _tt = _stzb_rt.time()
+                                            try:
+                                                return _fn(*aa, **kk)
+                                            finally:
+                                                try:
+                                                    _dd = (_stzb_rt.time() - _tt) * 1000.0
+                                                    if _dd >= 6.0:
+                                                        _lparts.append('%s=%.0f' % (_nm, _dd))
+                                                except Exception:
+                                                    pass
+                                        return _w
+
+                                    _w = _mk()
+                                    try:
+                                        _lds[_k] = _w
+                                        _saved.append((_lds, _k, _fn, _w))
+                                    except Exception:
+                                        pass
+                        _orig_dwt(self, [_ent], needConvertTableName, *a, **kw)
+                    finally:
+                        for _d, _k, _fn, _w in _saved:
+                            try:
+                                if _k in _d and _d.get(_k) is _w:
+                                    _d[_k] = _fn
+                            except Exception:
+                                pass
+                    _dms = (_stzb_rt.time() - _r0) * 1000.0
+                    if _dms >= 4.0 or _lparts:
+                        _detail.append('%s:%.0f%s' % (str(_tname)[:24], _dms, ('[' + ','.join(_lparts[:6]) + ']') if _lparts else ''))
+                _tot = (_stzb_rt.time() - _all0) * 1000.0
+                if _tot >= 8.0:
+                    _rep('evt=dbSplit total=%.0f rows=%d detail=%s' % (_tot, _cnt, ' '.join(_detail)[:700]))
+                return None
+
+            _DDC.changeDataNew = _changeDataNew
+            _DDC._dealwithTableUpdate = _dealwithTableUpdate
         except Exception:
             pass
 
