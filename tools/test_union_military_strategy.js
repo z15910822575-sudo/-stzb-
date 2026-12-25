@@ -34,7 +34,14 @@ try {
   assert(m.start(leader, [14, wid, '', 0], t).ok);
   assert.equal(m.effect(member, wid, 'siege', t), 20);
   assert.equal(m.effect(member, 5050505, 'fortBuild', t), 1800);
-  assert.equal(m.payload(u, t)[2].length, 5);
+  const init = m.payload(u, t);
+  assert.equal(init[0], 0);
+  assert.equal(init[2].length, 3);
+  assert.equal(init[1], init[2][0].id);
+  assert.equal(init[2][2].strategy_id, 14);
+  assert.equal(init[2][2].participants, '');
+  const push = m.payload(u, t, init[2][2]);
+  assert.deepEqual(push, [0, init[2][2].id, [init[2][2]]]);
   assert.equal(JSON.parse(fs.readFileSync(process.env.STZB_MILITARY_STATE_FILE))['1:1002'].records.length, 5);
   console.log('Union military strategy checks passed');
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
