@@ -1,9 +1,10 @@
 # Filter one-click troop unlock materials by troop family before the native result cap.
-# 官方 isHeroMatchHeroTypeUnlock 是实例方法 (self, heroUid, unlockID)，不是静态方法。
+# 官方 isHeroMatchHeroTypeUnlock 是 classmethod(cls, heroUid, unlockID)：类上和实例上调用都会先绑 cls。
+# 上一版写成普通方法后，类上调用只送来 2 个实参 -> TypeError -> 兵种解锁面板直接打不开；
+# 这里统一用 *args 接收，类调用/实例调用都能进，且原函数按同样实参透传。
 def _stzb_troop_unlock_install(attempt=0):
     try:
         from db_data.hero_data import HeroData
-        from db_data.cfg_data import CfgData
         if getattr(HeroData, '_stzb_troop_unlock_family_filter', False):
             return
 
@@ -13,25 +14,61 @@ def _stzb_troop_unlock_install(attempt=0):
             value = int(value)
             return value if value <= 3 else value % 10
 
-        def matches(self, hero_uid, unlock_id):
-            allowed = original(self, hero_uid, unlock_id)
-            if not allowed:
-                return False
+        def hero_base(hero_uid):
+            for name in ('getHeroType', 'getHeroTypeByHeroInfo'):
+                getter = getattr(HeroData, name, None)
+                if not getter:
+                    continue
+                try:
+                    value = int(getter(hero_uid))
+                except Exception:
+                    continue
+                if value > 0:
+                    return base_type(value)
             try:
-                rule = CfgData.getTbCfgHeroTypeUnlock(unlock_id)
-                if int(rule.hero_count) <= 1:
-                    return True
-                target_type = int(unlock_id) // 100
-                hero = HeroData.getHeroInfo(hero_uid)
-                return base_type(hero.hero_type) == base_type(target_type)
-            except Exception as error:
-                print('[兵种解锁] 材料筛选异常 %r' % (error,))
-                # Keep the native quality/country filters if the client config shape differs.
-                return allowed
+                info = HeroData.getHeroInfo(hero_uid)
+            except Exception:
+                info = None
+            if info is not None:
+                for attr in ('hero_type', 'heroType'):
+                    value = int(getattr(info, attr, 0) or 0)
+                    if value > 0:
+                        return base_type(value)
+            return None
 
-        HeroData.isHeroMatchHeroTypeUnlock = matches
+        def is_five_star(hero_uid):
+            # 官方口径：1 张 5 星不限兵种，10 张 4 星须同兵种系别
+            try:
+                return bool(HeroData.checkIsFiveStarHero(hero_uid))
+            except Exception:
+                pass
+            try:
+                return bool(HeroData.checkIsFiveStarHero(HeroData.getHeroInfo(hero_uid)))
+            except Exception:
+                return False
+
+        def matches(*args):
+            if len(args) < 2:
+                return False
+            hero_uid, unlock_id = args[-2], args[-1]
+            try:
+                allowed = original(*args)
+            except TypeError:
+                allowed = original(hero_uid, unlock_id)
+            if not allowed or is_five_star(hero_uid):
+                return allowed
+            try:
+                current = hero_base(hero_uid)
+                target = base_type(int(unlock_id) // 100)
+            except Exception as error:
+                print('[兵种解锁] 同系筛选跳过 %r' % (error,))
+                return allowed
+            # 取不到材料兵种时保留原生结果，避免误伤
+            return allowed if current is None else current == target
+
+        HeroData.isHeroMatchHeroTypeUnlock = classmethod(matches)
         HeroData._stzb_troop_unlock_family_filter = True
-        print('[兵种解锁] 已启用同系列材料筛选')
+        print('[兵种解锁] 已启用同兵种系别材料筛选 v2')
     except Exception as error:
         if attempt < 60:
             try:
