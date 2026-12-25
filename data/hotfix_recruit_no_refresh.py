@@ -268,12 +268,11 @@ def _stzb_recruit_no_refresh_install(attempt=0):
             if not getattr(self, '_stzb_card_count_dirty', False):
                 return
             self._stzb_card_count_dirty = False
-            result = getattr(self, 'm_resultViewComp', None)
-            if result is not None and getattr(result, 'isShowing', False):
-                # 结果页展示期间不刷新底部数量；关闭结果页时原生回调会再更新一次
-                return
             t0 = _stzb_rt.time()
-            self.updateCardNumContent()
+            try:
+                _orig_card_num(self)
+            except Exception:
+                return
             ms = (_stzb_rt.time() - t0) * 1000.0
             if ms >= 8.0:
                 _rep('evt=updateCardNumContent ms=%.1f' % ms)
@@ -632,7 +631,14 @@ def _stzb_recruit_no_refresh_install(attempt=0):
 
         def updateCardNumContent(self, *a, **kw):
             if _result_showing(self):
+                # 结果页展示期间不能丢弃刷新（抽卡途中右下角计数必须实时变化），
+                # 但也不逐条 90005 同步全表扫描：合并成 50ms 一次，仍在结果页内生效。
                 self._stzb_card_count_dirty = True
+                if not getattr(self, '_stzb_card_count_holder', None):
+                    try:
+                        self._stzb_card_count_holder = game3d.delay_exec(50, lambda: _flush_card_count(self))
+                    except Exception:
+                        _flush_card_count(self)
                 return
             return _orig_card_num(self, *a, **kw)
 
