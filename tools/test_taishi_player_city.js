@@ -15,7 +15,7 @@ const WID=5100508; // 洛阳东南的合法主城九格
   }
   const hero=(id,heroId,level,hp)=>({id,heroId,level,hp,hpMax:hp,advanceNum:0,awakeState:0,heroTypeAdvance:0,
    state:0,skills:[{id:200023,level:5}]});
-  const char={userid:571320,serverId:3,name:'测试玩家',createTime:1798084236,cityWid:WID,bornWid:WID,
+  const char={userid:571320,serverId:3,name:'测试玩家',createTime:Math.floor(Date.now()/1000)-10*86400,cityWid:WID,bornWid:WID,
    cityType:1,durability:100,durabilityMax:100,regionId:1,districts:{},
    builds:[{id:1,buildId:10,level:8,state:0,cityWid:WID}],
    heroes:[hero(9001,100023,1,50),hero(9002,100019,1,50),hero(9003,100615,1,50)],
@@ -35,8 +35,32 @@ const WID=5100508; // 洛阳东南的合法主城九格
   const cur=()=>world.allChars()['571320:3'];
   const before=Math.round(cs.view(cs.at(WID,3),WID).durability);
   const mission={wid:WID,kind:'player_city',depart:now,arrive:now+1,returnAt:now+11,home:now+12,settled:false};
-  // 1) 校验与备战：主城在飞熊军行军范围内，可打；守军=城里的待命部队
-  assert.equal(authority.valid(world,3,h,mission),true,'主城在范围内应可进攻');
+  // 0) 城区先行：未占领城区时主城中心不可打；先验证城区目标可进攻、可落档并进入驻守
+  const mainSite=cs.at(WID,3);
+  assert.equal(authority.valid(world,3,h,mission),false,'未占领城区前不能直接打主城');
+  const dw=cs.siteTiles(mainSite)[0];
+  if(!authority.valid(world,3,h,{...mission,wid:dw,kind:'player_district'})){
+   const [dx,dy]=[Math.floor(dw/10000),dw%10000];
+   world.lands(3)[String((dx-1)*10000+dy)]={owner:Number(h.uid),level:1,time:now,serverId:3};
+  }
+  const dmission={...mission,wid:dw,kind:'player_district'};
+  assert.equal(authority.valid(world,3,h,dmission),true,'相邻太师地可进攻城区');
+  const djob=scope.run(3,()=>authority.prepare(world,3,h,dmission,0));
+  assert.equal(djob.kind,'player_district');
+  let dhit=null;
+  for(let k=0;k<20;k++){
+   const dr={win:true,loss:0,wavesWon:0,hp:[10000,10000,10000],defenders:[]};
+   dhit=scope.run(3,()=>authority.commit(world,3,h,dmission,djob,dr));
+   if(dhit.captured)break;
+  }
+  assert.equal(dhit.captured,true,'城区应被太师占领');
+  assert.equal(Number(cs.view(mainSite,dw).ownerUid),Number(h.uid),'城区归属应变为太师');
+  assert.equal(dhit.holdSeconds,900,'占领城区后应驻守 15 分钟');
+  const dstore=cs.at(WID,3).site;dstore.districts||={};
+  for(const t of cs.siteTiles(mainSite)){dstore.districts[String(t)]={...(dstore.districts[String(t)]||{}),ownerUid:Number(h.uid),released:false,
+   durability:cs.cap(mainSite,true),durabilityMax:cs.cap(mainSite,true),protectEnd:0};}
+  // 1) 校验与备战：占完全部城区后主城在飞熊军行军范围内，可打；守军=城里的待命部队
+  assert.equal(authority.valid(world,3,h,mission),true,'占完全部城区后主城在范围内应可进攻');
   const job=scope.run(3,()=>authority.prepare(world,3,h,mission,0));
   assert.equal(job.kind,'player_city');
   assert.equal(job.attackers.length,3,'太师一队 3 将');
