@@ -42,6 +42,11 @@ try {
   assert.equal(init[2][2].participants, '');
   const push = m.payload(u, t, init[2][2]);
   assert.deepEqual(push, [0, init[2][2].id, [init[2][2]]]);
+  const map = m.mapData(1, t);
+  assert.equal(Object.keys(map).length, 5);
+  assert.deepEqual(map[init[2][2].id], [wid, 1002, 14, t, t + 21600, '测试盟', 0]);
+  assert.equal(Object.keys(m.mapData(1, t + 1800)).length, 3);
+  assert.deepEqual(m.mapData(2, t), {});
   assert.equal(JSON.parse(fs.readFileSync(process.env.STZB_MILITARY_STATE_FILE))['1:1002'].records.length, 5);
   console.log('Union military strategy checks passed');
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
