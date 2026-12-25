@@ -35,6 +35,17 @@ try {
   assert.deepStrictEqual(all[2], []);
   assert.deepStrictEqual(all[3], {});
   assert.deepStrictEqual(fa.unionReply(1, 999, now), [999, []]);
+  const ev = fa.eventByBlock(1, 51, now);
+  assert.strictEqual(ev.event_id, 519900);
+  assert.strictEqual(ev.event_type, 1);
+  assert.strictEqual(ev.event_subtype, 3);
+  assert.strictEqual(ev.wid, 5100500);
+  assert.strictEqual(ev.begin_time, now - 100);
+  assert.strictEqual(ev.end_time, 0);
+  assert.strictEqual(ev.event_data, JSON.stringify(special));
+  assert.strictEqual(ev.state, 0);
+  assert.strictEqual(ev.tag, '{}');
+  assert.strictEqual(fa.eventByBlock(1, 999, now), null);
   console.log('fight_area rows and 725 union reply verified');
 } finally {
   world.mapBattleFeed = origFeed;
