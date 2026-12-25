@@ -61,14 +61,14 @@ def _stzb_troop_unlock_install(attempt=0):
                 current = hero_base(hero_uid)
                 target = base_type(int(unlock_id) // 100)
             except Exception as error:
-                print('[兵种解锁] 同系筛选跳过 %r' % (error,))
+                print('CP TROOP UNLOCK FILTER skip %r' % (error,))
                 return allowed
             # 取不到材料兵种时保留原生结果，避免误伤
             return allowed if current is None else current == target
 
         HeroData.isHeroMatchHeroTypeUnlock = classmethod(matches)
         HeroData._stzb_troop_unlock_family_filter = True
-        print('[兵种解锁] 已启用同兵种系别材料筛选 v2')
+        print('CP TROOP UNLOCK FILTER v2 INSTALLED')
     except Exception as error:
         if attempt < 60:
             try:
@@ -77,7 +77,7 @@ def _stzb_troop_unlock_install(attempt=0):
             except Exception:
                 pass
         else:
-            print('[兵种解锁] 材料筛选初始化失败 %r' % (error,))
+            print('CP TROOP UNLOCK FILTER init failed %r' % (error,))
 
 
 try:
