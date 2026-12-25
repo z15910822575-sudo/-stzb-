@@ -188,7 +188,7 @@ async function boot() {
       const w = require('./lib/world');
       const tasks = [];
       if (w.flushChars) tasks.push(Promise.resolve(w.flushChars()));
-      if (w.flushBattles) { try { w.flushBattles(); } catch (e2) { console.error('[SHUTDOWN] flushBattles 失败：' + e2.message); } }
+      if (w.flushBattles) { try { tasks.push(Promise.resolve(w.flushBattles())); } catch (e2) { console.error('[SHUTDOWN] flushBattles 失败：' + e2.message); } }
       tasks.push(Promise.resolve(require('./lib/mysql-store').flushCollections()));
       flushDone = Promise.all(tasks);
     } catch (e) { console.error('[SHUTDOWN] flush 失败：' + e.message); }
