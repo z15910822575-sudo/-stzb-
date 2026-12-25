@@ -7,6 +7,18 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
   try {
   fs.cpSync(path.join(root,'config'),path.join(tmp,'config'),{recursive:true});
     fs.cpSync(path.join(root, 'lib'), path.join(tmp, 'lib'), { recursive: true });
+    // 2026-12-25：MySQL 已是生产权威源，临时副本里把 mysql-store 换成无副作用桩，
+    // 否则 flushChars/saveChars 会把测试角色 777777 写进生产 players 表。
+    fs.writeFileSync(path.join(tmp, 'lib/mysql-store.js'), `'use strict';
+const emp = async () => {};
+module.exports = {
+  healthy: async () => false,
+  savePlayer: emp, savePlayers: emp, loadPlayers: async () => ({}), maxUpdatedAt: async () => null,
+  loadCollection: async () => null, saveCollection: emp, loadCollections: async () => ({}),
+  queueCollectionSave: () => {}, flushCollections: async () => [],
+  _reset: () => {},
+};
+`);
     // 整份 data 复制（跳过真人存档），否则 lib/hero-exchanges 之类新增的 seasons/* 依赖会 MODULE_NOT_FOUND
     fs.cpSync(path.join(root, 'data'), path.join(tmp, 'data'), {
       recursive: true,
@@ -101,6 +113,20 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gacha-pity-'));
     const balance = live.res.hufu;
     assert.equal(w.drawHeroes(777777, 1, 1, 902, 1902).error, 'invalid_pool');
     assert.equal(live.res.hufu, balance);
+    // 诸子父包 729（无武将列表）：池子取子包并集（=727 的 29 将），不能掉进主卡池抽出 3★/无关武将，
+    // 概率与保底进度沿用子包 727 的 gacha 口径。
+    assert.equal((w.cardPack(729).heroes || []).length, 0, '729 仍是父包（无武将列表）');
+    live.res.hufu = 500000;
+    const spent727 = (live.gachaPity['727'] && live.gachaPity['727'].spent) || 0;
+    for (let i = 0; i < 60; i++) {
+      const rr = w.drawHeroes(777777, 1, 1, 729, 729);
+      assert(rr.ok, '729 抽卡应成功：' + (rr.error || ''));
+      const hid = rr.rows[0][1];
+      assert(w.heroStarOf(hid) >= 4, '729 不能抽到 3★：' + hid);
+      assert(w.cardPack(727).heroes.includes(hid), '729 只能出诸子子包武将：' + hid);
+      assert(['big', 'core', 'five', 'material'].includes(rr.gachaTiers[0]), '729 应走 gacha 分池');
+    }
+    assert(live.gachaPity['727'].spent === spent727 + 60 * 398, '729 保底进度记在子包 727 上');
     live.res.hufu = 0;
     const state = JSON.stringify(live.gachaPity);
     assert.equal(w.drawHeroes(777777, 1, 1, 801, 1902).error, 'hufu_not_enough');
