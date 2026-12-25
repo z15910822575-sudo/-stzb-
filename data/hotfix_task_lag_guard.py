@@ -75,31 +75,82 @@ def _stzb_fix_build_level_args(args, kwargs):
                 kwargs[k] = ''
     return args, kwargs
 
+def _stzb_tl_brief(value):
+    try:
+        text = repr(value)
+    except Exception:
+        text = '<repr err>'
+    try:
+        ln = len(value)
+    except Exception:
+        ln = -1
+    return '%s(len=%s)%s' % (type(value).__name__, ln, text[:220])
+
 def _stzb_make_build_level_wrapper(orig):
     def wrapped(*args, **kwargs):
+        orig_args = args
+        changed = False
         try:
-            args, kwargs = _stzb_fix_build_level_args(args, kwargs)
+            new_args, new_kwargs = _stzb_fix_build_level_args(args, kwargs)
+            if list(new_args) != list(args) or new_kwargs != kwargs:
+                changed = True
+            args, kwargs = new_args, new_kwargs
         except Exception:
             pass
-        return orig(*args, **kwargs)
+        if changed:
+            _stzb_tl_rep('MAPFIX', 'buildLevel list fixed %s' % _stzb_tl_brief(orig_args[1:] if len(orig_args) > 1 else orig_args))
+        try:
+            return orig(*args, **kwargs)
+        except AttributeError as _e:
+            names = getattr(getattr(orig, '__code__', None), 'co_names', ())
+            _stzb_tl_rep('MAPFIX', 'buildLevel AttributeError %s args=%s kwargs=%s names=%s' % (_e, _stzb_tl_brief(args), _stzb_tl_brief(kwargs), names[:30]))
+            return {}
     wrapped._stzb_level_list_guard = True
     return wrapped
 
-def _stzb_install_build_level_guard():
+def _stzb_make_army_move_wrapper(orig):
+    def wrapped(self, *args, **kwargs):
+        try:
+            return orig(self, *args, **kwargs)
+        except ZeroDivisionError:
+            info = {}
+            try:
+                info = getattr(self, '__dict__', {}) or {}
+                brief = ', '.join('%s=%r' % (k, info[k]) for k in list(info.keys())[:70])
+                _stzb_tl_rep('MAPFIX', 'army move div0 %s %s' % (type(self).__name__, brief[:1000]))
+            except Exception:
+                pass
+            # 起止时间相等时拉开 1 秒，避免下一帧继续除零；字段名不匹配时至少不再向外抛错刷屏
+            try:
+                for _a, _b in (('begin_time', 'end_time'), ('beginTime', 'endTime'),
+                               ('start_time', 'end_time'), ('startTime', 'endTime'),
+                               ('start_time', 'arrive_time'), ('startTime', 'arriveTime')):
+                    if _a in info and _b in info and info[_a] == info[_b]:
+                        try:
+                            setattr(self, _b, info[_a] + 1)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+            return None
+    wrapped._stzb_army_move_guard = True
+    return wrapped
+
+def _stzb_install_method_guard(module_name, method_name, marker, factory, label):
     try:
-        from map_public.player_city import map_player_city_public as _mc
+        mod = __import__(module_name, fromlist=['*'])
     except Exception:
         return False
     found = False
-    for name in dir(_mc):
+    for name in dir(mod):
         try:
-            cls = getattr(_mc, name)
+            cls = getattr(mod, name)
         except Exception:
             continue
         if not isinstance(cls, type):
             continue
         try:
-            raw = cls.__dict__.get('getBuildLevelByBuildStr')
+            raw = cls.__dict__.get(method_name)
         except Exception:
             raw = None
         if raw is None:
@@ -108,22 +159,32 @@ def _stzb_install_build_level_guard():
         try:
             if isinstance(raw, staticmethod):
                 fn = raw.__func__
-                if getattr(fn, '_stzb_level_list_guard', False):
+                if getattr(fn, marker, False):
                     continue
-                setattr(cls, 'getBuildLevelByBuildStr', staticmethod(_stzb_make_build_level_wrapper(fn)))
+                setattr(cls, method_name, staticmethod(factory(fn)))
             elif isinstance(raw, classmethod):
                 fn = raw.__func__
-                if getattr(fn, '_stzb_level_list_guard', False):
+                if getattr(fn, marker, False):
                     continue
-                setattr(cls, 'getBuildLevelByBuildStr', classmethod(_stzb_make_build_level_wrapper(fn)))
+                setattr(cls, method_name, classmethod(factory(fn)))
             else:
-                if getattr(raw, '_stzb_level_list_guard', False):
+                if getattr(raw, marker, False):
                     continue
-                setattr(cls, 'getBuildLevelByBuildStr', _stzb_make_build_level_wrapper(raw))
-            _stzb_tl_rep('TASKFIX', 'level guard installed %s' % name)
+                setattr(cls, method_name, factory(raw))
+            _stzb_tl_rep('TASKFIX', '%s installed %s' % (label, name))
         except Exception:
             pass
     return found
+
+def _stzb_install_build_level_guard():
+    return _stzb_install_method_guard(
+        'map_public.player_city.map_player_city_public', 'getBuildLevelByBuildStr',
+        '_stzb_level_list_guard', _stzb_make_build_level_wrapper, 'level guard')
+
+def _stzb_install_army_move_guard():
+    return _stzb_install_method_guard(
+        'map_option_3d_2.common.march_ex.components.component_army_movement', '_move_general',
+        '_stzb_army_move_guard', _stzb_make_army_move_wrapper, 'army move guard')
 
 def _stzb_install_task_ui():
     try:
@@ -231,15 +292,44 @@ def _stzb_install_task_view():
     except Exception:
         return False
 
+_STZB_MAP_KEEPALIVE = {'started': False}
+
+def _stzb_map_guard_keepalive():
+    try:
+        _stzb_install_build_level_guard()
+    except Exception:
+        pass
+    try:
+        _stzb_install_army_move_guard()
+    except Exception:
+        pass
+    try:
+        import game3d as _g
+        _g.delay_exec(2000, _stzb_map_guard_keepalive)
+    except Exception:
+        _STZB_MAP_KEEPALIVE['started'] = False
+
+def _stzb_start_map_keepalive():
+    if _STZB_MAP_KEEPALIVE['started']:
+        return
+    import game3d as _g
+    _STZB_MAP_KEEPALIVE['started'] = True
+    _g.delay_exec(2000, _stzb_map_guard_keepalive)
+
 def _stzb_task_lag_tick(attempt=0):
     ok_build = _stzb_install_build_level_guard()
+    ok_army = _stzb_install_army_move_guard()
     ok_ui = _stzb_install_task_ui()
     ok_view = _stzb_install_task_view()
-    if ok_build and ok_ui and ok_view:
+    try:
+        _stzb_start_map_keepalive()
+    except Exception:
+        pass
+    if ok_build and ok_army and ok_ui and ok_view:
         _stzb_tl_rep('TASKFIX', 'all guards ready attempt=%d' % attempt)
         return
     if attempt >= 60:
-        _stzb_tl_rep('TASKFIX', 'timeout attempt=60 build=%s ui=%s view=%s' % (ok_build, ok_ui, ok_view))
+        _stzb_tl_rep('TASKFIX', 'timeout attempt=60 build=%s army=%s ui=%s view=%s' % (ok_build, ok_army, ok_ui, ok_view))
         return
     try:
         import game3d as _g
