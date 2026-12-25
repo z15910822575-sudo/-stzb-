@@ -112,6 +112,12 @@ async function boot() {
   // 平局续战：每 30 秒检查一次到点的战斗（8 回合没打完 → 5 分钟后继续）
   const world = require('./lib/world');
 
+  // 存档防漏存兜底：每 60 秒一次快照比对（未变化角色自动跳过，不写 DB），防止漏标脏导致丢档。
+  const verifyCharsTimer = setInterval(() => {
+    try { world.verifyCharsPersisted(); } catch (_) {}
+  }, 60000);
+  verifyCharsTimer.unref();
+
   // MySQL 权威源：从 DB 加载玩家存档（DB 空则从文件导入；文件较新则回灌；DB 不可用则沿用文件）
   try {
     world.initFromDb()
