@@ -30,6 +30,10 @@ assert.equal(schema.heroRow(c,h)[schema.tableColumns('Tb_hero').indexOf('card_bo
 assert.equal(change('ROTATE_CARD_BORDER_ADD',border.YULONG).rows[0].rotate,1);
 assert.equal(change('ROTATE_CARD_BORDER_ADD',-2).rows[0].rotate,1);
 c.armies=[{base:h.id}];
+h.cardBorder=0;
+assert.equal(change('ROTATE_CARD_BORDER_ADD',border.YULONG).rows[0].rotate,1);
+assert.equal(h.cardBorder,border.YULONG,'上阵加入轮换后在未佩戴状态立即生效');
+assert.equal(change('ROTATE_CARD_BORDER_ADD',0).rows[0].facade_heroid,border.DEFAULT,'客户端默认卡框0归一为-2');
 assert.ok(change('SEASON_HONOR_ACTIVE_CARD_BORDER',0).error);
 assert.ok(change('ROTATE_CARD_BORDER_REMOVE',border.YULONG).error);
 c.armies=[];
