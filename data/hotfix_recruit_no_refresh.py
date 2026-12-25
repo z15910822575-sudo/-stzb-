@@ -68,6 +68,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
         # ---------- 阶段时间戳（卡顿定位：点击→回包→动画→卡出现） ----------
         _STAGE = {}
         _click_ts = [0.0]
+        _NET = {'send301': 0.0, 'push_n': 0, 'push_ms': 0.0}
 
         def _mark(name):
             try:
@@ -321,6 +322,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 t0 = _stzb_rt.time()
                 r = f(*a, **kw)
                 ms = (_stzb_rt.time() - t0) * 1000.0
+                _mark(label)
                 if ms >= 8.0:
                     _rep('evt=%s ms=%.1f' % (label, ms))
                 return r
@@ -390,6 +392,15 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                         pass
                 try:
                     _cs.createTimeline('ui/3d_recruit_card_summon_result.csb')
+                except Exception:
+                    pass
+                try:
+                    _wp = _ccmod.Node()
+                    for _nm2 in ('Ka_Kuang_Light_Blue', 'Ka_Kuang_Light_Red', 'Chou_Ka'):
+                        try:
+                            _am.playAnimationLoop(getattr(_ACN, _nm2), _wp, 0, 0, 0.5, 0.5, 1.0, 0, False, 0, False, None, None, None, 1.0, False, True)
+                        except Exception:
+                            pass
                 except Exception:
                     pass
                 _ms = (_stzb_rt.time() - _t0) * 1000.0
@@ -465,6 +476,45 @@ def _stzb_recruit_no_refresh_install(attempt=0):
         except Exception:
             pass
 
+        # ---------- 网络收发耗时（点击发送 301 → 90005 推送处理 → 301 回包） ----------
+        try:
+            from core_framework.network.net_mgr import NetMgr as _NM
+            from core_framework.network.net_observer import NetObserver as _NO
+            _orig_send = _NM.send
+            _orig_post = _NO.post
+
+            def _send(self, iCmd, *a, **kw):
+                if iCmd == 301:
+                    _NET['send301'] = _stzb_rt.time()
+                    _NET['push_n'] = 0
+                    _NET['push_ms'] = 0.0
+                    _mark('send301')
+                return _orig_send(self, iCmd, *a, **kw)
+
+            def _post(self, cid, msg, *a, **kw):
+                _t0 = _stzb_rt.time()
+                _r = _orig_post(self, cid, msg, *a, **kw)
+                _dt = (_stzb_rt.time() - _t0) * 1000.0
+                if cid == 90005 and _NET['send301']:
+                    _NET['push_n'] += 1
+                    _NET['push_ms'] += _dt
+                    _mark('post90005')
+                    if _dt >= 6.0:
+                        _rep('evt=post90005 ms=%.1f n=%d' % (_dt, _NET['push_n']))
+                elif cid == 301 and _NET['send301']:
+                    _mark('post301')
+                    _tot = (_stzb_rt.time() - _NET['send301']) * 1000.0
+                    _rep('evt=net301 sendToRecv=%.1f postMs=%.1f pushN=%d pushMs=%.1f' % (_tot, _dt, _NET['push_n'], _NET['push_ms']))
+                    _NET['send301'] = 0.0
+                elif _dt >= 20.0:
+                    _rep('evt=postSlow cid=%s ms=%.1f' % (cid, _dt))
+                return _r
+
+            _NM.send = _send
+            _NO.post = _post
+        except Exception:
+            pass
+
         # ---------- 结果页展示期间跳过隐藏的主界面刷新（关闭结果页时补刷） ----------
         _orig_card_num = CardSummonMainUI.updateCardNumContent
         _orig_update_res = CardSummonMainUI.updateResourceContent
@@ -503,7 +553,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                     _recent = []
                     for _k, _v in _STAGE.items():
                         _dt = (_now - _v) * 1000.0
-                        if 0.0 <= _dt <= 600.0:
+                        if 0.0 <= _dt <= 1500.0:
                             _recent.append('%s@%.0f' % (_k, _dt))
                     if _recent:
                         _recent.sort()
