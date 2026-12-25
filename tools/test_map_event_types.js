@@ -40,6 +40,7 @@ assert(big, 'large event representative wid comes from biggest battle');
 const bigSp = JSON.parse(big[6]);
 assert.strictEqual(bigSp.total_hp, 253);
 assert.strictEqual(bigSp.total_kill, 92);
+assert.strictEqual(bigSp.recent_wuxun, 20000, 'client loadDetailBattleEvent reads recent_wuxun');
 const firstSide = bigSp.partake_union.slice(0, 6);
 assert(firstSide[0] === 1001 ? (firstSide[1] === '天下第一' && firstSide[2] === 0) : (firstSide[0] === 0 && firstSide[1] === '甲'));
 assert(bigSp.partake_union.slice(3, 6).every(v => v === 0));
@@ -53,6 +54,7 @@ const flat = tsSp.partake_union;
 assert(flat.length % 6 === 0 && flat.length >= 12, 'taishi + player union');
 assert(flat.some((v, i) => i % 6 === 0 && v === 0) && flat.includes('董卓·飞熊军') && flat.includes(48));
 assert(tsSp.total_hp === 15 && tsSp.total_kill === 0);
+assert.strictEqual(tsSp.recent_wuxun, 0);
 
 assert.deepStrictEqual(Object.values(tags).filter(t => t.tag_type === 1).map(t => t.name),
   ['小型战役','中型战役','大型战役']);
