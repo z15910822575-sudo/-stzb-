@@ -1,9 +1,10 @@
 'use strict';
-// 5★ 卡整张消耗回归（用户 2026-12-24 口径）：
-//   76 战法进阶：一次只处理一张 5★ 卡，这一张卡整张消耗（每张按星级给进度：5★=30%，2 红=3 张→90%），
-//                同一次请求里其余 5★ 卡不消耗；3★/4★ 仍可批量。
-//   83 武将进阶：一次只吃材料列表第一张卡，整张消耗（2 红同名卡=3 张→+3 阶，上限内加满，超额退卡）。
-// 跑法：node tools/test_single_material.js （隔离 tmp 目录，不碰线上存档）
+// 5★ 卡战法研究（76）回归 —— 用户 2026-12-25 核对官方口径：
+//   官方战法研究一次可以放多张 5★ 卡（官方攻略举例：研究【深谋远虑】可一次消耗 3 个诸葛亮 / 18 张 4★），
+//   按提交顺序逐张消耗，每张 5★ +30% 进度，整张卡按张数消耗（N 红 5★ = N+1 张 → 30%×(N+1)），
+//   进度到 100 后停止，后面排队的卡不消耗（与客户端预览「将消耗N张武将卡提升X级战法研究等级」一致）。
+//   （83 武将进阶的多张材料规则由 tools/test_hero_advance.js 覆盖）
+// 跑法：NODE_PATH=/www/wwwroot/stzb-mock/node_modules node tools/test_single_material.js
 const fs = require('fs'), os = require('os'), path = require('path');
 const assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
@@ -35,105 +36,85 @@ try {
     attrs: [0, 0, 0, 0], skills: main(heroId), getTime: 0,
   }, extra || {});
 
-  // ---------- 83 武将进阶：多张材料只吃第一张，整张卡按张数加阶 ----------
-  const U1 = 993001;
-  const c1 = {
-    userid: U1, serverId: sid, name: 'single-adv', cityWid: 3870472,
-    res: { skill: 0 }, armies: [], builds: [],
-    heroes: [mkHero(850001, 100002), mkHero(850002, 100002), mkHero(850003, 100002)],
-  };
-  world.upsertCharacter(c1);
-  let r = world.advanceHero(U1, sid, 850001, [850002, 850003]);
-  assert.equal(r.ok, true, r.reason);
-  assert.equal(r.steps, 1, '白板材料卡只加 1 阶');
-  assert.equal(r.removed.length, 1, '一次只能吃 1 张材料卡');
-  assert.equal(r.removed[0], 850002, '只吃列表第一张');
-  let ch = world.getCharacter(U1, sid);
-  assert.equal(ch.heroes.find((h) => h.id === 850001).advanceNum, 1);
-  assert(ch.heroes.some((h) => h.id === 850003), '第二张材料卡必须原样留在背包');
-  assert.equal(r.skipped, 1);
-
-  // 2 红素材卡：整张消耗 = 3 张 → 目标一次 +3 阶，不返还
-  const U2 = 993002;
-  const c2 = {
-    userid: U2, serverId: sid, name: 'single-adv-red', cityWid: 3870472,
-    res: { skill: 0 }, armies: [], builds: [],
-    heroes: [mkHero(850011, 100003), mkHero(850012, 100003, { advanceNum: 2 })],
-  };
-  world.upsertCharacter(c2);
-  r = world.advanceHero(U2, sid, 850011, [850012]);
-  assert.equal(r.ok, true, r.reason);
-  assert.equal(r.steps, 3, '2 红同名卡 = 3 张 → 一次 +3 阶');
-  assert.equal(r.refund, null, '整张消耗不返还');
-  ch = world.getCharacter(U2, sid);
-  assert.equal(ch.heroes.find((h) => h.id === 850011).advanceNum, 3);
-  assert(!ch.heroes.some((h) => h.id === 850012), '2 红素材卡整张被吃掉');
-
-  // 满红（5 红 = 6 张）素材卡：目标 0→5 阶到顶，多出的 1 张退回 0 红卡
-  const U3 = 993003;
-  const c3 = {
-    userid: U3, serverId: sid, name: 'single-adv-full', cityWid: 3870472,
-    res: { skill: 0 }, armies: [], builds: [],
-    heroes: [mkHero(850021, 100004), mkHero(850022, 100004, { advanceNum: 5 })],
-  };
-  world.upsertCharacter(c3);
-  r = world.advanceHero(U3, sid, 850021, [850022]);
-  assert.equal(r.ok, true, r.reason);
-  assert.equal(r.steps, 5, '满红 6 张，上限 5 阶，一次加满');
-  assert(r.refund && r.refund.advanceNum === 0, '超出上限的 1 张退回 0 红同名卡');
-  ch = world.getCharacter(U3, sid);
-  assert.equal(ch.heroes.find((h) => h.id === 850021).advanceNum, 5);
-
-  // ---------- 76 战法进阶 ----------
-  const U4 = 993004;
+  // ---------- 76 战法研究：一次放 3 张 5★，3 张都要被识别消耗 ----------
   const skill = 200109; // normal_exp=10
+  const U4 = 993004;
   const c4 = {
-    userid: U4, serverId: sid, name: 'single-improve', cityWid: 3870472,
+    userid: U4, serverId: sid, name: 'improve-multi-5star', cityWid: 3870472,
     res: { skill: 0 }, armies: [], builds: [],
     researchedSkills: { [skill]: { num: 1, progress: 10 } },
     heroes: [
       mkHero(860001, 100002), mkHero(860002, 100003), mkHero(860003, 100004), // 三张 5★ 白板
-      mkHero(860011, 100001), mkHero(860012, 100001), mkHero(860013, 100001), mkHero(860014, 100001), // 四张 4★
-      mkHero(860021, 100005, { advanceNum: 5 }), // 满红 5★（6 张）
+      mkHero(860011, 100001), mkHero(860012, 100001), mkHero(860013, 100001), // 三张 4★
     ],
   };
   world.upsertCharacter(c4);
 
-  // 3 张 5★ 白板一起发上来 → 只吃第一张（整张=1 张）+30，progress 10→40，另两张不动
-  r = world.improveSkill(U4, sid, skill, [860001, 860002, 860003]);
+  // 3 张 5★ 白板一起发上来：10 → 40 → 70 → 100，三张全部消耗
+  let r = world.improveSkill(U4, sid, skill, [860001, 860002, 860003]);
   assert.equal(r.ok, true, r.error);
-  assert.equal(r.removed.length, 1, '同一次 76 只能处理 1 张 5★ 卡');
-  assert.equal(r.removed[0].uid, 860001);
-  assert.equal(r.progress, 40, '5★ 一张 +30');
-  ch = world.getCharacter(U4, sid);
-  assert(ch.heroes.some((h) => h.id === 860002) && ch.heroes.some((h) => h.id === 860003), '剩余 5★ 不消耗');
+  assert.equal(r.removed.length, 3, '3 张 5★ 一次全部识别并消耗');
+  assert.deepEqual(r.removed.map((x) => x.uid), [860001, 860002, 860003]);
+  assert.equal(r.progress, 100, '10% + 3×30% = 100%');
+  let ch = world.getCharacter(U4, sid);
+  assert(!ch.heroes.some((h) => [860001, 860002, 860003].includes(h.id)), '三张 5★ 都被吃掉');
+  assert(ch.heroes.some((h) => h.id === 860011), '4★ 未动');
+
+  // 进度 40（研究等级 Lv.4）+ 3 张 5★：40→70→100，吃到第 2 张就满，第 3 张不消耗
+  // （对齐客户端预览「将消耗2张武将卡提升6级战法研究等级」）
+  const U6 = 993006;
+  world.upsertCharacter({
+    userid: U6, serverId: sid, name: 'improve-multi-5star-cap', cityWid: 3870472,
+    res: { skill: 0 }, armies: [], builds: [],
+    researchedSkills: { [skill]: { num: 1, progress: 40 } },
+    heroes: [mkHero(861001, 100002), mkHero(861002, 100003), mkHero(861003, 100004)],
+  });
+  r = world.improveSkill(U6, sid, skill, [861001, 861002, 861003]);
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.removed.length, 2, '到 100 即停，只消耗 2 张');
+  assert.equal(r.progress, 100);
+  ch = world.getCharacter(U6, sid);
+  assert(ch.heroes.some((h) => h.id === 861003), '第 3 张 5★ 留在背包');
 
   // 4★ 批量仍按客户端选择吃：3 张各 +10
-  r = world.improveSkill(U4, sid, skill, [860011, 860012, 860013]);
+  const U7 = 993007;
+  world.upsertCharacter({
+    userid: U7, serverId: sid, name: 'improve-4star-batch', cityWid: 3870472,
+    res: { skill: 0 }, armies: [], builds: [],
+    researchedSkills: { [skill]: { num: 1, progress: 10 } },
+    heroes: [mkHero(862001, 100001), mkHero(862002, 100001), mkHero(862003, 100001)],
+  });
+  r = world.improveSkill(U7, sid, skill, [862001, 862002, 862003]);
   assert.equal(r.ok, true, r.error);
   assert.equal(r.removed.length, 3, '4★ 批量不受限');
-  assert.equal(r.progress, 70);
+  assert.equal(r.progress, 40, '10% + 3×10% = 40%');
 
-  // 满红 5★（6 张 = 180%）+ 1 张 4★：一张 5★ 卡整张吃掉直接封顶 100，4★ 不再消耗
-  r = world.improveSkill(U4, sid, skill, [860021, 860014]);
+  // 满红 5★（6 张 = 180%）+ 1 张 4★：整张 5★ 直接封顶 100，后面的 4★ 不消耗
+  const U8 = 993008;
+  world.upsertCharacter({
+    userid: U8, serverId: sid, name: 'improve-full-red', cityWid: 3870472,
+    res: { skill: 0 }, armies: [], builds: [],
+    researchedSkills: { [skill]: { num: 1, progress: 70 } },
+    heroes: [mkHero(863001, 100005, { advanceNum: 5 }), mkHero(863002, 100001)],
+  });
+  r = world.improveSkill(U8, sid, skill, [863001, 863002]);
   assert.equal(r.ok, true, r.error);
   assert.equal(r.removed.length, 1, '满红 5★ 一张卡就够，后面的 4★ 不消耗');
-  assert.equal(r.removed[0].uid, 860021);
+  assert.equal(r.removed[0].uid, 863001);
   assert.equal(r.refunded.length, 0, '整张消耗不返还');
   assert.equal(r.progress, 100);
-  ch = world.getCharacter(U4, sid);
-  assert(ch.heroes.some((h) => h.id === 860014), '4★ 未消耗');
-  assert(!ch.heroes.some((h) => h.id === 860021), '满红 5★ 整张被吃掉');
+  ch = world.getCharacter(U8, sid);
+  assert(ch.heroes.some((h) => h.id === 863002), '4★ 未消耗');
+  assert(!ch.heroes.some((h) => h.id === 863001), '满红 5★ 整张被吃掉');
 
-  // 2 红 5★：整张消耗 = 3 张 → 30%×3 = 90%
+  // 2 红 5★：整张消耗 = 3 张 → 30%×3 = 90%；再补 1 张 4★ 到 100
   const U5 = 993005;
-  const c5 = {
-    userid: U5, serverId: sid, name: 'single-improve-red', cityWid: 3870472,
+  world.upsertCharacter({
+    userid: U5, serverId: sid, name: 'improve-red-5star', cityWid: 3870472,
     res: { skill: 0 }, armies: [], builds: [],
     researchedSkills: { [skill]: { num: 1, progress: 0 } },
     heroes: [mkHero(860031, 100002, { advanceNum: 2 }), mkHero(860032, 100003)],
-  };
-  world.upsertCharacter(c5);
+  });
   r = world.improveSkill(U5, sid, skill, [860031]);
   assert.equal(r.ok, true, r.error);
   assert.equal(r.removed.length, 1);
@@ -144,7 +125,8 @@ try {
   r = world.improveSkill(U5, sid, skill, [860032]);
   assert.equal(r.progress, 100);
 
-  console.log('PASS whole-card consumption (76 improve 5★ 30%/张 + 83 advance 整张按张数)');
+  console.log('PASS 5★ multi-card research (76)：多张 5★ 同批识别消耗 / 100 即停 / 整张按张数折算');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+process.exit(0); // world 模块带常驻句柄，跑完显式退出
