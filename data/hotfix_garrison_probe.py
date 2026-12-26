@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 临时只读探针 v11：追 city_param 在客户端的消费点与 wallId 初始化
+# 临时只读探针 v12：完整顺序反汇编 parseCity / getCityExpandArray / analyzeCustomCityStr / getFixedFilledFacilityDict
 import threading as _gz_threading
 
 _SEQ = [0]
@@ -25,36 +25,38 @@ def _send(msg):
     except Exception:
         pass
 
-def _code_seq(co, maxtok=150):
-    try:
-        import dis
-        toks = []
-        for ins in dis.get_instructions(co):
-            op = ins.opname
-            av = ins.argval
-            if op in ('LOAD_GLOBAL', 'LOAD_NAME'):
-                toks.append('G:' + str(av))
-            elif op == 'LOAD_METHOD':
-                toks.append('M:' + str(av))
-            elif op == 'LOAD_ATTR':
-                toks.append('.' + str(av))
-            elif op == 'STORE_ATTR':
-                toks.append('S:' + str(av))
-            elif op == 'LOAD_CONST' and isinstance(av, (int, str, tuple)) and av is not None:
-                s = str(av)[:22]
-                if s.startswith("b'"): s = 'bytes'
-                toks.append('C:' + s)
-            elif op in ('CALL_FUNCTION', 'CALL_FUNCTION_EX', 'CALL_METHOD'):
-                toks.append('()')
-            elif op == 'COMPARE_OP':
-                toks.append('==' + str(av))
-            elif op.startswith('POP_JUMP'):
-                toks.append('J')
-            if len(toks) >= maxtok:
-                break
-        return ' '.join(toks)
-    except Exception as e:
-        return 'err %r' % (e,)
+def _toks(co):
+    import dis
+    toks = []
+    for ins in dis.get_instructions(co):
+        op = ins.opname
+        av = ins.argval
+        if op in ('LOAD_GLOBAL', 'LOAD_NAME'):
+            toks.append(str(av))
+        elif op == 'LOAD_METHOD':
+            toks.append('.' + str(av) + '()')
+        elif op == 'LOAD_ATTR':
+            toks.append('.' + str(av))
+        elif op == 'STORE_ATTR':
+            toks.append('=>' + str(av))
+        elif op == 'LOAD_CONST' and isinstance(av, (int, str, tuple, type(None))):
+            s = repr(av)
+            if len(s) > 24: s = s[:24] + '~'
+            toks.append(s)
+        elif op in ('CALL_FUNCTION', 'CALL_FUNCTION_EX', 'CALL_METHOD'):
+            pass
+        elif op == 'COMPARE_OP':
+            toks.append('==' + str(av))
+        elif op.startswith('POP_JUMP_IF_FALSE') or op == 'JUMP_IF_FALSE_OR_POP':
+            toks.append('?F')
+        elif op.startswith('POP_JUMP_IF_TRUE'):
+            toks.append('?T')
+    return toks
+
+def _send_long(tag, toks, chunk=1100):
+    s = ' '.join(toks)
+    for i in range(0, min(len(s), 6000), chunk):
+        _send('%s[%d] %s' % (tag, i // chunk, s[i:i+chunk]))
 
 def _run():
     import gc, sys, types
@@ -70,74 +72,48 @@ def _run():
         return
     _DONE[0] = True
 
-    # 1. MapPlayerCityBase.__init__ ordered tokens
-    co_init = getattr(getattr(type(target), '__init__', None), '__code__', None)
-    if co_init:
-        _send('B.__init__ ' + _code_seq(co_init, 170)[:1600])
+    cls_b = type(target)
+    _send('B fields: customView=%r expandStr=%r skin=%r buildData=%r' % (
+        getattr(target, 'customView', '<na>'), getattr(target, 'expandStr', '<na>'),
+        getattr(target, 'skin', '<na>'), getattr(target, 'buildData', '<na>')))
+    # instance dict keys (may have __dict__ on MapPlayerCityBase!)
+    try:
+        _send('B __dict__ keys: %s' % str(list(vars(target).keys()))[:900])
+    except Exception as e:
+        _send('B no __dict__ %r' % (e,))
 
-    # 2. Scan modules (city/map/scene related + all Tb_ / config modules) for functions using city_param
-    cp_hits = []
-    wall_set_hits = []
-    seen_cls = set()
+    _send_long('parseCity', _toks(cls_b.parseCity.__code__))
+    for mn in ('_getCityWallComponent', '_getCityFacilityComponent'):
+        f = getattr(cls_b, mn, None)
+        if f and getattr(f, '__code__', None):
+            _send_long(mn, _toks(f.__code__), 1100)
+
+    # MapPlayerCityPublic from PlayerCityFacility globals or module import
+    mpc = None
     for mn, m in list(sys.modules.items()):
-        if m is None: continue
-        mlow = mn.lower()
-        is_city_mod = any(t in mlow for t in ('city', 'map3d', 'world_map', 'map_data', 'mapdata', 'garrison', 'army_city', 'wall'))
-        if not is_city_mod: continue
-        try:
-            items = list(vars(m).items())
-        except Exception:
-            continue
-        for k, v in items:
-            try:
-                if isinstance(v, types.FunctionType):
-                    co = v.__code__
-                    if co and 'city_param' in co.co_names and len(cp_hits) < 40:
-                        cp_hits.append(('%s.%s' % (mn.split('.')[-1], k), co))
-                elif isinstance(v, type):
-                    if id(v) in seen_cls: continue
-                    seen_cls.add(id(v))
-                    for sk, sv in vars(v).items():
-                        if isinstance(sv, types.FunctionType) and sv.__code__:
-                            co = sv.__code__
-                            if 'city_param' in co.co_names and len(cp_hits) < 40:
-                                cp_hits.append(('%s.%s' % (v.__name__, sk), co))
-            except Exception:
-                pass
-    _send('city_param readers (%d): %s' % (len(cp_hits), [n for n, _ in cp_hits][:20]))
-    for n, co in cp_hits[:8]:
-        _send('CP %s %s' % (n, _code_seq(co, 120)[:1450]))
+        if m is not None and hasattr(m, 'MapPlayerCityPublic'):
+            mpc = getattr(m, 'MapPlayerCityPublic')
+            break
+    if mpc is not None:
+        for fn in ('getCityExpandArray', 'processFacilityDictByExpand', 'analyzeCustomCityStr', 'calcLocalExpandArrayAndCenterGrid'):
+            f = getattr(mpc, fn, None)
+            if f and getattr(f, '__code__', None):
+                _send_long('MPC.' + fn, _toks(f.__code__))
 
-    # 3. PlayerCityWall createWall ordered seq + wallId source
-    for cls in list({type(o) for o in gc.get_objects() if type(o).__name__ == 'PlayerCityWall'}):
-        for mn in ('createWall', '__init__'):
-            f = getattr(cls, mn, None)
-            if f is not None and getattr(f, '__code__', None):
-                _send('WALL.%s %s' % (mn, _code_seq(f.__code__, 150)[:1500]))
-        # find methods on Wall class referencing wallId
-        for sk, sv in vars(cls).items():
-            if isinstance(sv, types.FunctionType) and sv.__code__ and 'wallId' in sv.__code__.co_names:
-                _send('WALLM %s %s' % (sk, _code_seq(sv.__code__, 100)[:1300]))
-
-    # 4. Client config dicts containing 112 and 64 (model/city mapping)
-    found = 0
-    for mn, m in list(sys.modules.items()):
-        if m is None: continue
-        mlow = mn.lower()
-        if not any(t in mlow for t in ('config', 'tb_', 'model', 'city')): continue
-        try:
-            for k, v in list(vars(m).items()):
-                if isinstance(v, dict) and len(v) >= 20 and (112 in v or '112' in v) and (64 in v or '64' in v):
-                    val = v.get(112, v.get('112'))
-                    val64 = v.get(64, v.get('64'))
-                    if found < 12 and isinstance(val, (dict, tuple, list, str)):
-                        found += 1
-                        _send('TBL %s.%s len=%d k112=%s k64=%s' % (mn.split('.')[-1], k, len(v), repr(val)[:500], repr(val64)[:200]))
-        except Exception:
-            pass
+    # MapPlayerCityCustomConfig.getFixedFilledFacilityDict
+    mcc = None
+    for m in list(sys.modules.values()):
+        if m is not None and hasattr(m, 'MapPlayerCityCustomConfig'):
+            mcc = getattr(m, 'MapPlayerCityCustomConfig')
+            break
+    if mcc is not None:
+        for fn in ('getFixedFilledFacilityDict', 'getCityWallInfo'):
+            f = getattr(mcc, fn, None)
+            if f and getattr(f, '__code__', None):
+                _send_long('MCC.' + fn, _toks(f.__code__))
 
 try:
-    for _t in (10.0, 25.0, 45.0, 70.0):
+    for _t in (10.0, 30.0, 55.0, 80.0):
         _gz_threading.Timer(_t, _run).start()
 except Exception as _e:
-    _send('v11 boot err %r' % (_e,))
+    _send('v12 boot err %r' % (_e,))
