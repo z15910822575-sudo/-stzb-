@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 临时只读探针 v9：仅在忆意汉中戍城客户端触发一次，读 model/city 配置表和设施/中心创建代码路径
+# 临时只读探针 v10：仅在汉中戍城客户端跑一次，追 wallId/cityParam/customConfig/army city config
 import threading as _gz_threading
 
 _SEQ = [0]
@@ -25,7 +25,7 @@ def _send(msg):
     except Exception:
         pass
 
-def _code_info(co, nmax=32, cmax=22):
+def _code_info(co, nmax=40, cmax=26):
     try:
         import dis
         names, consts = [], []
@@ -45,67 +45,37 @@ def _short(v, limit=280):
     s = repr(v)
     return s[:limit]
 
-def _run():
-    import gc, sys
-    # Gate: must have MapPlayerCityBase belongWid=4350159 in current scene
-    target_city = None
-    fac = None
-    for o in gc.get_objects():
+def _find_global(name):
+    import sys
+    for mn, m in list(sys.modules.items()):
         try:
-            tn = type(o).__name__
-            if tn == 'MapPlayerCityBase' and getattr(o, 'belongWid', None) == 4350159:
-                target_city = o
-            elif tn == 'PlayerCityFacility' and getattr(o, 'city', None) is not None:
-                cb = getattr(o.city, 'belongWid', None)
-                if cb == 4350159:
-                    fac = o
+            if m is not None and hasattr(m, name):
+                return getattr(m, name)
         except Exception:
             pass
-    if target_city is None:
-        return
-    if _DONE[0]:
+    return None
+
+def _run():
+    import gc, sys
+    target_city = None
+    for o in gc.get_objects():
+        try:
+            if type(o).__name__ == 'MapPlayerCityBase' and getattr(o, 'belongWid', None) == 4350159:
+                target_city = o
+                break
+        except Exception:
+            pass
+    if target_city is None or _DONE[0]:
         return
     _DONE[0] = True
 
-    cls_f = type(fac) if fac is not None else None
     cls_b = type(target_city)
+    # live values on MapPlayerCityBase
+    attrs = ['cityParam', 'city_param', 'param', 'wallId', 'modelId', 'modelIdx', 'mansionId', 'cityType', 'terrainType', 'expandInfo', 'wall_lv', 'wallLv']
+    live = {a: getattr(target_city, a, '<na>') for a in attrs}
+    _send('CB live ' + _short(live, 900))
 
-    # CityTypeDefine values
-    if cls_f is not None:
-        g = cls_f.createFacility.__globals__ if hasattr(cls_f, 'createFacility') else {}
-        ctd = g.get('CityTypeDefine')
-        mpc = g.get('MapPlayerCityPublic')
-        if ctd is not None:
-            vals = {k: v for k, v in vars(ctd).items() if isinstance(v, int) and not k.startswith('_')}
-            interesting = {k: v for k, v in vals.items() if v in (1, 3, 4, 5, 29, 57, 75, 76) or 'CITY' in k}
-            _send('CTD ' + _short(interesting, 900))
-        if mpc is not None:
-            mnames = [k for k, v in vars(mpc).items() if callable(v) and not k.startswith('_')]
-            _send('MPC public funcs: ' + ','.join(mnames)[:1000])
-            for fn in ('processFacilityPlaceDictByBuildData', 'getFacilityMatrix', 'getFacilityPlaceDict'):
-                f = getattr(mpc, fn, None)
-                if f is not None and getattr(f, '__code__', None):
-                    _send('MPC.%s %s' % (fn, _code_info(f.__code__)[:1200]))
-
-    # PlayerCityFacility methods touching cityType / custom / buildData / placeDict
-    if cls_f is not None:
-        hits = []
-        for mn in dir(cls_f):
-            if mn.startswith('__'): continue
-            try:
-                f = getattr(cls_f, mn)
-                co = getattr(f, '__code__', None)
-                if co is None: continue
-                raw = str(co.co_names) + str(co.co_consts)
-                if any(t in raw for t in ('getMapCityCustomData', 'getMapCityBuildData', 'cityType', 'facilityPlaceDict', 'model_config', 'ComponentConfig')):
-                    hits.append((mn, co))
-            except Exception:
-                pass
-        _send('FAC methods matched: %s' % ','.join(m for m, _ in hits)[:600])
-        for mn, co in hits[:5]:
-            _send('F.%s %s' % (mn, _code_info(co)[:1350]))
-
-    # MapPlayerCityBase center methods
+    # methods on cls_b touching wallId / cityParam / param / army
     bhits = []
     for mn in dir(cls_b):
         if mn.startswith('__'): continue
@@ -113,37 +83,56 @@ def _run():
             f = getattr(cls_b, mn)
             co = getattr(f, '__code__', None)
             if co is None: continue
-            raw = str(co.co_names)
-            if any(t in raw for t in ('centerGrid', '_centerX', 'zeroIdx', 'centerPos')):
+            raw = (str(co.co_names) + mn).lower()
+            if any(t in raw for t in ('wallid', 'cityparam', 'army_city', 'armycity', 'facade')):
                 bhits.append((mn, co))
         except Exception:
             pass
-    _send('CB center methods: %s' % ','.join(m for m, _ in bhits)[:400])
-    for mn, co in bhits[:3]:
+    _send('CB wall/param methods: ' + ','.join(m for m, _ in bhits)[:500])
+    for mn, co in bhits[:6]:
         _send('B.%s %s' % (mn, _code_info(co)[:1300]))
 
-    # Exact config modules
-    for mname in ('map3d_2.config.model.map3d_model_branch_city_config',
-                  'map3d_2.config.model.map3d_model_city_component_config',
-                  'map3d_2.config.map3d_model_city_component_config',
-                  'map3d_2.config.map3d_terrain_building_config'):
-        m = sys.modules.get(mname)
-        if m is None:
+    # Wall object itself
+    for o in gc.get_objects():
+        try:
+            if type(o).__name__ == 'PlayerCityWall' and getattr(o, 'wallId', None):
+                _send('Wall attrs ' + _short({k: getattr(o, k, None) for k in ('wallId','wallType','cityType','modelId','cityParam')}, 400))
+                wcls = type(o)
+                wms = [m for m in dir(wcls) if not m.startswith('__') and getattr(getattr(wcls, m, None), '__code__', None) is not None and any(t in m.lower() for t in ('init','refresh','create','model','update'))]
+                _send('Wall methods ' + ','.join(wms)[:500])
+                for m in wms[:3]:
+                    _send('W.%s %s' % (m, _code_info(getattr(wcls, m).__code__)[:1100]))
+                break
+        except Exception:
+            pass
+
+    # MapPlayerCityCustomConfig & MapPlayerCityPublic
+    for cname in ('MapPlayerCityCustomConfig', 'MapPlayerCityPublic'):
+        obj = _find_global(cname)
+        if obj is None:
+            _send('MISSING ' + cname)
             continue
-        d = getattr(m, '__dict__', {})
-        dicts = [(k, v) for k, v in d.items() if isinstance(v, dict) and not k.startswith('_')]
-        _send('MOD %s dicts=%s' % (mname.split('.')[-1], [(k, len(v)) for k, v in dicts][:12]))
-        for k, v in dicts[:5]:
-            picks = {pk: v[pk] for pk in (29, 108, 109, 110, 111, 112, 64, 1, 3) if pk in v}
-            spicks = {pk: v[pk] for pk in ('29', '108', '112') if pk in v}
-            sample = dict(list(v.items())[:3])
-            _send('MCD %s.%s pick=%s spick=%s sample=%s' % (
-                mname.split('.')[-1], k, _short(picks, 700), _short(spicks, 400), _short(sample, 400)))
+        _send('FOUND %s type=%s file=%s' % (cname, type(obj).__name__, getattr(sys.modules.get(getattr(obj, '__module__', '')), '__file__', None)))
+        mnames = [k for k in dir(obj) if not k.startswith('_') and getattr(getattr(obj, k, None), '__code__', None) is not None]
+        _send('%s methods (%d): %s' % (cname, len(mnames), ','.join(mnames)[:900]))
+        targets = [m for m in mnames if any(t in m.lower() for t in ('fixedfilled', 'mansionfacilitycfgid', 'getfacilitymatrix', 'getcityexpandarray', 'army', 'processfacility'))]
+        _send('%s targets: %s' % (cname, ','.join(targets)[:400]))
+        for m in targets[:5]:
+            f = getattr(obj, m)
+            _send('%s.%s %s' % (cname, m, _code_info(f.__code__)[:1350]))
+            # dump pure config dicts in function globals used by these funcs
+            g = getattr(f, '__globals__', {})
+            for gk, gv in list(g.items()):
+                if isinstance(gv, dict) and gv and len(gv) < 500 and any(kk in gk.lower() for kk in ('fixed', 'mansion', 'matrix', 'expand', 'army', 'place')):
+                    _send('GDICT %s.%s(%d) sample=%s k29=%s k1=%s' % (m, gk, len(gv), _short(dict(list(gv.items())[:4]), 350), _short(gv.get(29), 350), _short(gv.get(1), 350)))
+
+    # branch city config module full attr types
+    m = sys.modules.get('map3d_2.config.model.map3d_model_branch_city_config')
+    if m is not None:
+        _send('branch_mod attrs: ' + _short([(k, type(v).__name__) for k, v in vars(m).items() if not k.startswith('__')], 900))
 
 try:
-    _gz_threading.Timer(15.0, _run).start()
-    _gz_threading.Timer(35.0, _run).start()
-    _gz_threading.Timer(60.0, _run).start()
-    _gz_threading.Timer(90.0, _run).start()
+    for _t in (12.0, 28.0, 50.0, 80.0):
+        _gz_threading.Timer(_t, _run).start()
 except Exception as _e:
-    _send('v9 boot err %r' % (_e,))
+    _send('v10 boot err %r' % (_e,))
