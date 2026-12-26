@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-# 临时只读探针 v2：精准读取 4350159 及 3 个城区的客户端解析字段、类型常量与模型对象。
+# 临时只读探针 v3：只拆 4350159 对应的 MapPlayerCityBase / PlayerCityWall / PlayerCityFacility 及对应 MapDataCommon。
 import sys as _gz_sys
 import threading as _gz_threading
 
-_GZ_WIDS = (4350159, 4340159, 4350160, 4340160, 4380177)
+_GZ_WIDS = (4350159, 4340159, 4350160, 4340160)
 _GZ_SEQ = [0]
 _GZ_LOCK = _gz_threading.Lock()
 
@@ -31,133 +31,96 @@ def _gz_s(v, depth=0):
         if v is None or isinstance(v, (int, float, bool)):
             return repr(v)
         if isinstance(v, str):
-            return repr(v[:120])
-        if type(v).__name__ == 'vector':
-            return 'vec(%s,%s,%s)' % (getattr(v,'x','?'), getattr(v,'y','?'), getattr(v,'z','?'))
+            return repr(v[:80])
+        tn = type(v).__name__
+        if tn in ('vector', 'Vec3', 'Vec2'):
+            return 'v(%s,%s,%s)' % (getattr(v,'x','?'), getattr(v,'y','?'), getattr(v,'z',''))
         if isinstance(v, (list, tuple)):
-            return '%s[%d](%s)' % (type(v).__name__, len(v), ','.join(_gz_s(x, depth+1) for x in list(v)[:8]))
+            return '%s[%d](%s)' % (tn, len(v), ','.join(_gz_s(x, depth+1) for x in list(v)[:5]))
         if isinstance(v, dict):
-            items = list(v.items())[:14]
-            return 'dict[%d]{%s}' % (len(v), ','.join('%s:%s' % (_gz_s(k), _gz_s(val)) for k, val in items))
-        return '<%s>' % type(v).__name__
+            items = list(v.items())[:8]
+            return 'd[%d]{%s}' % (len(v), ','.join('%s:%s' % (_gz_s(k), _gz_s(val)) for k, val in items))
+        if tn == 'set':
+            return 'set[%d]' % len(v)
+        return '<%s@%x>' % (tn, id(v))
     except Exception:
         return '?'
 
-def _gz_wid_hit(o, depth=0):
-    if depth > 2:
-        return None
-    d = getattr(o, '__dict__', None)
+def _gz_dump_obj(tag, o, keys=None):
+    d = getattr(o, '__dict__', {})
     if not isinstance(d, dict):
-        return None
-    for k, v in d.items():
-        if isinstance(v, int) and v in _GZ_WIDS and ('wid' in k.lower() or 'city' in k.lower() or k == 'id'):
-            return (k, v)
-        if isinstance(v, dict) and len(v) < 500:
-            for kk in _GZ_WIDS:
-                if kk in v or str(kk) in v:
-                    return ('dict:' + k, kk)
-    return None
+        d = {}
+    if keys is None:
+        keys = list(d.keys())
+    info = {}
+    for k in keys:
+        if k in d:
+            info[k] = _gz_s(d[k])
+    _gz_send('%s id=%x nkeys=%d %s' % (tag, id(o), len(d), _gz_s(info)))
 
 def _gz_run(rn):
     try:
-        # 1. MapWidData
-        mc = _gz_sys.modules.get('map_public.map_data_common')
-        recv = getattr(getattr(mc, 'MapDataCommon', None), '_stzb_receiver', None) if mc else None
-        mw = getattr(recv, 'm_mapWidData', None) if recv is not None else None
-        for w in _GZ_WIDS:
-            wd = mw.get(w) if hasattr(mw, 'get') else None
-            if wd is None and hasattr(mw, 'get'):
-                wd = mw.get(str(w))
-            if wd is None:
-                _gz_send('MW %s = None' % w)
-            else:
-                info = {}
-                try:
-                    dd = getattr(wd, '__dict__', None)
-                    if isinstance(dd, dict):
-                        for k, v in dd.items():
-                            if not k.startswith('_stzb'):
-                                info[k] = _gz_s(v)
-                    else:
-                        for k in dir(wd):
-                            if k.startswith('_') or callable(getattr(wd, k, None)):
-                                continue
-                            try:
-                                info[k] = _gz_s(getattr(wd, k))
-                            except Exception:
-                                pass
-                except Exception as e:
-                    info['ERR'] = repr(e)
-                # send in two halves so nothing is truncated
-                items = list(info.items())
-                _gz_send('MW %s partA %s' % (w, _gz_s(dict(items[:8]))))
-                _gz_send('MW %s partB %s' % (w, _gz_s(dict(items[8:16]))))
-                _gz_send('MW %s partC %s' % (w, _gz_s(dict(items[16:28]))))
-
-        # 2. map_public constants
-        for mn, mod in list(_gz_sys.modules.items()):
-            if not mn or not (mn.startswith('map_public') or mn == 'game_config' or 'city_type' in mn):
-                continue
+        import gc
+        objs = gc.get_objects()
+        by_cls = {}
+        for o in objs:
             try:
-                for attr in dir(mod):
-                    if attr.startswith('_'):
-                        continue
-                    v = getattr(mod, attr, None)
-                    if isinstance(v, int) and (attr.endswith('CITY') or 'CITY_TYPE' in attr or attr.startswith('PLAYER_') and 'CITY' in attr):
-                        if v in (1,2,3,4,5,19,29,76) or 'CITY' in attr:
-                            _gz_send('CONST %s.%s = %s' % (mn.split('.')[-1], attr, v))
-                    elif isinstance(v, dict) and attr.isupper() and len(v) < 60 and all(isinstance(k, (int,str)) for k in v.keys()):
-                        if any(k in v for k in (1,3,5,29)):
-                            _gz_send('DICT %s.%s %s' % (mn.split('.')[-1], attr, _gz_s(v)))
+                tn = type(o).__name__
+                if tn in ('MapPlayerCityController', 'MapPlayerCityBase', 'PlayerCityWall', 'PlayerCityFacility',
+                          'PlayerCityTerrain', 'PlayerCityObjectCreator', 'MapPlayerCityCustom', 'MapDataCommon', 'NpcCityObject'):
+                    by_cls.setdefault(tn, []).append(o)
             except Exception:
                 pass
+        for cn in ('MapPlayerCityController', 'MapPlayerCityBase', 'PlayerCityWall', 'PlayerCityFacility', 'NpcCityObject'):
+            _gz_send('COUNT %s = %d' % (cn, len(by_cls.get(cn, []))))
 
-        # 3. config modules dicts
-        for modname in ('map3d_2.config.map3d_terrain_config', 'map3d_2.config.model.map3d_model_branch_city_config',
-                        'map3d_2.config.model.map3d_model_npc_city_config', 'map3d_2.config.map3d_terrain_building_config'):
-            mod = _gz_sys.modules.get(modname)
-            if not mod:
-                continue
-            for attr in dir(mod):
-                if attr.startswith('_'):
-                    continue
-                v = getattr(mod, attr, None)
-                if isinstance(v, dict) and v and len(v) < 300:
-                    sub = {k: _gz_s(v[k]) for k in list(v.keys())[:6]}
-                    _gz_send('CFG %s.%s len=%d sample=%s' % (modname.split('.')[-1], attr, len(v), _gz_s(sub)))
+        # MapDataCommon that actually holds 4350159
+        for md in by_cls.get('MapDataCommon', []):
+            mw = getattr(md, 'm_mapWidData', None)
+            ap = getattr(md, '_assembly_packet_14', None)
+            has_mw = isinstance(mw, dict) and (4350159 in mw or str(4350159) in mw)
+            has_ap = isinstance(ap, dict) and (4350159 in ap or str(4350159) in ap)
+            _gz_send('MDC id=%x mwc=%s apw=%s mw_len=%s' % (id(md), has_mw, has_ap, len(mw) if hasattr(mw,'__len__') else -1))
+            src = mw if has_mw else (ap if has_ap else None)
+            if src is not None:
+                for w in _GZ_WIDS:
+                    wd = src.get(w) if isinstance(src, dict) else None
+                    if wd is None and isinstance(src, dict):
+                        wd = src.get(str(w))
+                    _gz_send('WID %s wd=%s' % (w, _gz_s(wd)))
 
-        # 4. objects bound to target wids (skip GridOrigin / minimap / animal)
-        import gc
-        matched = 0
-        for o in gc.get_objects():
-            if matched >= 40:
-                break
-            try:
-                tp = type(o)
-                cn = tp.__name__
-                if cn in ('GridOrigin',) or cn.startswith(('Animal', 'TerrainAnimal')) or 'minimap' in (tp.__module__ or ''):
-                    continue
-                d = getattr(o, '__dict__', None)
-                if not isinstance(d, dict):
-                    continue
-                hit = _gz_wid_hit(o)
-                if not hit:
-                    continue
-                mod = (tp.__module__ or '').split('.')[-1]
-                attrs = {}
-                for k, val in d.items():
-                    if k.startswith('_stzb'):
-                        continue
-                    kl = k.lower()
-                    if any(t in kl for t in ('wid', 'type', 'param', 'pos', 'model', 'facade', 'city', 'belong', 'res', 'key', 'id', 'build', 'name')) and len(attrs) < 18:
-                        attrs[k] = _gz_s(val)
-                _gz_send('HIT %s.%s id=%x via=%s attrs=%s' % (mod, cn, id(o), _gz_s(hit), _gz_s(attrs)))
-                matched += 1
-            except Exception:
-                continue
-        _gz_send('v2 round %d done matched=%d' % (rn, matched))
+        # Controllers & city bases
+        for ctrl in by_cls.get('MapPlayerCityController', []):
+            co = getattr(ctrl, '__dict__', {}).get('cityObjects', {})
+            near = {}
+            if isinstance(co, dict):
+                for k, v in co.items():
+                    if str(k).startswith('43') and abs(int(k)//10000 - 435) <= 5 and abs(int(k)%10000 - 159) <= 5:
+                        near[k] = id(v)
+            _gz_send('CTRL id=%x ncity=%s near=%s' % (id(ctrl), len(co) if hasattr(co,'__len__') else '?', _gz_s(near)))
+
+        for b in by_cls.get('MapPlayerCityBase', []):
+            d = getattr(b, '__dict__', {})
+            bw = d.get('belongWid')
+            _gz_send('CITYBASE id=%x keys=%s' % (id(b), _gz_s(list(d.keys()))))
+            _gz_send('CITYBASE_SUM id=%x bw=%s ct=%s zidx=%s,%s grid=%s build=%s' % (
+                id(b), bw, d.get('_cityType'), d.get('zeroIdxX'), d.get('zeroIdxZ'), _gz_s(d.get('_centerGrid')), _gz_s(d.get('_buildData'))))
+            for k in d.keys():
+                kl = str(k).lower()
+                if any(t in kl for t in ('model', 'node', 'child', 'obj', 'list', 'dict', 'map', 'wall', 'facility', 'floor', 'build', 'root', 'data')):
+                    _gz_send('CB_%x .%s = %s' % (id(b), k, _gz_s(d[k])))
+
+        # Walls & facilities: dump all __dict__ fields in chunks
+        for cn in ('PlayerCityWall', 'PlayerCityFacility', 'PlayerCityTerrain'):
+            for o in by_cls.get(cn, []):
+                d = getattr(o, '__dict__', {})
+                items = [(k, _gz_s(v)) for k, v in d.items()]
+                _gz_send('%s id=%x total_fields=%d' % (cn, id(o), len(d)))
+                for i in range(0, min(len(items), 40), 5):
+                    part = items[i:i+5]
+                    _gz_send('%s_%x f%d %s' % (cn, id(o), i, _gz_s(dict(part))))
     except Exception as e:
-        _gz_send('v2 ERR %r' % (e,))
+        _gz_send('v3 ERR %r' % (e,))
 
 def _gz_sched(delays):
     if not delays:
@@ -168,7 +131,7 @@ def _gz_sched(delays):
     _gz_threading.Timer(delays[0], _go).start()
 
 try:
-    _gz_send('v2 probe loaded')
-    _gz_sched([6, 25, 30])
+    _gz_send('v3 probe loaded')
+    _gz_sched([10, 20])
 except Exception as _e:
-    _gz_send('v2 boot err %r' % (_e,))
+    _gz_send('v3 boot err %r' % (_e,))
