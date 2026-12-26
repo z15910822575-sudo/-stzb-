@@ -14,7 +14,7 @@ const KIND_OPTS = [
   ['item', '道具'],
 ];
 const RES_OPTS = [['wood', '木材'], ['stone', '石头'], ['iron', '铁'], ['food', '粮食']];
-const STATUS_NAME = { unused: '未使用', used: '已使用', disabled: '已停用', expired: '已过期' };
+const STATUS_NAME = { unused: '可用', used: '已有兑换', disabled: '已停用', expired: '已过期' };
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
@@ -113,7 +113,6 @@ async function generate() {
   const rewards = collectRewards();
   const payload = {
     count: Number($('count').value),
-    prefix: $('prefix').value,
     expiresDays: Number($('expiresDays').value),
     note: $('note').value,
     rewards,
@@ -182,26 +181,27 @@ async function loadList() {
     const c = data.counts || {};
     $('stats').innerHTML =
       '<span>总数 <b>' + (c.total || 0) + '</b></span>' +
-      '<span>未使用 <b>' + (c.unused || 0) + '</b></span>' +
-      '<span>已使用 <b>' + (c.used || 0) + '</b></span>' +
+      '<span>可用 <b>' + (c.unused || 0) + '</b></span>' +
       '<span>已停用 <b>' + (c.disabled || 0) + '</b></span>' +
-      '<span>已过期 <b>' + (c.expired || 0) + '</b></span>';
+      '<span>已过期 <b>' + (c.expired || 0) + '</b></span>' +
+      '<span>累计兑换 <b>' + (c.redemptions || 0) + '</b> 人次</span>';
     const rows = data.codes || [];
     if (!rows.length) {
-      $('codeRows').innerHTML = '<tr><td colspan="8" class="muted">暂无兑换码</td></tr>';
+      $('codeRows').innerHTML = '<tr><td colspan="9" class="muted">暂无兑换码</td></tr>';
     } else {
       $('codeRows').innerHTML = rows.map((e) => {
         const st = e.status || 'unused';
-        const usedBy = e.usedBy ? (esc(e.usedBy.name || '角色') + ' <span class="muted">(' + esc(e.usedBy.serverId) + '区)</span>') : '-';
+        const last = e.lastUsedBy || null;
+        const usedCount = Number(e.usedCount) || 0;
+        const usedBy = last ? (esc(last.name || '角色') + ' <span class="muted">(' + esc(last.serverId) + '区)</span>') : '-';
         const disabledLabel = st === 'disabled' ? '启用' : '停用';
-        const action = st === 'used'
-          ? '<span class="muted">-</span>'
-          : '<button type="button" class="mini toggle" data-code="' + esc(e.code) + '" data-to="' + (st === 'disabled' ? '0' : '1') + '">' + disabledLabel + '</button>';
+        const action = '<button type="button" class="mini toggle" data-code="' + esc(e.code) + '" data-to="' + (st === 'disabled' ? '0' : '1') + '">' + disabledLabel + '</button>';
         return '<tr>' +
           '<td class="code">' + esc(e.code) + '</td>' +
           '<td>' + esc(e.rewardText) + '</td>' +
           '<td>' + esc(e.note || '-') + '</td>' +
           '<td><span class="tag ' + esc(st) + '">' + esc(STATUS_NAME[st] || st) + '</span></td>' +
+          '<td>' + usedCount + ' 人</td>' +
           '<td>' + usedBy + '</td>' +
           '<td>' + timeStr(e.usedAt) + '</td>' +
           '<td>' + (e.expiresAt ? timeStr(e.expiresAt) : '永久') + '</td>' +
@@ -226,7 +226,7 @@ async function loadList() {
     setStatus('listStatus', '共 ' + (data.total || 0) + ' 条', 'ok');
   } catch (e) {
     setStatus('listStatus', '加载失败：' + e.message, 'err');
-    $('codeRows').innerHTML = '<tr><td colspan="8" class="muted">加载失败：' + esc(e.message) + '</td></tr>';
+    $('codeRows').innerHTML = '<tr><td colspan="9" class="muted">加载失败：' + esc(e.message) + '</td></tr>';
   }
 }
 

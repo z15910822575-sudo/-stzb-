@@ -67,11 +67,10 @@
   <div class="card">
     <div class="card-head">
       <h2>生成 CDK</h2>
-      <p>每张兑换码单次使用，可一次批量生成；奖励支持虎符、玉符、战法经验、预备兵、四项资源、单项资源与道具。</p>
+      <p>兑换码固定为 ST + 3 位数字（如 ST001），所有角色均可各兑换一次，默认永久有效；奖励支持虎符、玉符、战法经验、预备兵、四项资源、单项资源与道具。</p>
     </div>
     <div class="card-body">
       <div class="grid">
-        <div><label>前缀</label><input id="prefix" type="text" value="STZB" maxlength="8" placeholder="STZB"></div>
         <div><label>生成数量 <span class="muted">(1~200)</span></label><input id="count" type="number" min="1" max="200" step="1" value="10"></div>
         <div><label>有效期（天）<span class="muted">0=永久</span></label><input id="expiresDays" type="number" min="0" max="3650" step="1" value="0"></div>
         <div><label>备注</label><input id="note" type="text" maxlength="200" placeholder="例如：元旦活动 / 补偿"></div>
@@ -93,7 +92,7 @@
   <div class="card">
     <div class="card-head">
       <h2>兑换设置</h2>
-      <p>控制玩家是否可以在商城兑换，以及每个角色最多兑换次数。</p>
+      <p>控制玩家是否可以在商城兑换，以及每个角色最多可兑换的总次数（同一兑换码每个角色只能兑换一次）。</p>
     </div>
     <div class="card-body">
       <div class="grid">
@@ -110,32 +109,32 @@
   <div class="card">
     <div class="card-head">
       <h2>CDK 列表</h2>
-      <p>查看生成记录与兑换情况；未使用的兑换码可以停用或重新启用。</p>
+      <p>查看生成记录与兑换情况；停用后所有角色都不能再兑换，重新启用即可恢复。</p>
     </div>
     <div class="card-body">
       <div class="stats" id="stats"></div>
       <div class="filters">
         <select id="fStatus">
           <option value="">全部状态</option>
-          <option value="unused">未使用</option>
-          <option value="used">已使用</option>
+          <option value="unused">可用</option>
+          <option value="used">已有角色兑换</option>
           <option value="disabled">已停用</option>
           <option value="expired">已过期</option>
         </select>
-        <input id="fQuery" type="text" placeholder="搜索兑换码 / 备注 / 奖励">
+        <input id="fQuery" type="text" placeholder="搜索兑换码 / 备注 / 奖励 / 兑换角色">
         <button class="btn" id="refreshBtn">刷新</button>
         <span class="status" id="listStatus"></span>
       </div>
       <div style="overflow:auto">
         <table>
-          <thead><tr><th>兑换码</th><th>奖励内容</th><th>备注</th><th>状态</th><th>使用角色</th><th>使用时间</th><th>有效期至</th><th>操作</th></tr></thead>
-          <tbody id="codeRows"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+          <thead><tr><th>兑换码</th><th>奖励内容</th><th>备注</th><th>状态</th><th>兑换人数</th><th>最近兑换角色</th><th>最近兑换时间</th><th>有效期至</th><th>操作</th></tr></thead>
+          <tbody id="codeRows"><tr><td colspan="9" class="muted">加载中…</td></tr></tbody>
         </table>
       </div>
     </div>
   </div>
 </div>
 
-<script src="/cdk.js?v=20261226"></script>
+<script src="/cdk.js?v=20261226b"></script>
 </body>
 </html>
