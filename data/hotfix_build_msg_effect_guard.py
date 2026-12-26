@@ -64,9 +64,79 @@ def _stzb_bmsg_make_guard(orig, globals_dict):
     return _stzb_bmsg_safe_get_effect_list
 
 
+# Capture the failing lookup without changing the rendering path.
+def _stzb_bmsg_install_diagnostic(cls):
+    original = getattr(cls, '_showBuildingEffect', None)
+    if not callable(original) or getattr(original, '_stzb_bmsg_diag', False):
+        return
+    code = getattr(original, '__code__', None)
+    if code is None:
+        return
+    import time
+    import json
+    seen = {}
+
+    def show_effect(self, *args, **kwargs):
+        try:
+            return original(self, *args, **kwargs)
+        except AttributeError as exc:
+            try:
+                tb = exc.__traceback__
+                while tb is not None and tb.tb_frame.f_code is not code:
+                    tb = tb.tb_next
+                if (tb is not None and tb.tb_lineno == 2065 and
+                        str(exc) == "'NoneType' object has no attribute 'name'"):
+                    local = tb.tb_frame.f_locals
+                    v = local.get('v')
+                    key = v[0] if isinstance(v, (tuple, list)) and v else None
+                    current = getattr(self, 'm_currentLevel', None)
+                    selected = getattr(self, 'm_selectedAddLevel', None)
+                    show_key = getattr(self, 'm_showBuildLevelID', None)
+                    full = getattr(self, 'm_isFullGraded', None)
+                    target = (current + selected if isinstance(current, int) and
+                              isinstance(selected, int) else None)
+                    data = {
+                        'line': tb.tb_lineno,
+                        'missing': 'CfgData.getTbCfgBuildEffect(key)',
+                        'build_id': getattr(self, 'm_buildID', None),
+                        'current_level': current,
+                        'selected_add_level': selected,
+                        'requested_target_level': target,
+                        'full_graded': full,
+                        'show_cost_key': show_key,
+                        'city_type': local.get('cityType'),
+                        'effect_query_key': key,
+                        'effect_index': local.get('k'),
+                    }
+                    body = json.dumps(data, ensure_ascii=True, separators=(',', ':'))
+                    fingerprint = body
+                    now = time.monotonic()
+                    if now - seen.get(fingerprint, -1000) >= 30:
+                        sender = globals().get('_cp_send')
+                        if callable(sender):
+                            sent = sender('BUILD_DIAG', body)
+                        else:
+                            report = globals().get('_stzb_report')
+                            sent = callable(report)
+                            if sent:
+                                report('BUILD_DIAG', body)
+                        if sent:
+                            if len(seen) >= 32 and fingerprint not in seen:
+                                del seen[next(iter(seen))]
+                            seen[fingerprint] = now
+            except Exception:
+                pass
+            raise
+
+    show_effect._stzb_bmsg_diag = True
+    cls._showBuildingEffect = show_effect
+
+
 def _stzb_bmsg_wrap(mod):
     try:
         cls = getattr(mod, 'BuildMsgUI', None)
+        if cls is not None:
+            _stzb_bmsg_install_diagnostic(cls)
         if cls is None or getattr(cls, '_stzb_bmsg_effect_guard', False):
             return False
         orig = getattr(cls, '_getEffectList', None)
