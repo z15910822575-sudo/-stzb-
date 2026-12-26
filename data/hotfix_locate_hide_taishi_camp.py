@@ -125,10 +125,12 @@ def _stzb_lh_filter_wids(wids):
 def _stzb_lh_filter_items(items):
     if not items or not isinstance(items, list):
         return items
+    my_uid = _stzb_lh_my_uid()
+    if my_uid <= 0:
+        return items
     wc = _stzb_lh_wc_map()
     if not wc:
         return items
-    my_uid = _stzb_lh_my_uid()
     out = []
     dropped = []
     for it in items:
@@ -143,12 +145,13 @@ def _stzb_lh_filter_items(items):
                     row = wc.get(str(w))
             except Exception:
                 row = None
-        if _stzb_lh_is_enemy_camp_row(row, my_uid):
+        # 定位-建筑页只显示自己的建筑：world_city 中能查到归属行且归属人非自己的一律剔除
+        if row is not None and _stzb_lh_field(row, 'userid') != my_uid:
             dropped.append(w)
         else:
             out.append(it)
     if dropped:
-        _stzb_lh_rep('getAllBuildList drop=%d sample=%s' % (len(dropped), str(dropped[:4])[:120]))
+        _stzb_lh_rep('own-only drop=%d sample=%s my=%s' % (len(dropped), str(dropped[:4])[:120], my_uid))
     return out
 
 def _stzb_lh_install_once():
