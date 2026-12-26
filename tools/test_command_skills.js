@@ -335,6 +335,41 @@ try {
     assert.ok(mag.length >= 4, 'strategy events=' + mag.length);
     assert.ok(!r.unsupportedEffects.some((x) => x.startsWith('200080:151')));
   });
+  t('云梯/毁墙冲突：同队指挥攻城加成数值替换，只保留最高且不回落', () => {
+    const make = (skillA, lvA, skillB, lvB) => {
+      Math.random = () => 0.01;
+      const A = B.sideStats([
+        hero(1, [{ id: skillA, level: lvA }], 'middle', 100500), // 速度 65.38，先行动（步兵）
+        hero(3, [{ id: skillB, level: lvB }], 'base', 100503),   // 速度 36，后行动（步兵）
+      ], 0, 100);
+      return B.simulate(A, B.sideStats([hero(2, 100741)], 0, 100), { maxRounds: 1 });
+    };
+    const attrs = (r) => r.preBattle.a.filter((e) => e.kind === 'attribute' && e.eid === 105 && [200663, 200188].includes(e.skillId));
+    // 弱云梯先放、强云梯后放：强云梯替换弱云梯，最终按强者生效（2 个步兵目标各 2 条属性行）
+    const weakFirst = attrs(make(200663, 1, 200663, 10));
+    assert.ok(weakFirst.length === 4, '弱先强后属性行=' + weakFirst.length);
+    const weakAmt = weakFirst[0].amount;
+    const last = weakFirst.slice(-2);
+    assert.ok(last.every((e) => Math.abs(e.amount - last[0].amount) < 1e-6 && e.amount > weakAmt), '后放强者应替换弱者');
+    assert.ok(last.every((e) => e.after < e.before + e.amount && e.after > e.before), '替换后应按强者数值重新计算');
+    // 强云梯先放、弱云梯后放：弱者冲突失效，不再覆盖强者，也不再输出属性行
+    const strongFirst = attrs(make(200663, 10, 200663, 1));
+    assert.strictEqual(strongFirst.length, 2, '强先弱后只应保留强者的 2 条属性行，实际 ' + strongFirst.length);
+    assert.ok(strongFirst.every((e) => Math.abs(e.after - (e.before + e.amount)) < 1e-6 && e.amount > weakAmt), '最终攻城值应为强者数值且不回落');
+    // 毁墙与云梯同样冲突，取高者
+    const mixed = attrs(make(200188, 10, 200663, 1));
+    assert.strictEqual(mixed.length, 2, '毁墙+云梯只应生效一个，实际 ' + mixed.length);
+    assert.ok(mixed.every((e) => e.after > e.before), '攻城属性应提高');
+    // 单云梯 + 单冲车（被动）仍可叠加
+    Math.random = () => 0.01;
+    const both = B.sideStats([hero(1, [{ id: 200663, level: 10 }], 'middle', 100500), hero(3, [{ id: 200187, level: 10 }], 'base', 100503)], 0, 100);
+    const rBoth = B.simulate(both, B.sideStats([hero(2, 100741)], 0, 100), { maxRounds: 1 });
+    const ladder = rBoth.preBattle.a.filter((e) => e.kind === 'attribute' && e.eid === 105 && e.skillId === 200663);
+    const charge = rBoth.preBattle.a.find((e) => e.kind === 'attribute' && e.eid === 105 && e.skillId === 200187 && e.target === 3);
+    assert.ok(ladder.length === 2 && charge, '云梯与冲车都应生效');
+    const ladderAt3 = ladder.find((e) => e.target === 3);
+    assert.ok(Math.abs(charge.after - (ladderAt3.after + charge.amount)) < 1e-6, '被动冲车应与指挥云梯叠加');
+  });
 } finally {
   Math.random = origRandom;
 }
