@@ -2,6 +2,7 @@
 /.*
 !/.gitignore
 /data/*
+!data/star_weight.json
 !/data/*.py
 !/data/map/
 /data/map/*
