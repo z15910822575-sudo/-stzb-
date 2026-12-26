@@ -4,6 +4,7 @@
 # icon/name tables only contain the native tiger-talisman entry 98, so bridge
 # presentation lookups back to 98 while the native draw checks keep id 96.
 _STZB_HONGYAN_PACKS = frozenset((518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728))
+_STZB_ZHUZI_PACKS = frozenset((521, 522, 523, 529, 717, 718, 727, 729))
 _STZB_HONGYAN_CURRENCY_LOGGED = set()
 _STZB_HONGYAN_FIVE_LOGGED = set()
 import threading
@@ -95,23 +96,23 @@ def _stzb_hongyan_unlimit(row):
             pack_id = int(row.get('refresh_way_id', 0) or 0)
         else:
             pack_id = int(getattr(row, 'refresh_way_id', 0) or 0)
-        if pack_id in _STZB_HONGYAN_PACKS:
+        if pack_id in _STZB_HONGYAN_PACKS or pack_id in _STZB_ZHUZI_PACKS:
+            # 红颜/诸子均按四通玉符(96)结算，图标展示仍由 96→98 桥接显示虎符。
             _stzb_hongyan_set_price_currency(row, pack_id)
-            # CardSummonData treats total_count <= 0 as unlimited.
-            if isinstance(row, dict):
-                row['total_count'] = 0
-            else:
-                row.total_count = 0
-            if pack_id == 520:
-                is_dict = isinstance(row, dict)
-                (row.__setitem__('refresh_n', 5) if is_dict else setattr(row, 'refresh_n', 5))
-                (row.__setitem__('refresh_cost_n', [[96, 1990]]) if is_dict else setattr(row, 'refresh_cost_n', [[96, 1990]]))
-                if pack_id not in _STZB_HONGYAN_FIVE_LOGGED:
-                    _STZB_HONGYAN_FIVE_LOGGED.add(pack_id)
-                    try:
-                        _stzb_report('HY5', 'pack=520 five-draw config set')
-                    except Exception:
-                        pass
+            is_dict = isinstance(row, dict)
+            if pack_id in _STZB_HONGYAN_PACKS:
+                # CardSummonData treats total_count <= 0 as unlimited.
+                (row.__setitem__('total_count', 0) if is_dict else setattr(row, 'total_count', 0))
+            # 五连：红颜/诸子全系列补 refresh_n + refresh_cost_n（单抽价不变）。
+            five_cost = [[96, 1990]]
+            (row.__setitem__('refresh_n', 5) if is_dict else setattr(row, 'refresh_n', 5))
+            (row.__setitem__('refresh_cost_n', five_cost) if is_dict else setattr(row, 'refresh_cost_n', five_cost))
+            if pack_id not in _STZB_HONGYAN_FIVE_LOGGED:
+                _STZB_HONGYAN_FIVE_LOGGED.add(pack_id)
+                try:
+                    _stzb_report('HY5', 'pack=%s five-draw config set' % pack_id)
+                except Exception:
+                    pass
     except Exception as exc:
         print('[HONGYAN] config update failed', repr(exc))
     return row
@@ -287,7 +288,7 @@ def _stzb_hongyan_patch_judge(CardOpRequest, CardSummonData, CfgData, UserData):
     def wrapped(self, summonCfgID, summonUID, summonOpType, *args, **kwargs):
         row = CfgData.getTbCfgCardExtract(summonCfgID)
         pack_id = int(getattr(row, 'refresh_way_id', 0) or 0) if row else 0
-        if pack_id not in _STZB_HONGYAN_PACKS:
+        if pack_id not in _STZB_HONGYAN_PACKS and pack_id not in _STZB_ZHUZI_PACKS:
             return original(self, summonCfgID, summonUID, summonOpType, *args, **kwargs)
         try:
             single = summonOpType == CardOpRequest.SUMMON_OP_TYPE_SINGLE
