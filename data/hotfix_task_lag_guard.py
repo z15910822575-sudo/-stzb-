@@ -280,6 +280,58 @@ def _stzb_install_facility_guard():
         pass
 
 
+def _stzb_install_power_city_guard():
+    # This panel has its own comparator, independent of LandData.sortUserCityList.
+    # Wait for the UI module to load normally, including after a scene change.
+    import sys
+    module = sys.modules.get('main.user_power.user_power_item_city')
+    panel = getattr(module, 'UserPowerItemCity', None)
+    if panel is None or getattr(panel, '_stzb_power_city_guard', False):
+        return
+    descriptor = vars(panel).get('_sortRule')
+    hp_change = getattr(panel, '_onHeroHpChange', None)
+    if not isinstance(descriptor, classmethod) or not callable(hp_change):
+        return
+    rule = descriptor.__func__
+
+    def missing_time_order(exc):
+        # Native city type, army slots and building levels have already
+        # tied. Only the final build_time comparison may lack a city row.
+        if str(exc) != "'NoneType' object has no attribute 'build_time'":
+            return None
+        trace = exc.__traceback__.tb_next
+        if trace is None or trace.tb_next is not None or trace.tb_frame.f_code is not rule.__code__:
+            return None
+        rows = trace.tb_frame.f_locals
+        if 'userCityDataA' not in rows or 'userCityDataB' not in rows:
+            return None
+        a_missing = rows['userCityDataA'] is None
+        b_missing = rows['userCityDataB'] is None
+        if a_missing or b_missing:
+            # Keep both entries. Unknown times follow known times, in input order.
+            return int(a_missing) - int(b_missing)
+
+    def sort_rule(cls, wid_a, wid_b):
+        try:
+            return rule(cls, wid_a, wid_b)
+        except AttributeError as exc:
+            fallback = missing_time_order(exc)
+            if fallback is None:
+                raise
+            _stzb_tl_rep('TASKFIX', 'power city missing build time')
+            return fallback
+
+    def on_hp_change(self, *args, **kwargs):
+        # The initial full reload populates soldier counts once the list exists.
+        if getattr(self, 'm_dataList', False) is None:
+            return
+        return hp_change(self, *args, **kwargs)
+
+    panel._sortRule = classmethod(sort_rule)
+    panel._onHeroHpChange = on_hp_change
+    panel._stzb_power_city_guard = True
+
+
 def _stzb_install_task_ui():
     try:
         import game3d
@@ -391,6 +443,10 @@ _STZB_MAP_KEEPALIVE = {'started': False}
 def _stzb_map_guard_keepalive():
     _stzb_install_facility_guard()
     try:
+        _stzb_install_power_city_guard()
+    except Exception:
+        pass
+    try:
         _stzb_install_build_level_guard()
     except Exception:
         pass
@@ -413,6 +469,10 @@ def _stzb_start_map_keepalive():
 
 def _stzb_task_lag_tick(attempt=0):
     _stzb_install_facility_guard()
+    try:
+        _stzb_install_power_city_guard()
+    except Exception:
+        pass
     ok_build = _stzb_install_build_level_guard()
     ok_army = _stzb_install_army_move_guard()
     ok_ui = _stzb_install_task_ui()

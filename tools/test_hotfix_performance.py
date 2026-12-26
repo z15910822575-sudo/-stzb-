@@ -1,4 +1,5 @@
 """Run the client guards with fake Cocos nodes, timers and telemetry. No live I/O."""
+from functools import cmp_to_key
 from pathlib import Path
 import queue
 import sys
@@ -139,6 +140,73 @@ class MapTests(unittest.TestCase):
         for fn in list(self.scheduled):
             fn()
         self.assertEqual(len(self.scheduled), 32)
+
+
+class PowerCityTests(unittest.TestCase):
+    def setUp(self):
+        class Panel:
+            rows = {1: SimpleNamespace(build_time=20), 2: SimpleNamespace(build_time=10)}
+            priority = {}
+            m_dataList = None
+
+            @classmethod
+            def _sortRule(cls, wid_a, wid_b):
+                rank = cls.priority.get(wid_a, 0) - cls.priority.get(wid_b, 0)
+                if rank:
+                    return rank
+                userCityDataA = cls.rows.get(wid_a)
+                userCityDataB = cls.rows.get(wid_b)
+                return userCityDataA.build_time - userCityDataB.build_time or wid_b - wid_a
+
+            def reload(self):
+                self.m_dataList = sorted([4, 1, 3, 2], key=cmp_to_key(self._sortRule))
+
+            def _onHeroHpChange(self, heroList):
+                return [city for city in heroList if city in self.m_dataList]
+
+        self.panel = Panel()
+        self.reports = []
+        ns = {'_cp_send': lambda *args: self.reports.append(args)}
+        exec(source('data/hotfix_task_lag_guard.py').rsplit('_stzb_task_lag_tick(0)', 1)[0], ns)
+        self.install = ns['_stzb_install_power_city_guard']
+        module = SimpleNamespace(UserPowerItemCity=Panel)
+        modules = patch.dict(sys.modules, {'main.user_power.user_power_item_city': module})
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def test_partial_list_then_hp_events_and_complete_reload(self):
+        panel = self.panel
+        with self.assertRaisesRegex(AttributeError, 'build_time'):
+            panel.reload()
+        with self.assertRaisesRegex(TypeError, 'not iterable'):
+            panel._onHeroHpChange([1])
+        self.install()
+        first = panel._sortRule
+        self.install()
+        self.assertEqual(first, panel._sortRule)
+        self.assertIsNone(panel._onHeroHpChange([1]))
+        panel.reload()
+        self.assertEqual(panel.m_dataList, [2, 1, 4, 3])
+        self.assertEqual(panel._onHeroHpChange(heroList=[1, 4, 9]), [1, 4])
+        self.assertEqual(len(self.reports), 1)
+        panel.rows.update({3: SimpleNamespace(build_time=1), 4: SimpleNamespace(build_time=20)})
+        panel.reload()
+        self.assertEqual(panel.m_dataList, [3, 2, 4, 1])
+
+    def test_native_priority_subclasses_and_unrelated_errors(self):
+        panel = self.panel
+        self.install()
+        panel.priority[3] = -10
+        panel.reload()
+        self.assertEqual(panel.m_dataList, [3, 2, 1, 4])
+        child = type('Child', (type(panel),), {'priority': {1: -8}})
+        self.assertEqual(child._sortRule(1, 2), -8)
+        panel.rows[1] = object()
+        with self.assertRaisesRegex(AttributeError, 'build_time'):
+            panel._sortRule(1, 2)
+        panel.m_dataList = 1
+        with self.assertRaises(TypeError):
+            panel._onHeroHpChange([2])
 
 
 class RecruitTests(unittest.TestCase):
