@@ -89,7 +89,7 @@ test('阵亡后不复叠；死亡来源不跨战斗，未携带嬴政无增益',
   const t = setup(); t.auras[0].owner.troops = 0;
   t.recordSuccess(1, 'active'); t.endRound(); assert.equal(t.auras[0].stacks, 0);
   const next = setup(); assert.equal(next.auras[0].stacks, 0); assert.equal(next.auras[0].edict, false);
-  const plain = new Trial([hero('a')], [hero('b')]);
+  const plain = new Trial([hero('a', 'base')], [hero('b', 'base')]);
   assert.equal(plain.damage(0, plain.sides[0][0], plain.sides[1][0], 100, 'normal'), 100);
 });
 test('完整八回合实际发动、叠层和帝诏事件可追溯', () => {
@@ -100,4 +100,35 @@ test('完整八回合实际发动、叠层和帝诏事件可追溯', () => {
   assert.equal(result.rounds, 8); assert.equal(result.auras[0].stacks, 6);
   assert.equal(result.events.find(e => e.type === '帝诏').round, 1);
 });
+
+test('战法等级成长：1级保持原值，10级发动保底44%、首伤减48%、六层减伤69%/增伤57%、穿透48%', () => {
+  const setupLv = lv => {
+    const y = createYingzheng(); y.skillLevel = lv;
+    return new Trial([hero('ally'), y, hero('base', 'base')],
+      [hero('enemy'), hero('enemy2', 'middle'), hero('enemy3', 'base')], { random: () => 0 });
+  };
+  const t10 = setupLv(10);
+  const h = t10.sides[0][0];
+  h.probMultiplier = 0;
+  assert.ok(Math.abs(t10.probability(0, h, { type: 'active', prob: 0.1 }) - 0.44) < 1e-9);
+  assert.ok(Math.abs(t10.probability(0, h, { type: 'pursuit', prob: 0.1 }) - 0.44) < 1e-9);
+
+  const first = setupLv(10);
+  const attacker = first.sides[1][0];
+  assert.equal(first.damage(1, first.sides[1][0], first.sides[0][0], 100, 'normal'), 52);
+  assert.equal(first.damage(1, first.sides[1][0], first.sides[0][0], 100, 'normal'), 100);
+  first.sides[1][0].troops = 10000;
+
+  const stacks = setupLv(10); stacks.auras[0].stacks = 6;
+  stacks.auras[0].firstHits = new Set(stacks.sides[0].map(x => x.id));
+  assert.ok(Math.abs(stacks.damage(1, stacks.sides[1][0], stacks.sides[0][0], 1000, 'active') - 310) <= 1);
+  assert.ok(Math.abs(stacks.damage(0, stacks.sides[0][0], stacks.sides[1][0], 1000, 'normal') - 1570) <= 1);
+
+  const pierce = setupLv(10); pierce.auras[0].edict = true;
+  const target = pierce.sides[1][0]; target.damageReduction = 0.5;
+  assert.ok(Math.abs(pierce.damage(0, pierce.sides[0][0], target, 1000, 'active') - 740) <= 1);
+  const ally = pierce.sides[0][0]; ally.troops = 5000; ally.wounded = 5000; ally.healReduction = 0.5;
+  assert.ok(Math.abs(pierce.heal(0, ally, 1000) - 740) <= 1);
+});
+
 console.log(`RESULT ${passed} passed`);

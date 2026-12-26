@@ -1,0 +1,48 @@
+{
+  "yingzheng": {
+    "id": "custom.yingzheng",
+    "clientHeroId": 100999,
+    "clientSkillId": 599999,
+    "clientBuild": "yingzheng-v1",
+    "name": "嬴政",
+    "stars": 5,
+    "faction": "群",
+    "title": "千古一帝",
+    "edition": "XP限定",
+    "cost": 3.5,
+    "position": "middle",
+    "troopType": "步",
+    "range": 3,
+    "base": {
+      "atk": 90,
+      "def": 110,
+      "int": 100,
+      "spd": 15
+    },
+    "growth": {
+      "atk": 1.8,
+      "def": 2.8,
+      "int": 2.3,
+      "spd": 0.25
+    },
+    "skill": {
+      "id": "custom.tianxiaguiyi",
+      "name": "天下归一",
+      "type": "command",
+      "probabilityFloor": 0.35,
+      "firstHitReduction": 0.3,
+      "maxStacks": 6,
+      "enemySkillReductionPerStack": 0.07,
+      "allyDamagePerStack": 0.05,
+      "edictProbabilityMultiplier": 0.5,
+      "reductionIgnoreRatio": 0.3,
+      "levelScaling": {
+        "probabilityFloor": 0.01,
+        "firstHitReduction": 0.02,
+        "enemySkillReductionPerStack": 0.005,
+        "allyDamagePerStack": 0.005,
+        "reductionIgnoreRatio": 0.02
+      }
+    }
+  }
+}
