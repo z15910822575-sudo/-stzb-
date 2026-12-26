@@ -11,6 +11,7 @@ if(!process.env.CITY_TEST_CHILD) {
     process.exitCode=r.status??1;
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 } else {
+  process.env.STZB_DISABLE_DB='1';
   const w=require('../lib/world'), cs=require('../lib/city-siege'), schema=require('../lib/schema99991');
   const chars=w.allChars(); for(const k of Object.keys(chars))delete chars[k];
   const lands=w.lands(); for(const k of Object.keys(lands))delete lands[k];
