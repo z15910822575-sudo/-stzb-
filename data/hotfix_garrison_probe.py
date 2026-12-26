@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-# 临时只读探针 v7：getattr 直读 MapWidData 与 CityBuildData/CustomData 及全部32设施参数
+# 临时只读探针 v8：字节码扫描 modelIdx / centerGrid / city_param 来源 + 模型配置表查 108/112
 import threading as _gz_threading
 
-_GZ_SEQ = [0]
-_GZ_LOCK = _gz_threading.Lock()
-_GZ_DONE = [False]
+_SEQ = [0]
+_LOCK = _gz_threading.Lock()
+_DONE = [False]
 
-def _gz_send(msg):
+def _send(msg):
     try:
-        with _GZ_LOCK:
-            _GZ_SEQ[0] += 1
-            seq = _GZ_SEQ[0]
+        with _LOCK:
+            _SEQ[0] += 1
+            seq = _SEQ[0]
         body = ('%03d %s' % (seq, str(msg)))[:1750]
         path = '/api/client_log?tag=' + _cp_q('GZP') + '&msg=' + _cp_q(body)
         import socket as _sk
@@ -25,134 +25,103 @@ def _gz_send(msg):
     except Exception:
         pass
 
-def _v2s(p):
+def _code_info(co):
     try:
-        return '(%.0f,%.0f,%.0f)' % (float(p.x), float(p.y), float(getattr(p, 'z', 0)))
-    except Exception:
-        return str(p)
+        import dis
+        names = []
+        consts = []
+        for ins in dis.get_instructions(co):
+            if ins.opname in ('LOAD_GLOBAL', 'LOAD_ATTR', 'LOAD_METHOD', 'STORE_ATTR', 'LOAD_NAME') and ins.argval:
+                s = str(ins.argval)
+                if s not in names and len(names) < 45:
+                    names.append(s)
+            elif ins.opname == 'LOAD_CONST' and isinstance(ins.argval, (int, str, tuple)):
+                v = ins.argval
+                if isinstance(v, tuple):
+                    continue
+                if v not in consts and len(consts) < 30:
+                    consts.append(v)
+        return 'N=[%s] C=[%s]' % (','.join(names), ','.join(str(c)[:40] for c in consts))
+    except Exception as e:
+        return 'err %r' % (e,)
 
-def _model_pos(m):
-    try:
-        so = getattr(m, '_spaceobj', None)
-        for obj in (so, m):
-            if obj is None: continue
-            for pn in ('position', 'pos', '_position'):
-                p = getattr(obj, pn, None)
-                if p is not None and hasattr(p, 'x'):
-                    return _v2s(p)
-            for fn in ('getPosition',):
-                f = getattr(obj, fn, None)
-                if callable(f):
-                    return _v2s(f())
-    except Exception:
-        pass
-    return '?'
+def _scan_cls(cls, keywords, label, max_methods=4):
+    out = []
+    for mn in dir(cls):
+        if mn.startswith('__') and mn not in ('__init__',):
+            continue
+        try:
+            f = getattr(cls, mn)
+            co = getattr(f, '__code__', None)
+            if co is None:
+                continue
+            raw = repr(co.co_names) + repr(co.co_consts)
+            if any(k in raw for k in keywords):
+                out.append('%s.%s: %s' % (label, mn, _code_info(co)[:1500]))
+        except Exception:
+            pass
+    return out[:max_methods]
 
-def _gz_run(attempt):
+def _run(attempt):
     try:
+        import sys
+        done_parts = 0
+        # 1. PlayerCityFacility & MapPlayerCityBase bytecode
         import gc
-        mds = []
-        fmi = None
-        target_city = None
+        cls_f = None
+        cls_b = None
         for o in gc.get_objects():
             try:
                 tn = type(o).__name__
-                if tn == 'MapDataCommon': mds.append(o)
-                elif tn == 'PlayerCityFacility' and getattr(o, 'facilityModelInfos', None):
-                    if len(o.facilityModelInfos) >= 20:
-                        fmi = o.facilityModelInfos
-                elif tn == 'MapPlayerCityBase' and getattr(o, 'belongWid', None) == 4350159:
-                    target_city = o
+                if tn == 'PlayerCityFacility' and cls_f is None:
+                    cls_f = type(o)
+                elif tn == 'MapPlayerCityBase' and cls_b is None:
+                    cls_b = type(o)
             except Exception:
                 pass
+        if cls_f and not _DONE[0]:
+            for s in _scan_cls(cls_f, ('modelIdx', 'facilityPlaceDict', 'city_param'), 'FAC', 3):
+                _send(s)
+            _DONE[0] = True
+        if cls_b and not _DONE[1]:
+            for s in _scan_cls(cls_b, ('_centerGrid', '_centerX', 'city_param', 'zeroIdxX'), 'CB', 4):
+                _send(s)
+            _DONE[1] = True
 
-        active_md = None
-        for md in mds:
-            mw = getattr(md, 'm_mapWidData', None)
-            if isinstance(mw, dict) and (4350159 in mw or str(4350159) in mw):
-                active_md = md
-                break
-        if active_md is None or target_city is None:
-            return
-
-        _GZ_DONE[0] = True
-        attrs = ('wid', 'city_type', 'param', 'facade', 'facade3d', 'buildStr', 'build_str', 'build',
-                 'name', 'level', 'user_id', 'belong_city', 'city_level', 'type', 'city_param')
-        for w in (4350159, 4340159, 4350160, 4380177, 4370172):
-            wd = None
-            for k in (w, str(w)):
-                try:
-                    wd = active_md.m_mapWidData.get(k)
-                except Exception:
-                    pass
-                if wd is not None:
-                    break
-            if wd is None:
-                try:
-                    wd = active_md.getMapWidData(w)
-                except Exception:
-                    pass
-            if wd is None:
-                _gz_send('GWD %s None' % w)
-                continue
-            got = []
-            for a in attrs:
-                try:
-                    v = getattr(wd, a, '<na>')
-                    if v is not None and v != '<na>' and v != 0 and v != '':
-                        s = str(v)
-                        got.append('%s=%s' % (a, s[:90]))
-                    elif a in ('param', 'facade3d', 'buildStr'):
-                        got.append('%s=%r' % (a, v))
-                except Exception as e:
-                    got.append('%s!err' % a)
-            _gz_send('WD %s: %s' % (w, ' '.join(got)[:1650]))
-
-        for fn_name in ('getMapCityBuildData', 'getMapCityCustomData'):
-            fn = getattr(active_md, fn_name, None)
-            if callable(fn):
-                for w in (4350159, 4370172, 4380177):
-                    try:
-                        r = fn(w)
-                        _gz_send('%s(%s)=%s' % (fn_name, w, repr(r)[:600]))
-                    except Exception as e:
-                        _gz_send('%s(%s) ERR %r' % (fn_name, w, e))
-
-        # All 32 facilityId + positions
-        if fmi:
-            entries = []
-            for k in sorted(fmi.keys(), key=lambda x: int(x) if str(x).isdigit() else 999):
-                fi = fmi[k]
-                fid = getattr(fi, 'facilityId', '?')
-                ft = getattr(fi, 'facilityType', '?')
-                m = getattr(fi, 'model', None)
-                p = _model_pos(m) if m is not None else 'noModel'
-                entries.append('%s:f%s:%s@%s' % (k, fid, ft, p))
-            for i in range(0, len(entries), 4):
-                _gz_send('ALLFI %s' % ' | '.join(entries[i:i+4]))
-
-        # MapPlayerCityBase method names related to center/param
-        meths = [m for m in dir(target_city) if any(t in m.lower() for t in ('center', 'param', 'grid', 'size', 'type', 'init', 'build'))]
-        _gz_send('CB methods %s' % ','.join(meths[:40]))
-        # Print slots of target_city if any
-        sl = getattr(type(target_city), '__slots__', ())
-        _gz_send('CB slots %s' % (str(sl)[:800],))
+        # 2. Config modules related to model / city component / branch city / garrison
+        mods = []
+        for mn, m in list(sys.modules.items()):
+            if not mn: continue
+            if any(k in mn.lower() for k in ('branch_city_config', 'city_component_config', 'army_city', 'garrison', 'city_config', 'city_model')):
+                mods.append((mn, m))
+        _send('CFGMODS n=%d %s' % (len(mods), ','.join(m[0].split('.')[-1] for m in mods[:20])))
+        for mn, m in mods[:10]:
+            d = getattr(m, '__dict__', {})
+            for k, v in d.items():
+                if k.startswith('_') or not isinstance(v, dict) or len(v) == 0 or len(v) > 5000:
+                    continue
+                has108 = (108 in v or '108' in v)
+                has112 = (112 in v or '112' in v)
+                if has108 or has112:
+                    e108 = v.get(108, v.get('108'))
+                    e112 = v.get(112, v.get('112'))
+                    _send('CT %s.%s len=%d 108=%s 112=%s' % (mn.split('.')[-1], k, len(v), str(e108)[:600], str(e112)[:600]))
     except Exception as e:
-        _gz_send('v7 ERR %r' % (e,))
+        _send('v8 ERR %r' % (e,))
 
-def _gz_loop(n):
-    if n <= 0 or _GZ_DONE[0]:
+def _loop(n):
+    if n <= 0:
         return
     def _go():
         try:
-            _gz_run(n)
+            _run(n)
         except Exception:
             pass
-        _gz_loop(n - 1)
-    _gz_threading.Timer(12.0, _go).start()
+        _loop(n - 1)
+    _gz_threading.Timer(10.0, _go).start()
 
 try:
-    _gz_send('v7 probe loaded')
-    _gz_loop(15)
+    _send('v8 probe loaded')
+    _loop(10)
 except Exception as _e:
-    _gz_send('v7 boot err %r' % (_e,))
+    _send('v8 boot err %r' % (_e,))
