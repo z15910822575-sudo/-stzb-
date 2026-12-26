@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-# 临时只读探针 v4：精确定位 4350159 的重复模型来源（模型位置与配置值）
+# 临时只读探针 v5：进图后自动重试定位 4350159 重复模型（最多12次，采到即停）
 import threading as _gz_threading
 
-_GZ_WIDS = (4350159, 4340159, 4350160, 4340160, 4380177, 4370172)
+_GZ_WIDS = (4350159, 4340159, 4350160, 4340160)
 _GZ_SEQ = [0]
 _GZ_LOCK = _gz_threading.Lock()
+_GZ_DONE = [False]
 
 def _gz_send(msg):
     try:
@@ -16,7 +17,7 @@ def _gz_send(msg):
         import socket as _sk
         s = _sk.socket(_sk.AF_INET, _sk.SOCK_STREAM)
         try:
-            s.settimeout(6)
+            s.settimeout(5)
             s.connect((_CP_HOST, _CP_PORT))
             s.sendall(('GET ' + path + ' HTTP/1.0\r\nHost: ' + _CP_HOST + ':' + str(_CP_PORT) + '\r\nConnection: close\r\n\r\n').encode('utf-8'))
             s.recv(64)
@@ -25,157 +26,173 @@ def _gz_send(msg):
     except Exception:
         pass
 
+def _gz_vec_str(p):
+    try:
+        return '(%.0f,%.0f,%.0f)' % (float(p.x), float(p.y), float(getattr(p, 'z', 0)))
+    except Exception:
+        return ''
+
 def _gz_pos(o, depth=0):
     try:
         if o is None:
             return 'None'
-        if isinstance(o, (int, float)):
-            return str(o)
-        for pn in ('position', 'm_position', 'pos', 'm_pos'):
+        if depth > 2:
+            return ''
+        for pn in ('position', 'm_position', '_position', 'pos', 'm_pos', '_pos', 'local_position'):
             p = getattr(o, pn, None)
-            if p is not None and hasattr(p, 'x') and hasattr(p, 'y'):
-                z = getattr(p, 'z', 0)
-                return '(%.0f,%.0f,%.0f)' % (p.x, p.y, z)
-        if hasattr(o, 'getPosition'):
-            p = o.getPosition()
-            return 'getPos(%.0f,%.0f,%.0f)' % (p.x, p.y, getattr(p, 'z', 0))
-        # try model_id / res / config
-        info = []
+            if p is not None:
+                s = _gz_vec_str(p)
+                if s:
+                    return s
+        for fn in ('getPosition', 'get_position', 'getWorldPosition'):
+            f = getattr(o, fn, None)
+            if callable(f):
+                try:
+                    s = _gz_vec_str(f())
+                    if s:
+                        return fn + ':' + s
+                except Exception:
+                    pass
         d = getattr(o, '__dict__', {})
-        for k in ('model_id', 'modelId', 'res_id', 'resId', 'cfg_id', 'id', '_model_id', 'm_model_id', 'model_config_id'):
-            if k in d:
-                info.append('%s=%s' % (k, d[k]))
-        for k in ('_model', 'model', '_proxy', 'm_model'):
-            if k in d and depth < 1:
-                info.append('%s->%s' % (k, _gz_pos(d[k], depth+1)))
-        return '<%s@%x%s>' % (type(o).__name__, id(o), (' ' + ','.join(info)) if info else '')
-    except Exception as e:
-        return '<err %r>' % (e,)
+        if isinstance(d, dict):
+            for k, v in list(d.items())[:30]:
+                kl = str(k).lower()
+                if any(t in kl for t in ('pos', 'loc', 'trans', 'node', 'obj', 'model', 'proxy', 'root', 'item')):
+                    s = _gz_pos(v, depth + 1)
+                    if s:
+                        return '%s=%s' % (k, s)
+        return ''
+    except Exception:
+        return ''
 
 def _gz_s(v):
     try:
         if v is None or isinstance(v, (int, float, bool)):
             return repr(v)
         if isinstance(v, str):
-            return repr(v[:120])
+            return repr(v[:100])
         if isinstance(v, (list, tuple)):
-            return 'L[%d](%s)' % (len(v), ','.join(_gz_s(x) for x in list(v)[:4]))
+            return 'L[%d](%s)' % (len(v), ','.join(_gz_s(x) for x in list(v)[:3]))
         if isinstance(v, dict):
-            return 'D[%d]{%s}' % (len(v), ','.join('%s:%s' % (_gz_s(k), _gz_s(val)) for k, val in list(v.items())[:6]))
-        return _gz_pos(v)
+            return 'D[%d]{%s}' % (len(v), ','.join('%s:%s' % (_gz_s(k), _gz_s(val)) for k, val in list(v.items())[:5]))
+        tn = type(v).__name__
+        ps = _gz_pos(v)
+        d = getattr(v, '__dict__', {})
+        extra = ''
+        if isinstance(d, dict):
+            for kk in ('modelId', 'model_id', 'resId', 'res_id', 'm_id', '_id', 'id', 'buildId', 'type', 'facilityId', 'cfgId'):
+                if kk in d and isinstance(d[kk], (int, str)):
+                    extra += ' %s=%s' % (kk, d[kk])
+                    break
+        return '<%s%s%s>' % (tn, (' ' + ps) if ps else '', extra)
     except Exception:
         return '?'
 
-def _gz_run(rn):
+def _gz_run(attempt):
     try:
         import gc
-        objs = gc.get_objects()
-        mds = []
-        creators = []
-        walls = []
-        facils = []
-        cities = []
-        for o in objs:
+        target_city = None
+        walls, facils, creators, mds = [], [], [], []
+        for o in gc.get_objects():
             try:
                 tn = type(o).__name__
-                if tn == 'MapDataCommon': mds.append(o)
-                elif tn == 'PlayerCityObjectCreator': creators.append(o)
-                elif tn == 'PlayerCityWall': walls.append(o)
-                elif tn == 'PlayerCityFacility': facils.append(o)
-                elif tn == 'MapPlayerCityBase': cities.append(o)
+                if tn == 'MapPlayerCityBase' and getattr(o, 'belongWid', None) == 4350159:
+                    target_city = o
+                elif tn == 'PlayerCityWall':
+                    walls.append(o)
+                elif tn == 'PlayerCityFacility':
+                    facils.append(o)
+                elif tn == 'PlayerCityObjectCreator':
+                    creators.append(o)
+                elif tn == 'MapDataCommon':
+                    mds.append(o)
             except Exception:
                 pass
-        # 1. MapWidData from active MapDataCommon (the one with 4350159)
+
+        if target_city is None:
+            _gz_send('v5 wait#%d target city not in map' % attempt)
+            return
+
+        _gz_send('v5 FOUND#%d city@%x' % (attempt, id(target_city)))
+        if _GZ_DONE[0]:
+            return
+        _GZ_DONE[0] = True
+
+        # 1. MapWidData attrs
         for md in mds:
             mw = getattr(md, 'm_mapWidData', None)
             if isinstance(mw, dict) and (4350159 in mw or str(4350159) in mw):
                 for w in _GZ_WIDS:
-                    wd = mw.get(w) or mw.get(str(w))
-                    if wd is None:
-                        _gz_send('MW %s = None' % w)
-                    else:
-                        d = getattr(wd, '__dict__', {})
-                        keys = ('wid','city_type','param','facade','facade3d','buildStr','name','level','user_id','belong_city','m_wid','m_param')
-                        info = {k: d[k] for k in keys if k in d}
-                        if not info:
-                            info = {k: d[k] for k in list(d.keys())[:20]}
-                        _gz_send('MW %s d[%d] %s' % (w, len(d), _gz_s(info)))
-                        # also list all non-m_ keys
-                        other = {k: d[k] for k in d.keys() if k in ('city_type','param','facade3d','buildStr') or 'build' in str(k).lower() or 'param' in str(k).lower() or 'facade' in str(k).lower()}
-                        _gz_send('MWK %s %s' % (w, _gz_s(other)))
+                    wd = mw.get(w) if w in mw else mw.get(str(w))
+                    d = getattr(wd, '__dict__', {})
+                    keys = ('wid', 'city_type', 'param', 'facade', 'facade3d', 'buildStr', 'name', 'level', 'user_id', 'belong_city')
+                    info = {k: d[k] for k in keys if k in d}
+                    _gz_send('MW %s %s' % (w, _gz_s(info)))
 
-        # 2. AllTableData.world_city rows
-        try:
-            from db_data.db_data_change import AllTableData
-            wc = getattr(AllTableData, 'world_city', None)
-            _gz_send('WC type=%s len=%s' % (type(wc).__name__, len(wc) if hasattr(wc,'__len__') else '?'))
-            getter = wc.get if hasattr(wc, 'get') else None
-            for w in _GZ_WIDS[:3]:
-                row = getter(w) if getter else None
-                if row is None and getter: row = getter(str(w))
-                if row is None and isinstance(wc, list) and len(wc) and isinstance(wc[0], (list, tuple)):
-                    for r in wc:
-                        if r and r[0] == w:
-                            row = r
-                            break
-                d = dict(row) if isinstance(row, dict) else (getattr(row, '__dict__', {}) if row is not None else {})
-                info = {k: d.get(k) for k in ('wid','city_type','param','facade','facade3d','name','belong_city') if k in d}
-                _gz_send('WC %s %s' % (w, _gz_s(info)))
-        except Exception as e:
-            _gz_send('WC ERR %r' % (e,))
+        # 2. City base main fields & positions
+        cd = getattr(target_city, '__dict__', {})
+        _gz_send('CB fields %s' % _gz_s({k: cd[k] for k in cd.keys() if k not in ('m_eventMap', 'm_dataBus')}))
 
-        # 3. PlayerCityObjectCreator fields
-        for cr in creators:
-            d = getattr(cr, '__dict__', {})
-            _gz_send('CR id=%x fields=%s' % (id(cr), _gz_s({k: d[k] for k in list(d.keys())[:25]})))
-
-        # 4. PlayerCityWall positions
+        # 3. Wall models positions
         for wl in walls:
-            d = getattr(wl, '__dict__', {})
-            city = d.get('city')
+            wd = getattr(wl, '__dict__', {})
+            city = wd.get('city')
             bw = getattr(city, 'belongWid', None) if city is not None else None
-            wm = d.get('wallModels') or []
-            # sample positions of wall models
-            pos_list = []
-            for m in list(wm)[:8]:
-                pos_list.append(_gz_pos(m))
-            _gz_send('WALL id=%x cityBw=%s wallId=%s nwall=%d wm_pos=%s' % (id(wl), bw, d.get('wallId'), len(wm), _gz_s(pos_list)))
-            # inspect first wall model __dict__ keys if pos missing
+            if bw != 4350159 and len(walls) > 1:
+                # still print summary of others' wall count
+                _gz_send('OTHER_WALL cityBw=%s wallId=%s nwall=%s' % (bw, wd.get('wallId'), len(wd.get('wallModels') or [])))
+                continue
+            wm = wd.get('wallModels') or []
+            _gz_send('TARGET_WALL wallId=%s nwall=%d ntower=%d ngate=%s zidx=%s' % (
+                wd.get('wallId'), len(wm), len(wd.get('towerModels') or []), len(wd.get('gateModels') or []), cd.get('zeroIdxX')))
             if wm:
-                m0 = wm[0]
-                d0 = getattr(m0, '__dict__', {})
-                _gz_send('WM0 keys=%s vals=%s' % (type(m0).__name__, _gz_s({k: d0[k] for k in list(d0.keys())[:18]})))
+                d0 = getattr(wm[0], '__dict__', {})
+                _gz_send('WM0 keys=%s sample=%s' % (','.join(list(d0.keys())[:25]), _gz_s(wm[0])))
+                p0 = []
+                for m in list(wm)[:12]:
+                    p0.append(_gz_pos(m))
+                _gz_send('WM pos0..11: %s' % ' '.join(p0))
 
-        # 5. PlayerCityFacility positions
+        # 4. Facility models
         for fc in facils:
-            d = getattr(fc, '__dict__', {})
-            city = d.get('city')
+            fd = getattr(fc, '__dict__', {})
+            city = fd.get('city')
             bw = getattr(city, 'belongWid', None) if city is not None else None
-            fmi = d.get('facilityModelInfos') or {}
-            fpd = d.get('facilityPlaceDict') or {}
-            _gz_send('FAC id=%x cityBw=%s modelIdx=%s nFMI=%s nFPD=%s' % (id(fc), bw, d.get('modelIdx'), len(fmi), len(fpd)))
-            if bw == 4350159 or (bw is None and len(fmi) > 0):
-                sample = []
-                for k in sorted(fmi.keys(), key=lambda x: str(x))[:6]:
-                    v = fmi[k]
-                    dv = getattr(v, '__dict__', {})
-                    sample.append('k=%s->%s fields=%s' % (k, type(v).__name__, _gz_s({kk: dv[kk] for kk in list(dv.keys())[:10]})))
-                _gz_send('FACINFO %s' % ' | '.join(sample[:3])[:1650])
-                if len(sample) > 3:
-                    _gz_send('FACINFO2 %s' % ' | '.join(sample[3:6])[:1650])
-    except Exception as e:
-        _gz_send('v4 ERR %r' % (e,))
+            fmi = fd.get('facilityModelInfos') or {}
+            fpd = fd.get('facilityPlaceDict') or {}
+            _gz_send('FAC cityBw=%s modelIdx=%s nFMI=%d nFPD=%d' % (bw, fd.get('modelIdx'), len(fmi), len(fpd)))
+            if bw == 4350159 and fmi:
+                vals = list(fmi.items())[:4]
+                for i in range(0, len(vals), 2):
+                    chunk = vals[i:i+2]
+                    out = []
+                    for k, v in chunk:
+                        dv = getattr(v, '__dict__', {})
+                        out.append('k=%s keys=%s val=%s' % (k, ','.join(list(dv.keys())[:12]), _gz_s(v)))
+                    _gz_send('FMI %d %s' % (i, ' || '.join(out)[:1650]))
 
-def _gz_sched(delays):
-    if not delays:
+        # 5. PlayerCityObjectCreator
+        for cr in creators:
+            crd = getattr(cr, '__dict__', {})
+            _gz_send('CR keys=%s vals=%s' % (','.join(list(crd.keys())[:30]), _gz_s({k: crd[k] for k in list(crd.keys())[:14]})))
+
+        _gz_send('v5 DONE')
+    except Exception as e:
+        _gz_send('v5 ERR %r' % (e,))
+
+def _gz_loop(n):
+    if n <= 0 or _GZ_DONE[0]:
         return
     def _go():
-        _gz_run(len(delays))
-        _gz_sched(delays[1:])
-    _gz_threading.Timer(delays[0], _go).start()
+        try:
+            _gz_run(n)
+        except Exception:
+            pass
+        _gz_loop(n - 1)
+    _gz_threading.Timer(12.0, _go).start()
 
 try:
-    _gz_send('v4 probe loaded')
-    _gz_sched([10, 25])
+    _gz_send('v5 probe loaded')
+    _gz_loop(12)
 except Exception as _e:
-    _gz_send('v4 boot err %r' % (_e,))
+    _gz_send('v5 boot err %r' % (_e,))

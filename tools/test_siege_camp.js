@@ -39,7 +39,7 @@ try{
  const initial=farm.ensureFarm(leader).cur;
  const r=w.transferArmy(leader.userid,1,leader.armies[0].armyId,spot.wid);
  assert(r.ok,r.error);assert.equal(farm.ensureFarm(leader).cur,initial-1);
- assert.equal(camp.enterCheck(leader,{armyId:999},spot),'camp_one_army');
+ assert.equal(camp.enterCheck(leader,{armyId:999},spot),null,'容量30队规则下允许同一成员多队/继续调动');
  assert.equal(w.arriveMarch(leader,r.army,r.march).ok,true);
  leader.marches=[];assert.equal(r.army.resideWid,spot.wid);assert(w.armyAtFort(leader,r.army));
  assert.equal(camp.setOrder(member,target.wid,true),'permission_denied');
@@ -49,12 +49,15 @@ try{
  assert.equal(camp.settings(leader,spot.wid,r.army.armyId,true,false),null);
  const marches=camp.tick();assert.equal(marches.length,1,'有守军时自动出征');
  const m=marches[0].march;assert.equal(m.targetWid,target.wid);assert.equal(m.lastWid,spot.wid);assert.equal(m.originArmy.lastResideWid,spot.wid);
- assert.equal(camp.enterCheck(leader,{armyId:999},spot),'camp_one_army','出征期间保留营位');
+ assert.equal(camp.enterCheck(leader,{armyId:999},spot),null,'出征期间仍保留营位且容量30队未满');
  const ret=w.beginOriginReturn(leader,r.army,m,target.wid);
  leader.marches=[];w.arriveMarch(leader,r.army,ret);leader.marches=[];
  assert.equal(r.army.resideWid,spot.wid);assert.equal(r.army.state,0);
- assert(r.army.siegeCamp.nextAttackTime>clock,'回营后等待下一次委托');
+ assert(r.army.siegeCamp.nextAttackTime<=clock,'回营后可立即继续委托');
  assert.equal(camp.list(leader,spot.wid)[1][0][45],true);
+ const again=camp.tick();assert.equal(again.length,1,'回营后自动继续委托出征');
+ const backAgain=w.beginOriginReturn(leader,r.army,again[0].march,target.wid);
+ leader.marches=[];w.arriveMarch(leader,r.army,backAgain);leader.marches=[];
  const tp=s.prepare(target,1);
  s.apply(target,1,leader.userid,100,tp,{win:true,waves:[{win:true}],enemyLoss:tp.enemy.soldiers,
   remainingEnemy:{...tp.enemy,waves:[],lineups:[],heroes:[],armyIds:[],soldiers:0},defenderStates:[]},0);
@@ -65,10 +68,15 @@ try{
  const back=w.beginOriginReturn(leader,r.army,cityMarch.march,target.wid);
  leader.marches=[];w.arriveMarch(leader,r.army,back);leader.marches=[];
 
- assert.equal(camp.setOrder(enemy,target.wid,false),'permission_denied');
+ assert.equal(camp.setOrder(enemy,target.wid,false),'camp_not_owned','无己方营垒的敌盟不能操作集结');
  assert.equal(camp.setOrder(leader,target.wid,false),null);clock+=1000;assert.equal(camp.tick().length,0);
- const leave=w.transferArmy(leader.userid,1,r.army.armyId,leader.cityWid);
- assert(leave.ok,leave.error);assert(!r.army.siegeCamp);
- w.arriveMarch(leader,r.army,leave.march);assert.equal(r.army.resideWid,leader.cityWid);
+ const beforeMarches=leader.marches.length;
+ const leave=camp.leave(leader,r.army.armyId);
+ assert(leave.ok,leave.error);assert(!r.army.siegeCamp);assert.equal(r.army.state,0);
+ assert.equal(r.army.resideWid,leader.cityWid);assert.equal(r.army.lastResideWid,leader.cityWid);
+ assert.equal(leader.marches.length,beforeMarches,'离开营垒立即回城不吞队伍、不留返程行军');
+ assert(leader.armies.some(a=>Number(a.armyId)===Number(r.army.armyId)),'离开营垒后队伍仍在');
+ assert.equal(camp.residents(spot,1).length,0,'离开后营垒驻军列表清空');
  console.log('PASS camp ownership, decree, capacity, transfer, officer permissions, delegation, return and leave');
 }finally{Date.now=oldNow;fs.rmSync(tmp,{recursive:true,force:true});}
+process.exit(0);
