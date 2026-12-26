@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 临时只读诊断（专属文件名，不与其它智能体探针共用）：戍城 4350159 渲染器来源
+# 临时只读诊断 v2（专属文件 hotfix_army29_diag.py）：_getPlayerCityClassByWid 分支与 LandData 来源
 import threading as _army29_threading
 
 _ARMY29_SEQ = [0]
@@ -40,18 +40,22 @@ def _army29_toks(co):
             toks.append('=>' + str(av))
         elif op == 'LOAD_CONST' and isinstance(av, (int, str, tuple, type(None))):
             s = repr(av)
-            if len(s) > 26: s = s[:26] + '~'
+            if len(s) > 24: s = s[:24] + '~'
             toks.append(s)
         elif op == 'COMPARE_OP':
             toks.append('==' + str(av))
         elif op.startswith('POP_JUMP_IF_FALSE') or op == 'JUMP_IF_FALSE_OR_POP':
-            toks.append('?F')
+            toks.append('?F->%s' % av)
         elif op.startswith('POP_JUMP_IF_TRUE'):
-            toks.append('?T')
+            toks.append('?T->%s' % av)
+        elif op in ('JUMP_FORWARD', 'JUMP_ABSOLUTE'):
+            toks.append('->%s' % av)
+        elif op == 'RETURN_VALUE':
+            toks.append('RET')
     return ' '.join(toks)
 
 def _army29_send_long(tag, s):
-    for i in range(0, min(len(s), 4500), 1150):
+    for i in range(0, min(len(s), 6000), 1150):
         _army29_send('%s[%d] %s' % (tag, i // 1150, s[i:i+1150]))
 
 def _army29_run():
@@ -71,65 +75,64 @@ def _army29_run():
         return
     _ARMY29_DONE[0] = True
 
-    # 1. Nearby city-like renderers/objects within 2500 units of target center or wid match
-    cx, cz = getattr(target, '_centerX', 0), getattr(target, '_centerZ', 0)
-    near_types = {}
-    other_map_city = []
-    for o in gc.get_objects():
-        try:
-            t = type(o).__name__
-            if t in ('MapPlayerCityBase', 'Map3dBuilding', 'PlayerCityWall', 'PlayerCityFacility', 'MapNpcCityBase', 'MapCityBase'):
-                wid = getattr(o, 'belongWid', getattr(o, 'wid', None))
-                if wid == 4350159:
-                    near_types[t] = near_types.get(t, 0) + 1
-                px = getattr(o, '_centerX', None)
-                pz = getattr(o, '_centerZ', None)
-                if px is not None and pz is not None and abs(px - 139040) < 2500 and abs(pz - 51040) < 2500:
-                    other_map_city.append((t, wid, getattr(o, 'cityType', None), round(px), round(pz)))
-            # Building/facade objects with belong_city or wid
-            if 'Building' in t and 'BuildingUI' not in t:
-                inst = getattr(o, 'instance_data', None)
-                if inst is not None and getattr(inst, 'wid', None) == 4350159:
-                    near_types['Inst:' + t] = near_types.get('Inst:' + t, 0) + 1
-        except Exception:
-            pass
-    _army29_send('near city renderers by wid: %r' % (near_types,))
-    _army29_send('nearby Map*City objs (type,wid,ct,x,z): %r' % (other_map_city[:20],))
+    ctrl = getattr(target, '_ctrl', None)
+    if ctrl is not None:
+        ccls = type(ctrl)
+        _army29_send('ctrl cls=%s' % ccls.__name__)
+        f = getattr(ccls, '_getPlayerCityClassByWid', None)
+        if f and getattr(f, '__code__', None):
+            _army29_send_long('PCLS', _army29_toks(f.__code__))
+        for mn in dir(ccls):
+            if mn.startswith('__'): continue
+            try:
+                mf = getattr(ccls, mn)
+                co = getattr(mf, '__code__', None)
+                if co and '_getPlayerCityClassByWid' in co.co_names:
+                    _army29_send_long('CALLER.' + mn, _army29_toks(co))
+            except Exception:
+                pass
 
-    # 2. MapPlayerCityController / creator logic
-    seen_cls = set()
-    for mn, m in list(sys.modules.items()):
-        if m is None or not any(k in mn.lower() for k in ('city', 'player_city')): continue
-        try:
-            vals = list(vars(m).items())
-        except Exception:
-            continue
-        for k, v in vals:
-            if isinstance(v, type) and id(v) not in seen_cls:
-                seen_cls.add(id(v))
-                for sk, sv in vars(v).items():
-                    if isinstance(sv, types.FunctionType) and sv.__code__:
-                        co = sv.__code__
-                        if 'MapPlayerCityBase' in co.co_names or ('cityObjects' in co.co_names and 'city_type' in co.co_names):
-                            if any(t in co.co_names for t in ('CityTypeDefine', 'MapPlayerCityBase', 'addCity', 'createCity', 'cityType', 'city_type')):
-                                _army29_send_long('CTRL %s.%s' % (v.__name__, sk), _army29_toks(co))
+    # LandData.getWorldCityInfo for 4350159
+    try:
+        wc = None
+        if ctrl is not None:
+            ld = getattr(ctrl, 'instanceData', None)
+            land = getattr(ld, 'LandData', None) if ld is not None else None
+            if land is None:
+                import LandData as _ldmod
+                land = _ldmod
+            wci = land.getWorldCityInfo(4350159)
+            if wci is not None:
+                keys = list(wci.keys()) if isinstance(wci, dict) else [k for k in dir(wci) if not k.startswith('_')]
+                _army29_send('getWorldCityInfo type=%s ct=%r param=%r keys=%s' % (
+                    type(wci).__name__, wci.get('city_type') if isinstance(wci, dict) else getattr(wci, 'city_type', '?'),
+                    wci.get('param') if isinstance(wci, dict) else getattr(wci, 'param', '?'), str(keys)[:500]))
+            else:
+                _army29_send('getWorldCityInfo(4350159) = None')
+    except Exception as e:
+        _army29_send('LandData err %r' % (e,))
 
-    # 3. createFacility branch tokens
+    # MapCityData.isNewBranch(29)
+    for m in list(sys.modules.values()):
+        if m is not None and hasattr(m, 'MapCityData'):
+            mcd = getattr(m, 'MapCityData')
+            try:
+                _army29_send('isNewBranch 29=%r 3=%r' % (mcd.isNewBranch(29), mcd.isNewBranch(3)))
+            except Exception as e:
+                _army29_send('isNewBranch err %r' % (e,))
+            break
+
+    # getCityMansionFacilityCfgId + _createFixedFilledFacility
+    f = getattr(type(target), 'getCityMansionFacilityCfgId', None)
+    if f and getattr(f, '__code__', None):
+        _army29_send_long('B.getCityMansionFacilityCfgId', _army29_toks(f.__code__))
     if fac is not None:
-        cls_f = type(fac)
-        for fn in ('createFacility', 'createFilledFacility', '_createCustomFacility'):
-            f = getattr(cls_f, fn, None)
-            if f and getattr(f, '__code__', None):
-                _army29_send_long('F.' + fn, _army29_toks(f.__code__))
-
-    ea = getattr(target, '_expandArray', None) or []
-    lea = getattr(target, '_localExpandArray', None) or []
-    _army29_send('expand: _expandInfo=%r lea=%dx%s ea=%dx%s NORMAL_WALL_ID_1 check' % (
-        getattr(target, '_expandInfo', None), len(lea), len(lea[0]) if lea and hasattr(lea[0], '__len__') else -1,
-        len(ea), len(ea[0]) if ea and hasattr(ea[0], '__len__') else -1))
+        g = getattr(type(fac), '_createFixedFilledFacility', None)
+        if g and getattr(g, '__code__', None):
+            _army29_send_long('F._createFixedFilledFacility', _army29_toks(g.__code__))
 
 try:
-    for _t in (12.0, 30.0, 55.0):
+    for _t in (12.0, 28.0, 50.0):
         _army29_threading.Timer(_t, _army29_run).start()
 except Exception:
     pass
