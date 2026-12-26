@@ -16,52 +16,10 @@ def _stzb_recruit_no_refresh_install(attempt=0):
         import game3d
         from card_summon.card_summon_tab_list import CardSummonTabList
 
-        # 上报走自带 socket：客户端是 Python3，内置 _stzb_report 的 sendall(str) 会抛 TypeError，
-        # 之前所有探针静默失败（日志里连 installed 都没有）。
-        _UP_HOST = '38.76.211.134'
-        _UP_PORT = 11752
-
-        def _up_q(value):
-            out = []
-            for ch in value:
-                o = ord(ch)
-                if (48 <= o <= 57) or (65 <= o <= 90) or (97 <= o <= 122) or ch in '-_.~':
-                    out.append(ch)
-                else:
-                    for b in ch.encode('utf-8', 'replace'):
-                        out.append('%%%02X' % b)
-            return ''.join(out)
-
+        # 同一热更包的诊断队列负责发送，招募与每帧回调都不等待网络。
         def _rep(text):
-            body = str(text)[:900]
-            tag = 'REC_OPT'
-
-            def _run():
-                try:
-                    import socket as _sk
-                    sock = _sk.socket(_sk.AF_INET, _sk.SOCK_STREAM)
-                    try:
-                        sock.settimeout(5)
-                        sock.connect((_UP_HOST, _UP_PORT))
-                        path = '/api/client_log?tag=' + _up_q(tag) + '&msg=' + _up_q(body)
-                        req = ('GET ' + path + ' HTTP/1.0\r\nHost: ' + _UP_HOST + ':' + str(_UP_PORT) +
-                               '\r\nConnection: close\r\n\r\n').encode('utf-8')
-                        sock.sendall(req)
-                        try:
-                            sock.recv(128)
-                        except Exception:
-                            pass
-                    finally:
-                        try:
-                            sock.close()
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
-
             try:
-                import threading as _th
-                _th.Thread(target=_run).start()
+                _cp_send('REC_OPT', str(text)[:900])
             except Exception:
                 pass
 

@@ -28,6 +28,10 @@ def _stzb_tl_rep(tag, text):
     if len(seen) > 200:
         return
     seen.add(key)
+    sender = globals().get('_cp_send')
+    if callable(sender):
+        sender(tag, text)
+        return
     def _run():
         try:
             import socket as _sk
@@ -186,6 +190,96 @@ def _stzb_install_army_move_guard():
         'map_option_3d_2.common.march_ex.components.component_army_movement', '_move_general',
         '_stzb_army_move_guard', _stzb_make_army_move_wrapper, 'army move guard')
 
+def _stzb_missing_facility_key(exc, owner, wid):
+    # Only the first sprite creation can be retried without duplicating a
+    # registered building. Failed reparenting and unrelated errors must escape.
+    if str(exc) != 'cannot resolve overload function in pycocos_cocos2dx_Node_addChild':
+        return None
+    tb = exc.__traceback__
+    while tb and tb.tb_next:
+        if tb.tb_frame.f_code.co_name == 'addFacilitySprite':
+            frame = tb.tb_next.tb_frame
+            if frame.f_code.co_name != 'popSprite':
+                return None
+            local = frame.f_locals
+            manager = getattr(owner, 'm_spriteMgr', None)
+            if manager is None or local.get('self') is not manager or local.get('tmpSprite', False) is not None:
+                return None
+            caller = tb.tb_frame.f_locals
+            if caller.get('self') is not owner:
+                return None
+            value = caller.get('value')
+            key = local.get('key')
+            if (isinstance(value, dict) and value.get('wid') == wid and
+                    isinstance(key, str) and key and key != 'nil'):
+                return key
+            return None
+        tb = tb.tb_next
+    return None
+
+
+def _stzb_wrap_facility_add(original, map_define):
+    pending = set()
+
+    def addFacility(self, wid, *args, **kwargs):
+        try:
+            return original(self, wid, *args, **kwargs)
+        except RuntimeError as exc:
+            key = _stzb_missing_facility_key(exc, self, wid)
+            centers = getattr(self, 'm_centerWidDict', None)
+            if not key or not isinstance(centers, dict) or wid in centers:
+                raise
+
+        # The dispatcher removes coordinates only after the batch completes.
+        # Leave just this missing decoration unregistered, never pool a blank
+        # node. Re-read the tile once on the game thread after textures load.
+        asset = key.rsplit('/', 1)[-1][:96]
+        _stzb_tl_rep('MAPFIX', 'facility missing asset=%s' % asset)
+        token = (id(self), wid)
+        if token in pending or len(pending) >= 32:
+            return None
+        pending.add(token)
+
+        def retry():
+            try:
+                if getattr(self, 'm_centerWidDict', None) is not centers or wid in centers:
+                    return
+                if (getattr(map_define, 'mapArea', None) is None or
+                        not map_define.isInAreaByCoord(*map_define.getCoordByWid(wid))):
+                    return
+                self.add(wid)
+                status = 'recovered' if wid in centers else 'unavailable'
+                _stzb_tl_rep('MAPFIX', 'facility %s asset=%s' % (status, asset))
+            finally:
+                pending.discard(token)
+
+        try:
+            import game3d
+            game3d.delay_exec(750, retry)
+        except Exception:
+            pending.discard(token)
+            _stzb_tl_rep('MAPFIX', 'facility retry scheduling failed')
+        return None
+
+    addFacility._stzb_facility_guard = True
+    return addFacility
+
+
+def _stzb_install_facility_guard():
+    # Do not force an import of the 2D map during login or in 3D scenes.
+    try:
+        import sys
+        mod = sys.modules.get('map_option.map_terrain.map_facility')
+        cls = getattr(mod, 'MapFacility', None)
+        fn = getattr(cls, 'addFacility', None)
+        if callable(fn) and not getattr(fn, '_stzb_facility_guard', False):
+            define = mod.MapGlobalDefine
+            if callable(define.getCoordByWid) and callable(define.isInAreaByCoord) and callable(cls.add):
+                cls.addFacility = _stzb_wrap_facility_add(fn, define)
+    except Exception:
+        pass
+
+
 def _stzb_install_task_ui():
     try:
         import game3d
@@ -295,6 +389,7 @@ def _stzb_install_task_view():
 _STZB_MAP_KEEPALIVE = {'started': False}
 
 def _stzb_map_guard_keepalive():
+    _stzb_install_facility_guard()
     try:
         _stzb_install_build_level_guard()
     except Exception:
@@ -317,6 +412,7 @@ def _stzb_start_map_keepalive():
     _g.delay_exec(2000, _stzb_map_guard_keepalive)
 
 def _stzb_task_lag_tick(attempt=0):
+    _stzb_install_facility_guard()
     ok_build = _stzb_install_build_level_guard()
     ok_army = _stzb_install_army_move_guard()
     ok_ui = _stzb_install_task_ui()
