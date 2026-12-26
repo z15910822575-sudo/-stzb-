@@ -5,6 +5,7 @@
 # presentation lookups back to 98 while the native draw checks keep id 96.
 _STZB_HONGYAN_PACKS = frozenset((518, 519, 520, 527, 701, 708, 709, 711, 715, 716, 725, 728))
 _STZB_HONGYAN_CURRENCY_LOGGED = set()
+_STZB_HONGYAN_FIVE_LOGGED = set()
 import threading
 _STZB_HONGYAN_JUDGE_SCOPE = threading.local()
 
@@ -101,6 +102,16 @@ def _stzb_hongyan_unlimit(row):
                 row['total_count'] = 0
             else:
                 row.total_count = 0
+            if pack_id == 520:
+                is_dict = isinstance(row, dict)
+                (row.__setitem__('refresh_n', 5) if is_dict else setattr(row, 'refresh_n', 5))
+                (row.__setitem__('refresh_cost_n', [[96, 1990]]) if is_dict else setattr(row, 'refresh_cost_n', [[96, 1990]]))
+                if pack_id not in _STZB_HONGYAN_FIVE_LOGGED:
+                    _STZB_HONGYAN_FIVE_LOGGED.add(pack_id)
+                    try:
+                        _stzb_report('HY5', 'pack=520 five-draw config set')
+                    except Exception:
+                        pass
     except Exception as exc:
         print('[HONGYAN] config update failed', repr(exc))
     return row
