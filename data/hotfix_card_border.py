@@ -77,6 +77,33 @@ def _stzb_border_shop_install(attempt=0):
                     state = 1
                 frames = [x for x in frames if x[0] != 101260]
                 frames.append((101260, state))
+                # 蟠龙三个变体各自独立记录；官方列表按赛季可能显示未开放，
+                # 已有对应卡框记录时应显示为可使用，不能按变体互相顶替。
+                panlong_ids = (110997, 110998, 110999)
+                panlong_states = {}
+                for fid in panlong_ids:
+                    if not cls.hasGotFacadeByCfgId(fid, judge):
+                        continue
+                    if in_army and (cls.isBorderInRotatePool(fid, judge) or cls.isFacadeInRotatePool(fid, judge)):
+                        panlong_states[fid] = 8
+                    elif cur_border == fid:
+                        panlong_states[fid] = 1 if in_army else 0
+                    else:
+                        panlong_states[fid] = 1
+                if panlong_states:
+                    patched = []
+                    seen = set()
+                    for item in frames:
+                        fid = item[0]
+                        if fid in panlong_states:
+                            patched.append((fid, panlong_states[fid]))
+                            seen.add(fid)
+                        else:
+                            patched.append(item)
+                    for fid in panlong_ids:
+                        if fid in panlong_states and fid not in seen:
+                            patched.append((fid, panlong_states[fid]))
+                    frames = patched
             except Exception:
                 pass
             return frames

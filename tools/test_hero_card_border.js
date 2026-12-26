@@ -42,6 +42,21 @@ c.armies=[];
 assert.equal(change('ROTATE_CARD_BORDER_REMOVE',border.YULONG).rows[0].rotate,0);
 assert.equal(h.cardBorder,0);
 assert.ok(saves>=3);
+// 蟠龙三个变体必须独立记录，不能用 110998/110999 互相顶替或统一写成 110997。
+const pbase=border.judgeId(h.heroId);
+const prow=(fid)=>({id:90000+fid,userid:123,base_heroid:pbase,facade_heroid:fid,end_time:0,rotate:0});
+assert.ok(change('SEASON_HONOR_USE_CARD_BORDER',110997).error,'蟠龙素材入口保持关闭');
+assert.ok(change('SEASON_HONOR_ACTIVE_CARD_BORDER',110998).error,'未拥有的蟠龙变体不能使用');
+c.facadeCards.push(prow(110998));
+assert.equal(change('SEASON_HONOR_ACTIVE_CARD_BORDER',110998).hero.cardBorder,110998);
+assert.ok(change('SEASON_HONOR_ACTIVE_CARD_BORDER',110999).error,'拥有蟠龙·攻不能顶替蟠龙·谋');
+assert.equal(change('ROTATE_CARD_BORDER_ADD',110998).rows[0].facade_heroid,110998);
+assert.ok(change('ROTATE_CARD_BORDER_ADD',110999).error,'轮换也不能混用蟠龙变体');
+c.armies=[{base:h.id}]; h.cardBorder=0;
+assert.equal(change('ROTATE_CARD_BORDER_ADD',110998).hero.cardBorder,110998,'上阵时使用已有蟠龙变体立即生效');
+assert.equal(change('ROTATE_CARD_BORDER_REMOVE',110998).hero.cardBorder,0);
+assert.equal(change('ROTATE_CARD_BORDER_REMOVE',110998).rows[0].rotate,0);
+c.armies=[];
 const temp=cfg['110997'].raw, old=temp[8];
 try {
   temp[8]=250;
