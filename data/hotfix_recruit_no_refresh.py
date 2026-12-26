@@ -219,7 +219,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                 if getattr(self, '_stzb_res_dirty', False):
                     self._stzb_res_dirty = False
                     t0 = _stzb_rt.time()
-                    self.updateResourceContent()
+                    _orig_update_res(self)
                     ms = (_stzb_rt.time() - t0) * 1000.0
                     if ms >= 8.0:
                         _rep('evt=updateResourceContent ms=%.1f' % ms)
@@ -538,80 +538,14 @@ def _stzb_recruit_no_refresh_install(attempt=0):
                     _NET['apply_ms'] = _NET.get('apply_ms', 0.0) + (_stzb_rt.time() - _t0) * 1000.0
                 return _r
 
-            def _dealwithTableUpdate(self, packet, needConvertTableName, *a, **kw):
-                if (not _NET['send301']) or (not isinstance(packet, (list, tuple))) or (not packet):
-                    return _orig_dwt(self, packet, needConvertTableName, *a, **kw)
-                _all0 = _stzb_rt.time()
-                _cnt = 0
-                _detail = []
-                for _ent in list(packet):
-                    _cnt += 1
-                    _r0 = _stzb_rt.time()
-                    _saved = []
-                    _lparts = []
-                    _tname = '?'
-                    try:
-                        _raw = _ent[1]
-                        if needConvertTableName:
-                            _conv = self._convertTableName(_raw)
-                            _tname = _conv[0] if isinstance(_conv, (list, tuple)) else _raw
-                        else:
-                            _tname = _raw
-                    except Exception:
-                        _tname = '?'
-                    try:
-                        _ct = _ent[0]
-                        _mdict = getattr(self, 'm_updateTableListeners', None)
-                        if _mdict:
-                            for _g in list(_mdict.keys()):
-                                _td = _mdict.get(_g) or {}
-                                _ldct = _td.get(_tname)
-                                if not _ldct:
-                                    continue
-                                _lds = _ldct.get(_ct)
-                                if not _lds:
-                                    continue
-                                for _k in list(_lds.keys()):
-                                    _fn = _lds.get(_k)
-                                    if not callable(_fn):
-                                        continue
-                                    _nm = _lname(_fn)
-
-                                    def _mk(_fn=_fn, _nm=_nm):
-                                        def _w(*aa, **kk):
-                                            _tt = _stzb_rt.time()
-                                            try:
-                                                return _fn(*aa, **kk)
-                                            finally:
-                                                try:
-                                                    _dd = (_stzb_rt.time() - _tt) * 1000.0
-                                                    if _dd >= 6.0:
-                                                        _lparts.append('%s=%.0f' % (_nm, _dd))
-                                                except Exception:
-                                                    pass
-                                        return _w
-
-                                    _w = _mk()
-                                    try:
-                                        _lds[_k] = _w
-                                        _saved.append((_lds, _k, _fn, _w))
-                                    except Exception:
-                                        pass
-                        _orig_dwt(self, [_ent], needConvertTableName, *a, **kw)
-                    finally:
-                        for _d, _k, _fn, _w in _saved:
-                            try:
-                                if _k in _d and _d.get(_k) is _w:
-                                    _d[_k] = _fn
-                            except Exception:
-                                pass
-                    _dms = (_stzb_rt.time() - _r0) * 1000.0
-                    if _dms >= 4.0 or _lparts:
-                        _detail.append('%s:%.0f%s' % (str(_tname)[:24], _dms, ('[' + ','.join(_lparts[:6]) + ']') if _lparts else ''))
-                _tot = (_stzb_rt.time() - _all0) * 1000.0
-                if _tot >= 8.0:
-                    _rep('evt=dbSplit total=%.0f rows=%d detail=%s' % (_tot, _cnt, ' '.join(_detail)[:700]))
-                return None
+            def _dealwithTableUpdate(self, packet, *a, **kw):
+                # 纯透传计时：*a 保留原生默认参数行为（修复 setUserData 少参调用抛 TypeError），
+                # 不拆包、不改监听器字典，原生单次分发内部异常处理路径完全不变。
+                _t0 = _stzb_rt.time()
+                _r = _orig_dwt(self, packet, *a, **kw)
+                if _NET['send301']:
+                    _NET['apply_ms'] = _NET.get('apply_ms', 0.0) + (_stzb_rt.time() - _t0) * 1000.0
+                return _r
 
             _DDC.changeDataNew = _changeDataNew
             _DDC._dealwithTableUpdate = _dealwithTableUpdate
@@ -644,7 +578,7 @@ def _stzb_recruit_no_refresh_install(attempt=0):
 
         def updateResourceContent(self, *a, **kw):
             if _result_showing(self):
-                self._stzb_res_dirty = True
+                _queue_res(self)
                 return
             return _orig_update_res(self, *a, **kw)
 
