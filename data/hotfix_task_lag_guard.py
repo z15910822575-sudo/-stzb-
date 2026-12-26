@@ -332,6 +332,70 @@ def _stzb_install_power_city_guard():
     panel._stzb_power_city_guard = True
 
 
+def _stzb_install_owned_city_guard():
+    import sys
+    module = sys.modules.get('main.user_power.user_power_item_tech_building_owned')
+    panel = getattr(module, 'UserPowerItemTechBuildingOwned', None)
+    if panel is None:
+        return
+    rule = vars(panel).get('_sortRule')
+    if not callable(rule) or getattr(rule, '_stzb_owned_city_guard', False):
+        return
+
+    def sort_rule(self, wid_a, wid_b):
+        try:
+            return rule(self, wid_a, wid_b)
+        except AttributeError as exc:
+            if str(exc) != "'NoneType' object has no attribute 'build_time'":
+                raise
+            tb = exc.__traceback__.tb_next
+            if tb is None or tb.tb_next is not None or tb.tb_frame.f_code is not rule.__code__:
+                raise
+            rows = tb.tb_frame.f_locals
+            if 'userCityDataA' not in rows or 'userCityDataB' not in rows:
+                raise
+            a_missing = rows['userCityDataA'] is None
+            b_missing = rows['userCityDataB'] is None
+            if not (a_missing or b_missing):
+                raise
+            _stzb_tl_rep('TASKFIX', 'owned building city missing build time')
+            if a_missing and b_missing:
+                return wid_b - wid_a
+            return int(a_missing) - int(b_missing)
+
+    sort_rule._stzb_owned_city_guard = True
+    panel._sortRule = sort_rule
+
+
+def _stzb_install_servant_node_guard():
+    import sys
+    module = sys.modules.get('main.user_power.user_power_servant_item')
+    panel = getattr(module, 'UserPowerServantItem', None)
+    if panel is None:
+        return
+    original = getattr(panel, '_changeAddServantMode', None)
+    if not callable(original) or getattr(original, '_stzb_servant_node_guard', False):
+        return
+
+    def change_mode(self, *args, **kwargs):
+        try:
+            return original(self, *args, **kwargs)
+        except RuntimeError as exc:
+            if str(exc) != 'self == NULL in pycocos_cocos2dx_Node_getChildByName':
+                raise
+            tb = exc.__traceback__
+            while tb is not None and tb.tb_frame.f_code is not original.__code__:
+                tb = tb.tb_next
+            if tb is None or tb.tb_lineno not in (184, 186):
+                raise
+            # This callback only updates the title of the destroyed widget.
+            _stzb_tl_rep('TASKFIX', 'servant mode widget destroyed')
+            return
+
+    change_mode._stzb_servant_node_guard = True
+    panel._changeAddServantMode = change_mode
+
+
 def _stzb_install_task_ui():
     try:
         import game3d
@@ -444,6 +508,8 @@ def _stzb_map_guard_keepalive():
     _stzb_install_facility_guard()
     try:
         _stzb_install_power_city_guard()
+        _stzb_install_owned_city_guard()
+        _stzb_install_servant_node_guard()
     except Exception:
         pass
     try:
@@ -471,6 +537,8 @@ def _stzb_task_lag_tick(attempt=0):
     _stzb_install_facility_guard()
     try:
         _stzb_install_power_city_guard()
+        _stzb_install_owned_city_guard()
+        _stzb_install_servant_node_guard()
     except Exception:
         pass
     ok_build = _stzb_install_build_level_guard()
