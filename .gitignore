@@ -34,6 +34,7 @@
 !/data/fort_native.json
 !/data/game_asset_catalog.json
 !/data/game_config.json
+!/data/gacha_pity.json
 !/data/garrison_city_cfg.json
 !/data/gear_config.json
 !/data/hero_achieve_cfg.json

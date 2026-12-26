@@ -17,6 +17,7 @@ module.exports = {
   loadCollection: async () => null, saveCollection: emp, loadCollections: async () => ({}),
   queueCollectionSave: () => {}, flushCollections: async () => [],
   _reset: () => {},
+  isDown: () => true, nextSaveStamp: () => 1, creds: () => ({}),
 };
 `);
     // 整份 data 复制（跳过真人存档），否则 lib/hero-exchanges 之类新增的 seasons/* 依赖会 MODULE_NOT_FOUND
@@ -67,6 +68,12 @@ module.exports = {
     assert(!t903.core.has(100021), '903 赵云不再留在普通核心档');
     assert(t907.big.has(100704) && !t907.big.has(100017), '907 大核心应为文鸯');
     assert(t907.core.has(100017), '907 诸葛亮降为普通核心档');
+    // 红颜 520 / 诸子 727(729 沿用)：主推 5★ 王异/刘徽 为大核心，原大核心关银屏/张机降为核心档
+    const t520 = g.tiersFor(520), t727 = g.tiersFor(727);
+    assert(t520.big.has(100028) && t520.big.size === 1, '520 大核心应为王异');
+    assert(t520.core.has(100072) && t520.core.has(100015) && t520.core.has(100029) && t520.core.has(100494), '520 核心档含关银屏/甄洛/张春华/祝融夫人');
+    assert(t727.big.has(100814) && t727.big.size === 1, '727 大核心应为刘徽');
+    assert(t727.core.has(100526) && t727.core.has(100022) && t727.core.has(100031) && t727.core.has(100741), '727 核心档含张机/张飞/周瑜/鲁肃');
     assert.deepEqual(g.choose(pool, { small: 2, spent: 49950 }, 200, () => 33, () => .99),
       { id: 11, tier: 'big', progress: { small: 0, spent: 150 } });
     const pending = g.choose(pool, { small: 2, spent: 99950 }, 200, () => 33, () => .99);
@@ -77,7 +84,7 @@ module.exports = {
     assert.equal(g.choose(pool, { small: 0, spent: 0 }, 0, () => 33, () => 0).tier, 'core');
     const stars = require(path.join(tmp, 'data/hero_star.json'));
     const all = Object.keys(stars).map(Number).filter(w.isRealHero);
-    for (const [pid, expectBig] of [[901, [100677]], [903, [100021, 100027]], [907, [100704]]]) {
+    for (const [pid, expectBig] of [[520, [100028]], [727, [100814]], [901, [100677]], [903, [100021, 100027]], [907, [100704]]]) {
       const pack = w.cardPack(pid);
       const tierPool = g.splitPool(pack.heroes.filter(w.isRealHero), stars, pid);
       assert.deepEqual(tierPool.big.slice().sort((a, b) => a - b), expectBig.slice().sort((a, b) => a - b), 'pack big pool mismatch ' + pid);
@@ -117,6 +124,7 @@ module.exports = {
     // 概率与保底进度沿用子包 727 的 gacha 口径。
     assert.equal((w.cardPack(729).heroes || []).length, 0, '729 仍是父包（无武将列表）');
     live.res.hufu = 500000;
+    live.res.yufu = 500000; // 2026-12-26 起诸子 727/729 用四通玉符结算
     const spent727 = (live.gachaPity['727'] && live.gachaPity['727'].spent) || 0;
     for (let i = 0; i < 60; i++) {
       const rr = w.drawHeroes(777777, 1, 1, 729, 729);
