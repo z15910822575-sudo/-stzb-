@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-# 嬴政热更注入可行性只读探针 v2（2026-12-26）：独立 socket 回传，避免 _stzb_report 槽位被其它探针占满。
+# 嬴政热更探针 v3：等配置表加载完成后再探测（行对象结构/底层 ck 表/可写可 copy/字符串表/技能表）。
 import sys as _yz_sys
 
 
 def _yz_http(tag, text):
     try:
         import socket, threading
-        body = str(text)[:1500]
+        full = str(text)
 
         def _q(v):
             out = []
@@ -19,10 +19,9 @@ def _yz_http(tag, text):
                         out.append('%%%02X' % b)
             return ''.join(out)
 
-        path = '/api/client_log?tag=' + _q(str(tag)[:40]) + '&msg=' + _q(body)
-
-        def _run():
+        def _send(part, idx):
             try:
+                path = '/api/client_log?tag=' + _q((str(tag) + '-' + str(idx))[:40]) + '&msg=' + _q(part[:1300])
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 try:
                     s.settimeout(5)
@@ -41,9 +40,10 @@ def _yz_http(tag, text):
             except Exception:
                 pass
 
-        th = threading.Thread(target=_run)
-        th.daemon = True
-        th.start()
+        for i in range(0, max(len(full), 1), 1250):
+            th = threading.Thread(target=_send, args=(full[i:i + 1250], i // 1250))
+            th.daemon = True
+            th.start()
     except Exception:
         pass
 
@@ -55,115 +55,191 @@ def _yz_safe(fn):
         return 'ERR %r' % (e,)
 
 
+def _yz_row(tag, obj):
+    def _desc():
+        out = ['type=%s.%s' % (type(obj).__module__, type(obj).__name__)]
+        if hasattr(obj, '_fields'):
+            out.append('namedtuple fields=%s' % (list(obj._fields)[:60],))
+        try:
+            v = getattr(obj, '__dict__', None)
+            if isinstance(v, dict):
+                out.append('dictkeys=%s' % (list(v.keys())[:60],))
+        except Exception:
+            pass
+        try:
+            attrs = []
+            for k in dir(obj):
+                if k.startswith('_'):
+                    continue
+                v = getattr(obj, k)
+                if callable(v):
+                    continue
+                attrs.append('%s=%r' % (k, v))
+            out.append('attrs=' + '; '.join(attrs))
+        except Exception as e:
+            out.append('attrsERR=%r' % (e,))
+        return ' '.join(out)
+    _yz_http(tag, _yz_safe(_desc))
+
+
+def _yz_fninfo(cls, name):
+    def _d():
+        fn = getattr(cls, name, None)
+        if fn is None:
+            return 'missing'
+        f = getattr(fn, '__func__', fn)
+        code = getattr(f, '__code__', None)
+        if code is None:
+            return 'type=%s not-python' % (type(fn),)
+        return 'names=%s consts=%s defaults=%r line=%s' % (
+            list(code.co_names)[:30], [str(c)[:60] for c in (code.co_consts or ())][:20],
+            getattr(f, '__defaults__', None), getattr(code, 'co_firstlineno', '?'))
+    return _yz_safe(_d)
+
+
 def _yz_run_once():
     if globals().get('_STZB_YZP_ONCE'):
         return
     globals()['_STZB_YZP_ONCE'] = True
-    _yz_http('YZP-BOOT', 'probe-run-once')
-    names = []
-    for n in sorted(list(_yz_sys.modules.keys())):
-        low = n.lower()
-        if ('cfg_data' in low or 'hero_cfg_data' in low or 'tb_cfg_hero' in low or 'tb_cfg_skill' in low or 'cfg_index' in low):
-            names.append(n)
-    _yz_http('YZP-A-MODS', ','.join(names))
-
+    _yz_http('YZP3-BOOT', 'cfg-ready-run-once')
     mod = _yz_sys.modules.get('db_data.cfg_data')
-    CfgData = getattr(mod, 'CfgData', None) if mod else None
-    _yz_http('YZP-B-CFGDATA', 'mod=%s cls=%s' % (mod is not None, CfgData is not None))
-    if CfgData is not None:
-        attrs = [a for a in dir(CfgData) if not a.startswith('_') and (('Hero' in a) or ('Skill' in a) or ('String' in a) or ('Text' in a) or ('Rect' in a))]
-        _yz_http('YZP-B-ATTRS', ','.join(attrs))
-        _yz_http('YZP-B-HERO771', _yz_safe(lambda: 'type=%s dict=%s repr=%r' % (
-            type(CfgData.getTbCfgHero(100771)).__name__,
-            list(getattr(CfgData.getTbCfgHero(100771), '__dict__', {}).keys())[:60] if hasattr(CfgData.getTbCfgHero(100771), '__dict__') else 'nodict',
-            CfgData.getTbCfgHero(100771))))
-        _yz_http('YZP-B-HERO999', _yz_safe(lambda: 'ret=%r' % (CfgData.getTbCfgHero(100999),)))
-        for meth in ('getTbCfgSkill', 'getTbCfgSkillInfo', 'getTbCfgHeroRect'):
-            fn = getattr(CfgData, meth, None)
-            if callable(fn):
-                arg = 200246 if 'Skill' in meth else 100771
-                _yz_http('YZP-B-' + meth, _yz_safe(lambda fn=fn, arg=arg: 'type=%s repr=%r' % (type(fn(arg)).__name__, fn(arg))))
-
+    CfgData = getattr(mod, 'CfgData', None)
     hmod = _yz_sys.modules.get('db_data.hero_cfg_data')
-    HCD = getattr(hmod, 'HeroCfgData', None) if hmod else None
-    _yz_http('YZP-C-HCD', 'mod=%s cls=%s' % (hmod is not None, HCD is not None))
-    if HCD is not None:
-        attrs = [a for a in dir(HCD) if not a.startswith('_')]
-        _yz_http('YZP-C-ATTRS', ','.join(attrs))
-        for meth in ('getHeroCfgInfo', 'getHeroCfg', 'getBorderJudgeCfgId'):
-            fn = getattr(HCD, meth, None)
-            if callable(fn):
-                _yz_http('YZP-C-' + meth, _yz_safe(lambda fn=fn: 'type=%s dict=%s repr=%r' % (
-                    type(fn(100771)).__name__,
-                    list(getattr(fn(100771), '__dict__', {}).keys())[:60] if hasattr(fn(100771), '__dict__') else 'nodict',
-                    fn(100771))))
-        _yz_http('YZP-C-INFO999', _yz_safe(lambda: 'ret=%r' % (HCD.getHeroCfgInfo(100999),)))
+    HCD = getattr(hmod, 'HeroCfgData', None)
 
-    for mn in ('db_data.cfg.tb_cfg_hero', 'db_data.cfg.tb_cfg_skill', 'db_data.cfg.tb_cfg_hero_rect'):
-        m = _yz_sys.modules.get(mn)
-        if m is None:
-            _yz_http('YZP-D-' + mn.split('.')[-1], 'not loaded')
-            continue
+    # A: 行对象
+    _yz_row('YZP3-HERO771', _yz_safe(lambda: CfgData.getTbCfgHero(100771)))
+    _yz_row('YZP3-HERO999', _yz_safe(lambda: CfgData.getTbCfgHero(100999)))
+    _yz_row('YZP3-SKILL246', _yz_safe(lambda: CfgData.getTbCfgSkill(200246)))
+    _yz_row('YZP3-SKILL999', _yz_safe(lambda: CfgData.getTbCfgSkill(599999)))
+    _yz_row('YZP3-RECT771', _yz_safe(lambda: CfgData.getTbCfgHeroRect(100771)))
+    _yz_row('YZP3-HCDINFO', _yz_safe(lambda: HCD.getHeroCfgInfo(100771)))
+    _yz_row('YZP3-HCDINFO999', _yz_safe(lambda: HCD.getHeroCfgInfo(100999)))
+    _yz_http('YZP3-BORDER', _yz_safe(lambda: 'border=%r' % (HCD.getBorderJudgeCfgId(100771),)))
+
+    # B: 访问器源码线索
+    for mn in ('getTbCfgHero', 'getTbCfgHeroRect', 'getTbCfgSkill', 'getTbCfgSkillDetail'):
+        _yz_http('YZP3-FN-' + mn, _yz_fninfo(CfgData, mn))
+    for mn in ('getHeroCfgInfo', 'getBorderJudgeCfgId'):
+        _yz_http('YZP3-FN-' + mn, _yz_fninfo(HCD, mn))
+
+    # C: copy / setattr
+    def _copy():
+        import copy
+        r = CfgData.getTbCfgHero(100771)
+        c = copy.copy(r)
+        try:
+            c.name = 'C'
+            w = 'setattr-ok name=' + repr(getattr(c, 'name', None))
+        except Exception as e:
+            w = 'setattr-ERR %r' % (e,)
+        try:
+            c.raw = c.raw if hasattr(c, 'raw') else None
+        except Exception:
+            pass
+        return 'copytype=%s %s orig=%r new=%r' % (type(c).__name__, w, getattr(r, 'name', None), getattr(c, 'name', None))
+    _yz_http('YZP3-COPY', _yz_safe(_copy))
+
+    # D: 底层表发现
+    def _tables():
+        out = []
+        try:
+            out.append('CfgData.__dict__=' + ','.join([k for k in CfgData.__dict__.keys() if not k.startswith('__')])[:600])
+        except Exception as e:
+            out.append('cdictERR %r' % (e,))
+        try:
+            ci = _yz_sys.modules.get('db_data.cfg.cfg_index')
+            out.append('cfg_index attrs=' + ','.join([a for a in dir(ci) if not a.startswith('_')])[:500])
+        except Exception as e:
+            out.append('ciERR %r' % (e,))
+        return ' | '.join(out)
+    _yz_http('YZP3-TABLES', _yz_safe(_tables))
+
+    # E: 直接 import tb_cfg_hero / mlt
+    def _imports():
+        import importlib
+        out = []
+        for nm in ('db_data.cfg.tb_cfg_hero', 'db_data.cfg.tb_cfg_skill', 'db_data.cfg.tb_cfg_hero_rect',
+                   'sea.multi_string.cn.mlt_cfgs.tb_cfg_hero', 'sea.multi_string.cn.mlt_cfgs.tb_cfg_skill'):
+            try:
+                m = importlib.import_module(nm)
+                d = getattr(m, 'data', None)
+                if d is None:
+                    d = getattr(m, 'G_MLT_STRING_TB', None)
+                out.append('%s: %s len=%s' % (nm.split('.')[-2] + '.' + nm.split('.')[-1], type(d).__name__, len(d) if hasattr(d, '__len__') else '?'))
+                if d is not None and hasattr(d, '__contains__'):
+                    out.append('  has771=%s' % ((100771 in d) if nm.endswith('tb_cfg_hero') else 'na',))
+            except Exception as e:
+                out.append('%s ERR %r' % (nm, e))
+        return ' | '.join(out)[:1300]
+    _yz_http('YZP3-IMPORTS', _yz_safe(_imports))
+
+    # F: mlt modules in sys.modules
+    def _mlt():
+        names = [n for n in _yz_sys.modules.keys() if ('mlt' in n.lower() or 'multi_string' in n.lower())]
+        return ','.join(names[:40])
+    _yz_http('YZP3-MLT', _yz_safe(_mlt))
+
+    # G: 临时注入验证（往 tb_cfg_hero.data 插入 100998，调用后删除）
+    def _insert():
+        import importlib
+        try:
+            m = importlib.import_module('db_data.cfg.tb_cfg_hero')
+        except Exception as e:
+            return 'import ERR %r' % (e,)
         d = getattr(m, 'data', None)
-        _yz_http('YZP-D-' + mn.split('.')[-1], 'data_type=%s len=%s key771=%s' % (
-            type(d).__name__, len(d) if hasattr(d, '__len__') else '?',
-            (100771 in d) if hasattr(d, '__contains__') else '?'))
-        if mn.endswith('tb_cfg_hero') and isinstance(d, dict) and 100771 in d:
-            row = d[100771]
-            _yz_http('YZP-D-ROW771', 'type=%s len=%s v0=%r v1=%r' % (
-                type(row).__name__, len(row) if hasattr(row, '__len__') else '?',
-                row[0] if hasattr(row, '__getitem__') else '?',
-                row[1] if hasattr(row, '__getitem__') and len(row) > 1 else '?'))
-
-    for mn in ('sea.multi_string.cn.mlt_cfgs.tb_cfg_hero', 'sea.multi_string.cn.mlt_cfgs.tb_cfg_skill'):
-        m = _yz_sys.modules.get(mn)
-        if m is None:
-            _yz_http('YZP-E-' + mn.split('.')[-2], 'not loaded')
-            continue
-        d = getattr(m, 'G_MLT_STRING_TB', None)
-        _yz_http('YZP-E-' + mn.split('.')[-2], 'type=%s len=%s has_default=%s has_yz=%s' % (
-            type(d).__name__, len(d) if hasattr(d, '__len__') else '?',
-            ('cfg_hero#name#沮授' in d) if hasattr(d, '__contains__') else '?',
-            ('cfg_hero#name#嬴政' in d) if hasattr(d, '__contains__') else '?'))
-
-    def _ins():
-        m = _yz_sys.modules.get('db_data.cfg.tb_cfg_hero')
-        d = getattr(m, 'data', None) if m else None
-        if not isinstance(d, dict) or 100771 not in d:
-            return 'no raw data'
+        if not isinstance(d, dict):
+            return 'data not dict type=%s' % (type(d).__name__,)
+        if 100771 not in d:
+            return 'no 100771 len=%s' % (len(d),)
         src = d[100771]
         row = list(src)
         row[0] = 100998
         row[1] = u'探针甲'
         d[100998] = tuple(row)
-        out = []
+        res = []
         try:
-            if CfgData is not None:
-                o = CfgData.getTbCfgHero(100998)
-                out.append('cfg=%r id=%r name=%r' % (o, getattr(o, 'id', None), getattr(o, 'name', None)))
-        except Exception as e:
-            out.append('cfg ERR %r' % (e,))
-        try:
-            if HCD is not None:
-                o = HCD.getHeroCfgInfo(100998)
-                out.append('hcd=%r' % (o,))
-        except Exception as e:
-            out.append('hcd ERR %r' % (e,))
-        del d[100998]
-        return ' | '.join(out)
-    _yz_http('YZP-F-INSERT', _yz_safe(_ins))
+            res.append('getTbCfgHero=%r' % (_yz_safe(lambda: CfgData.getTbCfgHero(100998)),))
+            res.append('getHeroCfgInfo=%r' % (_yz_safe(lambda: HCD.getHeroCfgInfo(100998)),))
+        finally:
+            try:
+                del d[100998]
+            except Exception:
+                pass
+        return ' | '.join(res)
+    _yz_http('YZP3-INSERT', _yz_safe(_insert))
 
 
-def _yz_probe_timer(sec):
+def _yz_poll(attempt=0):
+    if globals().get('_STZB_YZP_ONCE'):
+        return
+    try:
+        ok = False
+        try:
+            m = _yz_sys.modules.get('db_data.cfg_data')
+            C = getattr(m, 'CfgData', None) if m else None
+            if C is not None:
+                r = C.getTbCfgHero(100771)
+                ok = r is not None
+        except Exception:
+            ok = False
+        if ok:
+            _yz_run_once()
+            return
+    except Exception:
+        pass
+    if attempt in (5, 20, 45):
+        _yz_http('YZP3-WAIT', 'attempt=%d still-not-ready' % (attempt,))
+    if attempt >= 90:
+        _yz_http('YZP3-TIMEOUT', 'cfg never became ready after %d polls' % (attempt,))
+        return
     try:
         import threading
-        t = threading.Timer(sec, _yz_run_once)
+        t = threading.Timer(2.0, _yz_poll, args=(attempt + 1,))
         t.start()
     except Exception:
         pass
 
 
-_yz_probe_timer(6.0)
-_yz_probe_timer(15.0)
-_yz_probe_timer(30.0)
-_yz_http('YZP-BOOT', 'probe-script-loaded')
+_yz_http('YZP3-BOOT', 'probe-v3-script-loaded')
+_yz_poll(0)
