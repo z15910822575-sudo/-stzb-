@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDK 卡密 · 服务端控制台</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { padding: 18px 22px 60px; max-width: 1100px; margin: 0 auto; }
+  .card { background: #fff; border: 1px solid #e6e8ec; border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+  .card-head { padding: 14px 16px; border-bottom: 1px solid #eef0f3; }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #1f2430; }
+  .card-head p { margin: 4px 0 0; font-size: 12px; color: #8a92a6; }
+  .card-body { padding: 14px 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: #6b7280; }
+  input, textarea, select { width: 100%; box-sizing: border-box; border: 1px solid #e3e6eb; border-radius: 6px; padding: 7px 9px; font-size: 13px; font-family: inherit; margin-top: 4px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: #3b82f6; }
+  .full { grid-column: 1 / -1; }
+  .foot { display: flex; gap: 10px; align-items: center; padding-top: 14px; flex-wrap: wrap; }
+  .status { font-size: 13px; color: #6b7280; }
+  .status.ok { color: #16a34a; }
+  .status.err { color: #dc2626; }
+  .result { margin: 0; padding: 12px; background: #f8fafc; border: 1px solid #eef0f3; border-radius: 8px; font-size: 12px; line-height: 1.7; max-height: 280px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .reward-row { display: grid; grid-template-columns: 180px 150px 1fr 70px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .reward-row .param.hidden { visibility: hidden; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; padding-top: 20px; }
+  .check input { width: auto; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid #f2f4f7; vertical-align: top; }
+  th { color: #6b7280; background: #fafbfc; font-weight: 500; white-space: nowrap; }
+  td.code { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; }
+  .tag.unused { background: #e8f7ee; color: #15803d; }
+  .tag.used { background: #eef2ff; color: #4338ca; }
+  .tag.disabled { background: #f3f4f6; color: #6b7280; }
+  .tag.expired { background: #fef2f2; color: #b91c1c; }
+  .mini { border: 1px solid #d9dde3; background: #fff; color: #374151; border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+  .mini:hover { border-color: #3b82f6; color: #1d4ed8; }
+  .muted { color: #8a92a6; }
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #4b5563; margin-bottom: 10px; }
+  .stats b { color: #111827; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters select, .filters input { width: auto; min-width: 150px; margin: 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">率</div>
+    <div class="brand-text">
+      <h1>CDK 卡密</h1>
+      <p>生成兑换码并配置奖励，玩家在充值商城兑换</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="/">实时日志</a>
+    <a href="/servers.html">区服管理</a>
+    <a href="/world.html">角色存档</a>
+    <a href="/config.html">地图配置</a>
+    <a href="/gm.html">GM 发放</a>
+    <a href="/cdk.html" class="active">CDK 卡密</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="card-head">
+      <h2>生成 CDK</h2>
+      <p>每张兑换码单次使用，可一次批量生成；奖励支持虎符、玉符、战法经验、预备兵、四项资源、单项资源与道具。</p>
+    </div>
+    <div class="card-body">
+      <div class="grid">
+        <div><label>前缀</label><input id="prefix" type="text" value="STZB" maxlength="8" placeholder="STZB"></div>
+        <div><label>生成数量 <span class="muted">(1~200)</span></label><input id="count" type="number" min="1" max="200" step="1" value="10"></div>
+        <div><label>有效期（天）<span class="muted">0=永久</span></label><input id="expiresDays" type="number" min="0" max="3650" step="1" value="0"></div>
+        <div><label>备注</label><input id="note" type="text" maxlength="200" placeholder="例如：元旦活动 / 补偿"></div>
+        <div class="full">
+          <label>奖励配置</label>
+          <div id="rewardRows"></div>
+          <button type="button" class="mini" id="addReward">+ 添加奖励</button>
+        </div>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="generateBtn">生成 CDK</button>
+        <button class="btn" id="copyCodes" disabled>复制全部兑换码</button>
+        <span class="status" id="genStatus">就绪</span>
+      </div>
+      <pre class="result" id="genResult" style="margin-top:12px">// 生成的兑换码会显示在这里</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>兑换设置</h2>
+      <p>控制玩家是否可以在商城兑换，以及每个角色最多兑换次数。</p>
+    </div>
+    <div class="card-body">
+      <div class="grid">
+        <div class="check"><input id="setEnabled" type="checkbox" checked><label for="setEnabled" style="margin:0">启用 CDK 兑换</label></div>
+        <div><label>每角色最多兑换次数 <span class="muted">(0=不限)</span></label><input id="setMaxPerUser" type="number" min="0" max="100000" step="1" value="0"></div>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="saveSettings">保存设置</button>
+        <span class="status" id="setStatus">就绪</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>CDK 列表</h2>
+      <p>查看生成记录与兑换情况；未使用的兑换码可以停用或重新启用。</p>
+    </div>
+    <div class="card-body">
+      <div class="stats" id="stats"></div>
+      <div class="filters">
+        <select id="fStatus">
+          <option value="">全部状态</option>
+          <option value="unused">未使用</option>
+          <option value="used">已使用</option>
+          <option value="disabled">已停用</option>
+          <option value="expired">已过期</option>
+        </select>
+        <input id="fQuery" type="text" placeholder="搜索兑换码 / 备注 / 奖励">
+        <button class="btn" id="refreshBtn">刷新</button>
+        <span class="status" id="listStatus"></span>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>兑换码</th><th>奖励内容</th><th>备注</th><th>状态</th><th>使用角色</th><th>使用时间</th><th>有效期至</th><th>操作</th></tr></thead>
+          <tbody id="codeRows"><tr><td colspan="8" class="muted">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/cdk.js?v=20261226"></script>
+</body>
+</html>
