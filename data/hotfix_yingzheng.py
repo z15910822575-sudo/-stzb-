@@ -127,6 +127,7 @@ def _yz_inject():
             hero_diffs[25 + i] = v
         for i, v in enumerate([0, 1, 0, u'六合归一统#功业铸千秋', '', 0, 0, 0, 0, 0, 0, 0]):
             hero_diffs[32 + i] = v
+        hero_diffs[36] = '10099901'  # head_icon_ids -> card_icon_10099901.png
         tail = [0, '', 0, 0, 0, 0, 0, 0, '']
         for i, v in enumerate(tail):
             hero_diffs[48 + i] = v
