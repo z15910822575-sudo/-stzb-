@@ -62,11 +62,25 @@ function startHttp(router, info) {
 async function boot() {
   // 核心状态（accounts/lands/mail/chat…）以 MySQL collections 为权威源：先加载完再 require 业务模块，
   // 因为 store 等模块在 require 时就会同步取状态。
+  const allowJsonFallback = process.env.STZB_ALLOW_JSON_FALLBACK === '1';
+  let dbInitOk = false;
   try {
-    const ok = await require('./lib/db-state').init();
-    logger.system(ok ? '核心状态已切换 MySQL 权威源' : 'MySQL 不可用，核心状态沿用 JSON 文件', { level: ok ? 'success' : 'warn' });
+    dbInitOk = await require('./lib/db-state').init();
+    logger.system(dbInitOk ? '核心状态已切换 MySQL 权威源' : 'MySQL 不可用，核心状态未能加载', { level: dbInitOk ? 'success' : 'error' });
   } catch (e) {
-    logger.system('核心状态 DB 初始化失败，沿用 JSON 文件：' + e.message, { level: 'error' });
+    logger.system('核心状态 DB 初始化失败：' + e.message, { level: 'error' });
+  }
+  if (!dbInitOk && !allowJsonFallback) {
+    console.error('[BOOT] MySQL 不可用，拒绝以本地旧存档进入可写游戏状态，等待数据库恢复后自动重启');
+    process.exit(1);
+  }
+  // 玩家存档同样必须在监听端口前从 MySQL 加载完成，避免玩家在存档未就绪时进入可写状态。
+  const world = require('./lib/world');
+  const charsInitOk = await world.initFromDb();
+  logger.system(charsInitOk ? '玩家存档已切换 MySQL 权威源' : 'MySQL 不可用，玩家存档未能加载', { level: charsInitOk ? 'success' : 'error' });
+  if (!charsInitOk && !allowJsonFallback) {
+    console.error('[BOOT] 玩家存档 MySQL 加载失败，拒绝进入可写游戏状态，等待数据库恢复后自动重启');
+    process.exit(1);
   }
   const { buildGameRouter } = require('./lib/routes-game');
   const { buildMallRouter } = require('./lib/routes-mall');
@@ -110,7 +124,6 @@ async function boot() {
   }, 1500);
 
   // 平局续战：每 30 秒检查一次到点的战斗（8 回合没打完 → 5 分钟后继续）
-  const world = require('./lib/world');
 
   // 存档防漏存兜底：每 60 秒一次快照比对（未变化角色自动跳过，不写 DB），防止漏标脏导致丢档。
   const verifyCharsTimer = setInterval(() => {
